@@ -34,6 +34,36 @@ export function daysUntil(value) {
 export function tomorrowIso() {
   const d = new Date()
   d.setDate(d.getDate() + 1)
+  return isoDate(d)
+}
+
+function isoDate(d) {
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// First and last day of the current month, the default budget period.
+export function currentMonthRange() {
+  const now = new Date()
+  return {
+    start: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end: isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  }
+}
+
+// "September 2026" for a whole calendar month, otherwise "Sep 1 – Sep 14, 2026".
+export function periodLabel(start, end) {
+  const s = localDate(start)
+  const e = localDate(end)
+  const lastOfMonth = new Date(s.getFullYear(), s.getMonth() + 1, 0)
+  if (s.getDate() === 1 && e.getTime() === lastOfMonth.getTime()) {
+    return s.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  }
+  return `${formatDate(start)} – ${formatDate(end)}`
+}
+
+export function isCurrentPeriod(start, end) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return localDate(start) <= today && today <= localDate(end)
 }

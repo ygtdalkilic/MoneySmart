@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { changedFields } from '../changes.js'
 import { daysUntil, formatDate, money } from '../format.js'
 import GoalForm from './GoalForm.jsx'
 
@@ -39,16 +40,7 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
   // PATCH only what changed. The backend rejects a target_date that is not in
   // the future, so resending an unchanged past date would fail needlessly.
   async function saveEdit(values) {
-    const changes = {}
-    for (const [key, value] of Object.entries(values)) {
-      const before =
-        key === 'target_date' ? goal[key]?.slice(0, 10) : goal[key] ?? null
-      const differs =
-        key === 'target_amount'
-          ? Number(value) !== Number(before)
-          : value !== before
-      if (differs) changes[key] = value
-    }
+    const changes = changedFields(goal, values, { numeric: ['target_amount'] })
     if (Object.keys(changes).length > 0) await onUpdate(goal.id, changes)
     setEditing(false)
   }

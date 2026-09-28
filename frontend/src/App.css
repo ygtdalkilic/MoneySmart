@@ -377,3 +377,89 @@
     color: var(--danger);
   }
 }
+
+/* Tabs */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: -8px;
+
+  .tab {
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 8px 14px;
+    margin-bottom: -1px;
+
+    &:hover:not(:disabled) {
+      color: var(--text-h);
+      background: transparent;
+    }
+    &.active {
+      color: var(--text-h);
+      border-bottom-color: var(--accent);
+    }
+  }
+}
+
+/* Budgets */
+
+.period-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.period-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.badge-ok {
+  color: var(--accent);
+}
+.badge-warning {
+  color: var(--warn);
+}
+.badge-exceeded {
+  color: var(--danger);
+}
+
+.budget-progress {
+  position: relative;
+  overflow: visible;
+}
+
+.budget-card {
+  &.alert-warning .progress-fill {
+    background: var(--warn);
+  }
+  &.alert-exceeded .progress-fill {
+    background: var(--danger);
+  }
+}
+
+/* Where the budget's warning threshold sits on the bar */
+.threshold-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-h);
+  border-radius: 1px;
+  opacity: 0.55;
+}
+
+.goal-stats dd.over {
+  color: var(--danger);
+}

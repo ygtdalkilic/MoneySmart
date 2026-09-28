@@ -293,5 +293,7 @@ those requests to the backend at `http://127.0.0.1:8000` (see
 or the frontend's **System status** panel will show it as unreachable.
 
 The current frontend is a placeholder for exercising the backend: it shows
-API/database health, lets you pick a seed user, and create, edit, change the
-status of, and delete saving goals. It also has a log of recent API calls.
+API/database health, lets you pick a seed user, and manage budgets (spent and
+remaining come from the `budget_progress` view, with an alert once spending
+passes the budget's warning threshold) and saving goals. It also has a log of
+recent API calls.

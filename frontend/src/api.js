@@ -77,4 +77,10 @@ export const api = {
   createGoal: (goal) => request('POST', '/saving-goals', goal),
   updateGoal: (id, changes) => request('PATCH', `/saving-goals/${id}`, changes),
   deleteGoal: (id) => request('DELETE', `/saving-goals/${id}`),
+
+  listBudgets: (userId) =>
+    request('GET', `/budgets?user_id=${encodeURIComponent(userId)}`),
+  createBudget: (budget) => request('POST', '/budgets', budget),
+  updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
+  deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
 }

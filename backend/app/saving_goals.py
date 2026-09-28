@@ -191,6 +191,16 @@ def update_goal(
         for field in changes
     )
 
+    # The table requires achieved_at to be set exactly when status is
+    # ACHIEVED. Stamp it on the way in (keeping any existing timestamp) and
+    # clear it when the goal moves to any other status.
+    if "status" in changes:
+        set_clause += """,
+            achieved_at = CASE
+                WHEN :status = 'ACHIEVED' THEN COALESCE(achieved_at, now())
+                ELSE NULL
+            END"""
+
     changes["goal_id"] = goal_id
 
     try:

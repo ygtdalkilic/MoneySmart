@@ -4,9 +4,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.saving_goals import router as saving_goals_router
 
 app = FastAPI(title="MoneySmart API")
 
+# Register Saving Goals routes
+app.include_router(saving_goals_router)
 
 @app.get("/")
 def root():

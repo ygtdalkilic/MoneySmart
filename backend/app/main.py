@@ -3,14 +3,21 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.budgets import router as budgets_router
 from app.database import get_db
+from app.saving_goals import router as saving_goals_router
 from app.transactions import router as transactions_router
 
 app = FastAPI(title="MoneySmart API")
 
+# Register Saving Goals routes
+app.include_router(saving_goals_router)
+
+# Register Budgets routes
+app.include_router(budgets_router)
+
 # Register Transactions routes
 app.include_router(transactions_router)
-
 
 @app.get("/")
 def root():

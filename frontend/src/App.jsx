@@ -1,121 +1,106 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useRef, useState } from 'react'
+import { setRequestLogger } from './api.js'
+import BudgetsSection from './components/BudgetsSection.jsx'
+import GoalsSection from './components/GoalsSection.jsx'
+import RequestLog from './components/RequestLog.jsx'
+import StatusPanel from './components/StatusPanel.jsx'
 import './App.css'
 
+// There is no login yet, so pick a user by ID. These two exist in
+// docs/database/seed-data.sql; any other user UUID can be typed in.
+const SEED_USERS = [
+  { id: '11111111-1111-4111-8111-111111111111', label: 'Alex Demo' },
+  { id: '22222222-2222-4222-8222-222222222222', label: 'Priya Demo' },
+]
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const TABS = [
+  { id: 'budgets', label: 'Budgets', Section: BudgetsSection },
+  { id: 'goals', label: 'Saving goals', Section: GoalsSection },
+]
+
+const LOG_LIMIT = 12
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [userId, setUserId] = useState(SEED_USERS[0].id)
+  const [tab, setTab] = useState(TABS[0].id)
+  const [log, setLog] = useState([])
+  const logId = useRef(0)
+
+  useEffect(() => {
+    setRequestLogger((entry) =>
+      setLog((prev) =>
+        [{ ...entry, id: ++logId.current }, ...prev].slice(0, LOG_LIMIT),
+      ),
+    )
+    return () => setRequestLogger(null)
+  }, [])
+
+  const validUser = UUID_RE.test(userId)
+  const { Section } = TABS.find((t) => t.id === tab)
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <div className="app">
+      <header className="app-header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
+          <h1>MoneySmart</h1>
+          <p className="muted">
+            Placeholder UI for exercising the backend. Not the final design.
           </p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <label className="user-picker">
+          Viewing as
+          <select
+            value={SEED_USERS.some((u) => u.id === userId) ? userId : ''}
+            onChange={(e) => setUserId(e.target.value)}
+          >
+            {SEED_USERS.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.label}
+              </option>
+            ))}
+            <option value="">Custom ID…</option>
+          </select>
+          <input
+            value={userId}
+            onChange={(e) => setUserId(e.target.value.trim())}
+            aria-label="User ID"
+            aria-invalid={!validUser}
+            spellCheck={false}
+          />
+        </label>
+      </header>
 
-      <div className="ticks"></div>
+      <main className="layout">
+        <div className="main-col">
+          <nav className="tabs" role="tablist" aria-label="Sections">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? 'tab active' : 'tab'}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          {!validUser && <p className="error">Enter a valid user UUID.</p>}
+
+          <Section userId={userId} validUser={validUser} />
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        <aside className="side-col">
+          <StatusPanel />
+          <RequestLog entries={log} onClear={() => setLog([])} />
+        </aside>
+      </main>
+    </div>
   )
 }
 

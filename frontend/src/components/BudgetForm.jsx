@@ -1,18 +1,6 @@
 import { useId, useState } from 'react'
+import { EXPENSE_CATEGORIES } from '../categories.js'
 import { currentMonthRange } from '../format.js'
-
-// Suggestions only: the backend accepts any category, and a budget matches
-// expenses whose transaction category is exactly the same text.
-const COMMON_CATEGORIES = [
-  'Groceries',
-  'Dining',
-  'Transport',
-  'Entertainment',
-  'Utilities',
-  'Rent',
-  'Shopping',
-  'Health',
-]
 
 // Used both to create a budget and to edit one in place.
 // `onSubmit` should throw on failure so the form can show the error and keep
@@ -73,7 +61,7 @@ export default function BudgetForm({ initial, submitLabel, onSubmit, onCancel })
         />
       </label>
       <datalist id={categoriesId}>
-        {COMMON_CATEGORIES.map((c) => (
+        {EXPENSE_CATEGORIES.map((c) => (
           <option key={c} value={c} />
         ))}
       </datalist>

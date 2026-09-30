@@ -4,8 +4,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.transactions import router as transactions_router
 
 app = FastAPI(title="MoneySmart API")
+
+# Register Transactions routes
+app.include_router(transactions_router)
 
 
 @app.get("/")

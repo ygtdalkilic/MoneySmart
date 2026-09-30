@@ -1,0 +1,301 @@
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field, model_validator
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+
+
+# All routes in this file will start with /budgets
+router = APIRouter(
+    prefix="/budgets",
+    tags=["Budgets"],
+)
+
+
+class BudgetCreate(BaseModel):
+    user_id: UUID
+    category: str = Field(min_length=1, max_length=50)
+    amount: Decimal = Field(gt=0)
+    period_start: date
+    period_end: date
+    alert_threshold_percent: int = Field(default=80, ge=1, le=100)
+    note: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def validate_period(self):
+        if self.period_end < self.period_start:
+            raise ValueError("period_end cannot be before period_start")
+        return self
+
+
+class BudgetUpdate(BaseModel):
+    category: str | None = Field(default=None, min_length=1, max_length=50)
+    amount: Decimal | None = Field(default=None, gt=0)
+    period_start: date | None = None
+    period_end: date | None = None
+    alert_threshold_percent: int | None = Field(default=None, ge=1, le=100)
+    note: str | None = Field(default=None, max_length=255)
+
+    # Only checkable here when both dates are sent; otherwise the
+    # budgets_period_valid constraint catches it against the stored value.
+    @model_validator(mode="after")
+    def validate_period(self):
+        if (
+            self.period_start is not None
+            and self.period_end is not None
+            and self.period_end < self.period_start
+        ):
+            raise ValueError("period_end cannot be before period_start")
+        return self
+
+
+# Budget row plus its spending, taken from the budget_progress view.
+# alert_status compares spending to the budget's own warning threshold:
+#   OK        below the threshold
+#   WARNING   at or past the threshold, still within the limit
+#   EXCEEDED  spent more than the limit
+BUDGET_WITH_PROGRESS = """
+    SELECT
+        b.*,
+        p.spent_amount,
+        p.remaining_amount,
+        p.spent_percent,
+        CASE
+            WHEN p.spent_amount > b.amount THEN 'EXCEEDED'
+            -- Compare exact amounts, not the rounded spent_percent, so
+            -- 79.96% spent does not count as reaching an 80% threshold.
+            WHEN p.spent_amount * 100 >= b.amount * b.alert_threshold_percent
+                THEN 'WARNING'
+            ELSE 'OK'
+        END AS alert_status
+    FROM budgets b
+    JOIN budget_progress p
+        ON p.budget_id = b.id
+"""
+
+
+def _fetch_budget(db: Session, budget_id: UUID):
+    return db.execute(
+        text(BUDGET_WITH_PROGRESS + " WHERE b.id = :budget_id"),
+        {
+            "budget_id": budget_id
+        },
+    ).mappings().first()
+
+
+# Turns a constraint violation into a message the user can act on.
+def _integrity_error(exc: IntegrityError, fallback: str) -> HTTPException:
+    constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+
+    if constraint == "budgets_no_duplicate_category_per_period":
+        return HTTPException(
+            status_code=409,
+            detail="A budget for this category already starts on that date"
+        )
+
+    if constraint == "budgets_period_valid":
+        return HTTPException(
+            status_code=400,
+            detail="period_end cannot be before period_start"
+        )
+
+    return HTTPException(
+        status_code=400,
+        detail=fallback
+    )
+
+
+# CREATE
+# Adds a new budget and returns it with its (initial) spending
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_budget(
+    budget: BudgetCreate,
+    db: Session = Depends(get_db),
+):
+    try:
+        budget_id = db.execute(
+            text("""
+                INSERT INTO budgets
+                    (
+                        user_id,
+                        category,
+                        amount,
+                        period_start,
+                        period_end,
+                        alert_threshold_percent,
+                        note
+                    )
+                VALUES
+                    (
+                        :user_id,
+                        :category,
+                        :amount,
+                        :period_start,
+                        :period_end,
+                        :alert_threshold_percent,
+                        :note
+                    )
+                RETURNING id
+            """),
+            budget.model_dump(),
+        ).scalar_one()
+
+        # Expenses already recorded in this category and period count
+        # immediately, so read the new budget back through the view.
+        result = _fetch_budget(db, budget_id)
+
+        db.commit()
+
+        return result
+
+    except IntegrityError as exc:
+        db.rollback()
+
+        raise _integrity_error(exc, "Could not create budget") from exc
+
+
+# READ ALL
+# Gets a user's budgets with spent/remaining amounts, newest period first
+# Optional active_on=YYYY-MM-DD limits it to budgets covering that date
+@router.get("")
+def get_budgets(
+    user_id: UUID,
+    active_on: date | None = None,
+    db: Session = Depends(get_db),
+):
+    query = BUDGET_WITH_PROGRESS + " WHERE b.user_id = :user_id"
+    params = {
+        "user_id": user_id
+    }
+
+    if active_on is not None:
+        query += " AND :active_on BETWEEN b.period_start AND b.period_end"
+        params["active_on"] = active_on
+
+    query += " ORDER BY b.period_start DESC, b.category"
+
+    return db.execute(text(query), params).mappings().all()
+
+
+# READ ONE
+# Gets one specific budget and its spending
+@router.get("/{budget_id}")
+def get_budget(
+    budget_id: UUID,
+    db: Session = Depends(get_db),
+):
+    result = _fetch_budget(db, budget_id)
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Budget not found"
+        )
+
+    return result
+
+
+# UPDATE
+# Updates only the fields that were supplied
+@router.patch("/{budget_id}")
+def update_budget(
+    budget_id: UUID,
+    budget: BudgetUpdate,
+    db: Session = Depends(get_db),
+):
+    changes = budget.model_dump(exclude_unset=True)
+
+    if not changes:
+        raise HTTPException(
+            status_code=400,
+            detail="No fields supplied for update"
+        )
+
+    # Only note can be cleared; every other column is NOT NULL.
+    cleared = [
+        field for field, value in changes.items()
+        if value is None and field != "note"
+    ]
+
+    if cleared:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{', '.join(cleared)} cannot be null"
+        )
+
+    set_clause = ", ".join(
+        f"{field} = :{field}"
+        for field in changes
+    )
+
+    changes["budget_id"] = budget_id
+
+    try:
+        updated = db.execute(
+            text(f"""
+                UPDATE budgets
+                SET {set_clause}
+                WHERE id = :budget_id
+                RETURNING id
+            """),
+            changes,
+        ).first()
+
+        if updated is None:
+            db.rollback()
+
+            raise HTTPException(
+                status_code=404,
+                detail="Budget not found"
+            )
+
+        # Category or period changes alter which expenses count, so
+        # recompute spending from the view.
+        result = _fetch_budget(db, budget_id)
+
+        db.commit()
+
+        return result
+
+    except IntegrityError as exc:
+        db.rollback()
+
+        raise _integrity_error(exc, "Could not update budget") from exc
+
+
+# DELETE
+# Removes a budget. Expenses are unaffected: a budget only measures them.
+@router.delete(
+    "/{budget_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_budget(
+    budget_id: UUID,
+    db: Session = Depends(get_db),
+):
+    result = db.execute(
+        text("""
+            DELETE FROM budgets
+            WHERE id = :budget_id
+            RETURNING id
+        """),
+        {
+            "budget_id": budget_id
+        },
+    ).first()
+
+    if result is None:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Budget not found"
+        )
+
+    db.commit()

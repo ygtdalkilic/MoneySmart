@@ -286,3 +286,14 @@ npm run dev
 ```
 
 The React frontend communicates with the FastAPI backend, which communicates with NeonDB.
+
+In development the frontend calls `/api/...`, and the Vite dev server forwards
+those requests to the backend at `http://127.0.0.1:8000` (see
+`frontend/vite.config.js`), so no CORS setup is needed. Start the backend first,
+or the frontend's **System status** panel will show it as unreachable.
+
+The current frontend is a placeholder for exercising the backend: it shows
+API/database health, lets you pick a seed user, and manage budgets (spent and
+remaining come from the `budget_progress` view, with an alert once spending
+passes the budget's warning threshold) and saving goals. It also has a log of
+recent API calls.

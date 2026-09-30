@@ -1,0 +1,69 @@
+const currency = new Intl.NumberFormat('en-CA', {
+  style: 'currency',
+  currency: 'CAD',
+})
+
+// NUMERIC columns can arrive as numbers or strings depending on serialization.
+export function money(value) {
+  return currency.format(Number(value ?? 0))
+}
+
+// Parse YYYY-MM-DD as a local date; `new Date('2027-06-30')` would be UTC
+// midnight and can display as the previous day.
+export function localDate(value) {
+  const [y, m, d] = String(value).slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+export function formatDate(value) {
+  if (!value) return '—'
+  return localDate(value).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
+export function daysUntil(value) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return Math.round((localDate(value) - today) / 86_400_000)
+}
+
+// The backend requires target_date to be strictly after today.
+export function tomorrowIso() {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  return isoDate(d)
+}
+
+function isoDate(d) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+// First and last day of the current month, the default budget period.
+export function currentMonthRange() {
+  const now = new Date()
+  return {
+    start: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end: isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  }
+}
+
+// "September 2026" for a whole calendar month, otherwise "Sep 1 – Sep 14, 2026".
+export function periodLabel(start, end) {
+  const s = localDate(start)
+  const e = localDate(end)
+  const lastOfMonth = new Date(s.getFullYear(), s.getMonth() + 1, 0)
+  if (s.getDate() === 1 && e.getTime() === lastOfMonth.getTime()) {
+    return s.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  }
+  return `${formatDate(start)} – ${formatDate(end)}`
+}
+
+export function isCurrentPeriod(start, end) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return localDate(start) <= today && today <= localDate(end)
+}

@@ -78,6 +78,29 @@ export const api = {
   updateGoal: (id, changes) => request('PATCH', `/saving-goals/${id}`, changes),
   deleteGoal: (id) => request('DELETE', `/saving-goals/${id}`),
 
+  // Every transaction route is scoped to a user, including by-id ones.
+  // Filters: type, start_date, end_date, category (empty values are skipped).
+  listTransactions: (userId, filters = {}) => {
+    const params = new URLSearchParams({ user_id: userId })
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) params.set(key, value)
+    }
+    return request('GET', `/transactions?${params}`)
+  },
+  createTransaction: (transaction) =>
+    request('POST', '/transactions', transaction),
+  updateTransaction: (id, userId, changes) =>
+    request(
+      'PATCH',
+      `/transactions/${id}?user_id=${encodeURIComponent(userId)}`,
+      changes,
+    ),
+  deleteTransaction: (id, userId) =>
+    request(
+      'DELETE',
+      `/transactions/${id}?user_id=${encodeURIComponent(userId)}`,
+    ),
+
   listBudgets: (userId) =>
     request('GET', `/budgets?user_id=${encodeURIComponent(userId)}`),
   createBudget: (budget) => request('POST', '/budgets', budget),

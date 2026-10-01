@@ -4,6 +4,7 @@ import BudgetsSection from './components/BudgetsSection.jsx'
 import GoalsSection from './components/GoalsSection.jsx'
 import RequestLog from './components/RequestLog.jsx'
 import StatusPanel from './components/StatusPanel.jsx'
+import TransactionsSection from './components/TransactionsSection.jsx'
 import './App.css'
 
 // There is no login yet, so pick a user by ID. These two exist in
@@ -19,6 +20,7 @@ const UUID_RE =
 const TABS = [
   { id: 'budgets', label: 'Budgets', Section: BudgetsSection },
   { id: 'goals', label: 'Saving goals', Section: GoalsSection },
+  { id: 'transactions', label: 'Transactions', Section: TransactionsSection },
 ]
 
 const LOG_LIMIT = 12

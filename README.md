@@ -295,5 +295,6 @@ or the frontend's **System status** panel will show it as unreachable.
 The current frontend is a placeholder for exercising the backend: it shows
 API/database health, lets you pick a seed user, and manage budgets (spent and
 remaining come from the `budget_progress` view, with an alert once spending
-passes the budget's warning threshold) and saving goals. It also has a log of
-recent API calls.
+passes the budget's warning threshold), saving goals, and transactions (filter
+by type, category and date; expenses can be put toward one of the user's saving
+goals). It also has a log of recent API calls.

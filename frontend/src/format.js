@@ -30,6 +30,12 @@ export function daysUntil(value) {
   return Math.round((localDate(value) - today) / 86_400_000)
 }
 
+// Today as YYYY-MM-DD in local time. Transactions can't be dated later than
+// this (the backend rejects future dates).
+export function todayIso() {
+  return isoDate(new Date())
+}
+
 // The backend requires target_date to be strictly after today.
 export function tomorrowIso() {
   const d = new Date()

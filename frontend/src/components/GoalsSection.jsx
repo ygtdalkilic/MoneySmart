@@ -5,7 +5,7 @@ import GoalCard from './GoalCard.jsx'
 import GoalForm from './GoalForm.jsx'
 import Stat from './Stat.jsx'
 
-export default function GoalsSection({ userId, validUser }) {
+export default function GoalsSection({ validUser }) {
   const [goals, setGoals] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -25,7 +25,7 @@ export default function GoalsSection({ userId, validUser }) {
     }
     setLoading(true)
     try {
-      const data = await api.listGoals(userId)
+      const data = await api.listGoals()
       if (isLatest()) setGoals(data)
     } catch (err) {
       if (isLatest()) {
@@ -35,7 +35,7 @@ export default function GoalsSection({ userId, validUser }) {
     } finally {
       if (isLatest()) setLoading(false)
     }
-  }, [userId, validUser])
+  }, [validUser])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch when the user changes
@@ -45,7 +45,7 @@ export default function GoalsSection({ userId, validUser }) {
   // Create/update responses don't include the progress columns (those come
   // from the savings_goal_progress view), so reload the list after each write.
   async function createGoal(values) {
-    await api.createGoal({ user_id: userId, ...values })
+    await api.createGoal(values)
     await loadGoals()
   }
 

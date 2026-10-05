@@ -9,9 +9,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.security import CurrentUser
 
 
-# All routes in this file will start with /saving-goals
+# All routes in this file will start with /saving-goals.
+# Every route requires a signed-in user and only ever touches that user's
+# goals: the user comes from the login token, never from the request.
 router = APIRouter(
     prefix="/saving-goals",
     tags=["Saving Goals"],
@@ -19,9 +22,8 @@ router = APIRouter(
 
 
 class SavingGoalCreate(BaseModel):
-    user_id: UUID
     name: str = Field(min_length=1, max_length=100)
-    target_amount: Decimal = Field(gt=0)
+    target_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     target_date: date
     note: str | None = Field(default=None, max_length=255)
 
@@ -35,7 +37,7 @@ class SavingGoalCreate(BaseModel):
 
 class SavingGoalUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
-    target_amount: Decimal | None = Field(default=None, gt=0)
+    target_amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     target_date: date | None = None
     status: str | None = None
     note: str | None = Field(default=None, max_length=255)
@@ -54,6 +56,7 @@ class SavingGoalUpdate(BaseModel):
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_goal(
     goal: SavingGoalCreate,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     try:
@@ -77,7 +80,7 @@ def create_goal(
                     )
                 RETURNING *
             """),
-            goal.model_dump(),
+            {**goal.model_dump(), "user_id": user["id"]},
         ).mappings().one()
 
         # Save the database change
@@ -95,11 +98,11 @@ def create_goal(
 
 
 # READ ALL
-# Gets all saving goals for one user
+# Gets all of the user's saving goals
 # Also returns contribution/progress information
 @router.get("")
 def get_goals(
-    user_id: UUID,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     result = db.execute(
@@ -116,7 +119,7 @@ def get_goals(
             ORDER BY g.created_at DESC
         """),
         {
-            "user_id": user_id
+            "user_id": user["id"]
         },
     ).mappings().all()
 
@@ -128,6 +131,7 @@ def get_goals(
 @router.get("/{goal_id}")
 def get_goal(
     goal_id: UUID,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     result = db.execute(
@@ -141,9 +145,11 @@ def get_goal(
             JOIN savings_goal_progress p
                 ON p.goal_id = g.id
             WHERE g.id = :goal_id
+              AND g.user_id = :user_id
         """),
         {
-            "goal_id": goal_id
+            "goal_id": goal_id,
+            "user_id": user["id"]
         },
     ).mappings().first()
 
@@ -162,6 +168,7 @@ def get_goal(
 def update_goal(
     goal_id: UUID,
     goal: SavingGoalUpdate,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     changes = goal.model_dump(exclude_unset=True)
@@ -202,6 +209,7 @@ def update_goal(
             END"""
 
     changes["goal_id"] = goal_id
+    changes["user_id"] = user["id"]
 
     try:
         result = db.execute(
@@ -209,6 +217,7 @@ def update_goal(
                 UPDATE savings_goals
                 SET {set_clause}
                 WHERE id = :goal_id
+                  AND user_id = :user_id
                 RETURNING *
             """),
             changes,
@@ -243,16 +252,19 @@ def update_goal(
 )
 def delete_goal(
     goal_id: UUID,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     result = db.execute(
         text("""
             DELETE FROM savings_goals
             WHERE id = :goal_id
+              AND user_id = :user_id
             RETURNING id
         """),
         {
-            "goal_id": goal_id
+            "goal_id": goal_id,
+            "user_id": user["id"]
         },
     ).first()
 

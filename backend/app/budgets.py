@@ -9,9 +9,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.security import CurrentUser
 
 
-# All routes in this file will start with /budgets
+# All routes in this file will start with /budgets.
+# Every route requires a signed-in user and only ever touches that user's
+# budgets: the user comes from the login token, never from the request.
 router = APIRouter(
     prefix="/budgets",
     tags=["Budgets"],
@@ -19,9 +22,8 @@ router = APIRouter(
 
 
 class BudgetCreate(BaseModel):
-    user_id: UUID
     category: str = Field(min_length=1, max_length=50)
-    amount: Decimal = Field(gt=0)
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     period_start: date
     period_end: date
     alert_threshold_percent: int = Field(default=80, ge=1, le=100)
@@ -36,7 +38,7 @@ class BudgetCreate(BaseModel):
 
 class BudgetUpdate(BaseModel):
     category: str | None = Field(default=None, min_length=1, max_length=50)
-    amount: Decimal | None = Field(default=None, gt=0)
+    amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     period_start: date | None = None
     period_end: date | None = None
     alert_threshold_percent: int | None = Field(default=None, ge=1, le=100)
@@ -80,11 +82,13 @@ BUDGET_WITH_PROGRESS = """
 """
 
 
-def _fetch_budget(db: Session, budget_id: UUID):
+# Filters by owner as well as id, so another user's budget is "not found".
+def _fetch_budget(db: Session, budget_id: UUID, user_id: UUID):
     return db.execute(
-        text(BUDGET_WITH_PROGRESS + " WHERE b.id = :budget_id"),
+        text(BUDGET_WITH_PROGRESS + " WHERE b.id = :budget_id AND b.user_id = :user_id"),
         {
-            "budget_id": budget_id
+            "budget_id": budget_id,
+            "user_id": user_id
         },
     ).mappings().first()
 
@@ -116,6 +120,7 @@ def _integrity_error(exc: IntegrityError, fallback: str) -> HTTPException:
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_budget(
     budget: BudgetCreate,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     try:
@@ -143,12 +148,12 @@ def create_budget(
                     )
                 RETURNING id
             """),
-            budget.model_dump(),
+            {**budget.model_dump(), "user_id": user["id"]},
         ).scalar_one()
 
         # Expenses already recorded in this category and period count
         # immediately, so read the new budget back through the view.
-        result = _fetch_budget(db, budget_id)
+        result = _fetch_budget(db, budget_id, user["id"])
 
         db.commit()
 
@@ -161,17 +166,17 @@ def create_budget(
 
 
 # READ ALL
-# Gets a user's budgets with spent/remaining amounts, newest period first
+# Gets the user's budgets with spent/remaining amounts, newest period first
 # Optional active_on=YYYY-MM-DD limits it to budgets covering that date
 @router.get("")
 def get_budgets(
-    user_id: UUID,
+    user: CurrentUser,
     active_on: date | None = None,
     db: Session = Depends(get_db),
 ):
     query = BUDGET_WITH_PROGRESS + " WHERE b.user_id = :user_id"
     params = {
-        "user_id": user_id
+        "user_id": user["id"]
     }
 
     if active_on is not None:
@@ -188,9 +193,10 @@ def get_budgets(
 @router.get("/{budget_id}")
 def get_budget(
     budget_id: UUID,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
-    result = _fetch_budget(db, budget_id)
+    result = _fetch_budget(db, budget_id, user["id"])
 
     if result is None:
         raise HTTPException(
@@ -207,6 +213,7 @@ def get_budget(
 def update_budget(
     budget_id: UUID,
     budget: BudgetUpdate,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     changes = budget.model_dump(exclude_unset=True)
@@ -235,6 +242,7 @@ def update_budget(
     )
 
     changes["budget_id"] = budget_id
+    changes["user_id"] = user["id"]
 
     try:
         updated = db.execute(
@@ -242,6 +250,7 @@ def update_budget(
                 UPDATE budgets
                 SET {set_clause}
                 WHERE id = :budget_id
+                  AND user_id = :user_id
                 RETURNING id
             """),
             changes,
@@ -257,7 +266,7 @@ def update_budget(
 
         # Category or period changes alter which expenses count, so
         # recompute spending from the view.
-        result = _fetch_budget(db, budget_id)
+        result = _fetch_budget(db, budget_id, user["id"])
 
         db.commit()
 
@@ -277,16 +286,19 @@ def update_budget(
 )
 def delete_budget(
     budget_id: UUID,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     result = db.execute(
         text("""
             DELETE FROM budgets
             WHERE id = :budget_id
+              AND user_id = :user_id
             RETURNING id
         """),
         {
-            "budget_id": budget_id
+            "budget_id": budget_id,
+            "user_id": user["id"]
         },
     ).first()
 

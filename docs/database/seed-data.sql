@@ -39,21 +39,21 @@ DELETE FROM users;
 -- IDs are hard-coded rather than generated, so the rows below can
 -- reference them and so the data is identical every time it is loaded.
 --
--- The password_hash values are placeholder text in the right shape, NOT
--- real hashes. These accounts cannot be logged into. Real hashes will be
--- produced by the application when sign-up is built.
+-- Both accounts log in with the password  Password123!
+-- password_hash is its bcrypt hash, the same format POST /auth/register
+-- stores. Demo data only: never reuse this password anywhere real.
 -- =====================================================================
 
 INSERT INTO users (id, email, password_hash, display_name, created_at) VALUES
     ('11111111-1111-4111-8111-111111111111',
      'alex.demo@example.com',
-     'PLACEHOLDER-NOT-A-REAL-HASH-alex',
+     '$2b$12$.4eE9MQZerS7eYKmifvE8eyr9/yN9Vj14216LsyWCL4LNf1TLkemC',
      'Alex Demo',
      '2026-07-01 09:00:00-04'),
 
     ('22222222-2222-4222-8222-222222222222',
      'priya.demo@example.com',
-     'PLACEHOLDER-NOT-A-REAL-HASH-priya',
+     '$2b$12$.4eE9MQZerS7eYKmifvE8eyr9/yN9Vj14216LsyWCL4LNf1TLkemC',
      'Priya Demo',
      '2026-08-15 14:30:00-04');
 

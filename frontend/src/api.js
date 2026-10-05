@@ -4,6 +4,19 @@
 const BASE = '/api'
 
 let logger = null
+let authToken = null
+let onUnauthorized = null
+
+// Set by AuthProvider. Every request carries the token in the Authorization
+// header; the backend reads the user from it, so no call sends a user id.
+export function setAuthToken(token) {
+  authToken = token
+}
+
+// Called when the backend rejects the token (expired, or the account is gone).
+export function setUnauthorizedHandler(fn) {
+  onUnauthorized = fn
+}
 
 // Lets the UI show every request/response pair in its activity log.
 export function setRequestLogger(fn) {
@@ -33,13 +46,21 @@ function describeError(status, body) {
 async function request(method, path, body) {
   const started = performance.now()
   let status = 0
+  const token = authToken
+  const headers = {}
+  if (body) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
   try {
     const res = await fetch(BASE + path, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body ? JSON.stringify(body) : undefined,
     })
     status = res.status
+
+    // Only a request that sent a token can have it rejected; a failed login
+    // is also a 401, but it never carries one.
+    if (res.status === 401 && token) onUnauthorized?.()
 
     const text = await res.text()
     let data = null
@@ -72,16 +93,18 @@ export const api = {
   root: () => request('GET', '/'),
   healthDb: () => request('GET', '/health/db'),
 
-  listGoals: (userId) =>
-    request('GET', `/saving-goals?user_id=${encodeURIComponent(userId)}`),
+  register: (account) => request('POST', '/auth/register', account),
+  login: (credentials) => request('POST', '/auth/login', credentials),
+  me: () => request('GET', '/auth/me'),
+
+  listGoals: () => request('GET', '/saving-goals'),
   createGoal: (goal) => request('POST', '/saving-goals', goal),
   updateGoal: (id, changes) => request('PATCH', `/saving-goals/${id}`, changes),
   deleteGoal: (id) => request('DELETE', `/saving-goals/${id}`),
 
-  // Every transaction route is scoped to a user, including by-id ones.
   // Filters: type, start_date, end_date, category (empty values are skipped).
-  listTransactions: (userId, filters = {}) => {
-    const params = new URLSearchParams({ user_id: userId })
+  listTransactions: (filters = {}) => {
+    const params = new URLSearchParams()
     for (const [key, value] of Object.entries(filters)) {
       if (value) params.set(key, value)
     }
@@ -89,20 +112,11 @@ export const api = {
   },
   createTransaction: (transaction) =>
     request('POST', '/transactions', transaction),
-  updateTransaction: (id, userId, changes) =>
-    request(
-      'PATCH',
-      `/transactions/${id}?user_id=${encodeURIComponent(userId)}`,
-      changes,
-    ),
-  deleteTransaction: (id, userId) =>
-    request(
-      'DELETE',
-      `/transactions/${id}?user_id=${encodeURIComponent(userId)}`,
-    ),
+  updateTransaction: (id, changes) =>
+    request('PATCH', `/transactions/${id}`, changes),
+  deleteTransaction: (id) => request('DELETE', `/transactions/${id}`),
 
-  listBudgets: (userId) =>
-    request('GET', `/budgets?user_id=${encodeURIComponent(userId)}`),
+  listBudgets: () => request('GET', '/budgets'),
   createBudget: (budget) => request('POST', '/budgets', budget),
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),

@@ -7,7 +7,7 @@ import TransactionForm from './TransactionForm.jsx'
 
 const NO_FILTERS = { type: '', start_date: '', end_date: '', category: '' }
 
-export default function TransactionsSection({ userId, validUser }) {
+export default function TransactionsSection({ validUser }) {
   const [transactions, setTransactions] = useState([])
   const [goals, setGoals] = useState([])
   const [filters, setFilters] = useState(NO_FILTERS)
@@ -33,8 +33,8 @@ export default function TransactionsSection({ userId, validUser }) {
       // Goals are loaded alongside so the form can offer them by name and
       // each card can show which goal a contribution went to.
       const [txns, userGoals] = await Promise.all([
-        api.listTransactions(userId, filters),
-        api.listGoals(userId),
+        api.listTransactions(filters),
+        api.listGoals(),
       ])
       if (isLatest()) {
         setTransactions(txns)
@@ -48,7 +48,7 @@ export default function TransactionsSection({ userId, validUser }) {
     } finally {
       if (isLatest()) setLoading(false)
     }
-  }, [userId, validUser, filters])
+  }, [validUser, filters])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch when the user or filters change
@@ -60,17 +60,17 @@ export default function TransactionsSection({ userId, validUser }) {
 
   // Reload after each write so the list stays in the server's order.
   async function createTransaction(values) {
-    await api.createTransaction({ user_id: userId, ...values })
+    await api.createTransaction(values)
     await loadTransactions()
   }
 
   async function updateTransaction(id, changes) {
-    await api.updateTransaction(id, userId, changes)
+    await api.updateTransaction(id, changes)
     await loadTransactions()
   }
 
   async function deleteTransaction(id) {
-    await api.deleteTransaction(id, userId)
+    await api.deleteTransaction(id)
     await loadTransactions()
   }
 

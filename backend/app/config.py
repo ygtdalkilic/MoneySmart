@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,11 @@ class Settings(BaseSettings):
     )
 
     database_url: str
+
+    # Signs login tokens. Required on purpose: a default secret would let
+    # anyone who reads this repo forge a token for any user.
+    jwt_secret: str = Field(min_length=32)
+    jwt_expire_minutes: int = Field(default=60, gt=0)
 
 
 @lru_cache

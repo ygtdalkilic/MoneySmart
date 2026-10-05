@@ -197,6 +197,24 @@ Rules to avoid the common mistakes:
 * Keep it on **one line**, including the `?sslmode=require&channel_binding=require` part.
 * Keep the `-pooler` host — the pooled endpoint handles many short connections better.
 
+### Step 3b — Add a JWT secret
+
+Login tokens are signed with `JWT_SECRET`. Generate one:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+and put it in `backend/.env` on its own line:
+
+```env
+JWT_SECRET=paste-the-generated-value-here
+```
+
+The backend refuses to start without it, or if it is shorter than 32
+characters. Each developer can use their own value locally. The deployed
+backend needs its own secret, set in the host's environment settings.
+
 ### Step 4 — Verify it works
 
 Start the backend (see section 5) and open:
@@ -292,9 +310,37 @@ those requests to the backend at `http://127.0.0.1:8000` (see
 `frontend/vite.config.js`), so no CORS setup is needed. Start the backend first,
 or the frontend's **System status** panel will show it as unreachable.
 
-The current frontend is a placeholder for exercising the backend: it shows
-API/database health, lets you pick a seed user, and manage budgets (spent and
-remaining come from the `budget_progress` view, with an alert once spending
-passes the budget's warning threshold), saving goals, and transactions (filter
-by type, category and date; expenses can be put toward one of the user's saving
-goals). It also has a log of recent API calls.
+The frontend has sign-in and sign-up pages, then a sidebar with Dashboard
+(placeholder), Transactions, Budgets, Saving goals and Settings. A side panel
+shows API/database health and a log of recent API calls.
+
+---
+
+# Authentication
+
+Email + password, with a signed token (JWT):
+
+1. `POST /auth/register` or `POST /auth/login` returns `{ access_token, token_type, user }`.
+   Passwords are stored only as bcrypt hashes.
+2. The frontend sends the token on every request: `Authorization: Bearer <token>`.
+3. The backend reads the user from the token. Every budgets, goals and
+   transactions route only reads or changes **that user's** rows; another
+   user's id returns 404. No route takes a `user_id` from the request.
+4. Tokens expire after `JWT_EXPIRE_MINUTES` (default 60). Logging out means the
+   frontend discards its token; the server keeps no session.
+
+**Demo accounts** (from `docs/database/seed-data.sql`), password `Password123!`:
+`alex.demo@example.com`, `priya.demo@example.com`.
+
+**Trying the API in `/docs`:** call `POST /auth/login`, copy `access_token`,
+click **Authorize** (top right), and paste it in.
+
+**Shared database created before login existed?** Its demo users still have
+placeholder passwords. Run this once in the Neon SQL editor (tell the team
+first) so the demo accounts can sign in:
+
+```sql
+UPDATE users
+SET password_hash = '$2b$12$.4eE9MQZerS7eYKmifvE8eyr9/yN9Vj14216LsyWCL4LNf1TLkemC'
+WHERE email IN ('alex.demo@example.com', 'priya.demo@example.com');
+```

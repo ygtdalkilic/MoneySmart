@@ -23,7 +23,7 @@ function groupByPeriod(budgets) {
   return [...groups.values()]
 }
 
-export default function BudgetsSection({ userId, validUser }) {
+export default function BudgetsSection({ validUser }) {
   const [budgets, setBudgets] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -43,7 +43,7 @@ export default function BudgetsSection({ userId, validUser }) {
     }
     setLoading(true)
     try {
-      const data = await api.listBudgets(userId)
+      const data = await api.listBudgets()
       if (isLatest()) setBudgets(data)
     } catch (err) {
       if (isLatest()) {
@@ -53,7 +53,7 @@ export default function BudgetsSection({ userId, validUser }) {
     } finally {
       if (isLatest()) setLoading(false)
     }
-  }, [userId, validUser])
+  }, [validUser])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch when the user changes
@@ -63,7 +63,7 @@ export default function BudgetsSection({ userId, validUser }) {
   // Reload after each write so ordering and grouping stay in sync with the
   // server, even when an edit moves a budget to another period.
   async function createBudget(values) {
-    await api.createBudget({ user_id: userId, ...values })
+    await api.createBudget(values)
     await loadBudgets()
   }
 

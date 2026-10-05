@@ -10,9 +10,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.security import CurrentUser
 
 
-# All routes in this file will start with /transactions
+# All routes in this file will start with /transactions.
+# Every route requires a signed-in user and only ever touches that user's
+# transactions: the user comes from the login token, never from the request.
 router = APIRouter(
     prefix="/transactions",
     tags=["Transactions"],
@@ -23,7 +26,6 @@ TransactionType = Literal["INCOME", "EXPENSE"]
 
 
 class TransactionCreate(BaseModel):
-    user_id: UUID
     type: TransactionType
     # Always positive; type says which direction the money moved.
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
@@ -173,11 +175,12 @@ def _integrity_error(exc: IntegrityError, fallback: str) -> HTTPException:
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_transaction(
     transaction: TransactionCreate,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
-    values = transaction.model_dump()
+    values = {**transaction.model_dump(), "user_id": user["id"]}
 
-    _check_rules(db, transaction.user_id, values)
+    _check_rules(db, user["id"], values)
 
     try:
         result = db.execute(
@@ -220,14 +223,14 @@ def create_transaction(
 
 
 # READ ALL
-# Gets a user's transactions, newest first
+# Gets the user's transactions, newest first
 # Optional filters:
 #   type=INCOME or type=EXPENSE   (leave out for all)
 #   start_date / end_date         (YYYY-MM-DD, both inclusive)
 #   category                      (exact match, e.g. Dining)
 @router.get("")
 def get_transactions(
-    user_id: UUID,
+    user: CurrentUser,
     type: TransactionType | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
@@ -242,7 +245,7 @@ def get_transactions(
 
     query = "SELECT * FROM transactions WHERE user_id = :user_id"
     params = {
-        "user_id": user_id
+        "user_id": user["id"]
     }
 
     # Each filter adds a condition only when it was supplied. Values are
@@ -274,10 +277,10 @@ def get_transactions(
 @router.get("/{transaction_id}")
 def get_transaction(
     transaction_id: UUID,
-    user_id: UUID,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
-    result = _fetch_transaction(db, transaction_id, user_id)
+    result = _fetch_transaction(db, transaction_id, user["id"])
 
     if result is None:
         raise _not_found()
@@ -290,10 +293,12 @@ def get_transaction(
 @router.patch("/{transaction_id}")
 def update_transaction(
     transaction_id: UUID,
-    user_id: UUID,
     transaction: TransactionUpdate,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
+    user_id = user["id"]
+
     changes = transaction.model_dump(exclude_unset=True)
 
     if not changes:
@@ -364,7 +369,7 @@ def update_transaction(
 )
 def delete_transaction(
     transaction_id: UUID,
-    user_id: UUID,
+    user: CurrentUser,
     db: Session = Depends(get_db),
 ):
     result = db.execute(
@@ -376,7 +381,7 @@ def delete_transaction(
         """),
         {
             "transaction_id": transaction_id,
-            "user_id": user_id
+            "user_id": user["id"]
         },
     ).first()
 

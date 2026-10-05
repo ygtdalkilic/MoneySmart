@@ -60,8 +60,8 @@ class BudgetUpdate(BaseModel):
 # Budget row plus its spending, taken from the budget_progress view.
 # alert_status compares spending to the budget's own warning threshold:
 #   OK        below the threshold
-#   WARNING   at or past the threshold, still within the limit
-#   EXCEEDED  spent more than the limit
+#   WARNING   at or past the threshold, still under the limit
+#   EXCEEDED  spent the whole limit or more (BR7)
 BUDGET_WITH_PROGRESS = """
     SELECT
         b.*,
@@ -69,7 +69,7 @@ BUDGET_WITH_PROGRESS = """
         p.remaining_amount,
         p.spent_percent,
         CASE
-            WHEN p.spent_amount > b.amount THEN 'EXCEEDED'
+            WHEN p.spent_amount >= b.amount THEN 'EXCEEDED'
             -- Compare exact amounts, not the rounded spent_percent, so
             -- 79.96% spent does not count as reaching an 80% threshold.
             WHEN p.spent_amount * 100 >= b.amount * b.alert_threshold_percent

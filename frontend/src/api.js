@@ -106,4 +106,10 @@ export const api = {
   createBudget: (budget) => request('POST', '/budgets', budget),
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
+
+  dashboard: (userId, month) =>
+  request(
+    'GET',
+    `/dashboard?user_id=${encodeURIComponent(userId)}&month=${encodeURIComponent(month)}`
+  ),
 }

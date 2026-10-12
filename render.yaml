@@ -1,0 +1,53 @@
+# Render Blueprint for the online try-out (MS-039): the backend and the frontend
+# as two free Render services, using the Neon database.
+# Step-by-step instructions: docs/deployment-tryout.md
+#
+# Values marked "sync: false" are secrets or addresses that Render asks for
+# when the Blueprint is first created. They are never stored in this file.
+
+services:
+  # FastAPI backend: https://moneysmart-api.onrender.com
+  - type: web
+    name: moneysmart-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # "/" answers without touching the database, so health checks don't keep
+    # Neon awake. /health/db is the check to open by hand.
+    healthCheckPath: /
+    envVars:
+      # The version the team develops with. Render needs the full number.
+      - key: PYTHON_VERSION
+        value: 3.13.15
+      # Neon connection string, the same kind as in backend/.env.
+      - key: DATABASE_URL
+        sync: false
+      # Render makes up a random 256-bit secret. Changing it signs everyone out.
+      - key: JWT_SECRET
+        generateValue: true
+      # The frontend's address, e.g. https://moneysmart-web.onrender.com
+      - key: CORS_ORIGINS
+        sync: false
+
+  # React frontend, served as static files: https://moneysmart-web.onrender.com
+  - type: web
+    name: moneysmart-web
+    runtime: static
+    # Paths are from the top of the repository.
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    routes:
+      # The app has its own pages (/transactions, /budgets, ...). Send every
+      # path to index.html so reloading one of them doesn't give a 404.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # The backend's address, e.g. https://moneysmart-api.onrender.com
+      # Read while building, so change it, then redeploy this site.
+      - key: VITE_API_URL
+        sync: false

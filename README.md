@@ -344,3 +344,48 @@ UPDATE users
 SET password_hash = '$2b$12$.4eE9MQZerS7eYKmifvE8eyr9/yN9Vj14216LsyWCL4LNf1TLkemC'
 WHERE email IN ('alex.demo@example.com', 'priya.demo@example.com');
 ```
+
+---
+
+# Running the Tests
+
+The backend tests (`backend/tests`) create accounts and write data, so they run
+against a **local** Postgres database, never Neon. `tests/conftest.py` refuses
+to start unless the database host is `localhost`.
+
+1. Install PostgreSQL locally (the official installer includes `psql` and
+   pgAdmin; on macOS, `brew install postgresql`).
+2. Create the test database and load the schema and demo data, from the
+   repository root:
+
+   ```bash
+   createdb moneysmart_test
+   psql -d moneysmart_test -f docs/database/schema.sql
+   psql -d moneysmart_test -f docs/database/seed-data.sql
+   ```
+
+   On Windows, add `-U postgres` to each command. You can also run the two
+   files in pgAdmin's Query Tool instead. `schema.sql` starts from scratch, so
+   rerun both files whenever the schema changes.
+3. With the virtual environment activated:
+
+   ```bash
+   cd backend
+   pytest
+   ```
+
+By default the tests connect to
+`postgresql://postgres:postgres@localhost:5432/moneysmart_test`. If your local
+user, password or port differ (Homebrew, for example, uses your Mac username
+with no password), set `TEST_DATABASE_URL` first:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://USER:PASSWORD@localhost:5432/moneysmart_test"   # Windows
+```
+
+```bash
+export TEST_DATABASE_URL="postgresql://USER@localhost:5432/moneysmart_test"            # macOS / Linux
+```
+
+The tests sign tokens with their own `JWT_SECRET` and never read your
+`backend/.env` database, so they cannot reach Neon by accident.

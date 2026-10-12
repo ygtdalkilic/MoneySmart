@@ -6,7 +6,7 @@ if they broke: one user reading another user's data.
 
 Signing in is just POST /auth/login, which returns a token. There is no logout
 endpoint by design: the server stores no session, so logging out is the browser
-throwing its copy of the token away. test_a_token_keeps_working_after_logout
+throwing its copy of the token away. test_a_token_still_works_until_it_expires
 records that, so the behaviour is deliberate rather than an oversight.
 """
 
@@ -235,6 +235,89 @@ def test_one_user_cannot_read_another_users_budget(client):
     )
 
     assert response.status_code == 404
+
+
+# Each kind of row a user owns: its table and its API path. Fixed names, never
+# user input, so putting them into the SQL below is safe.
+OWNED_ROWS = {
+    "budget": ("budgets", "/budgets"),
+    "saving_goal": ("savings_goals", "/saving-goals"),
+    "transaction": ("transactions", "/transactions"),
+}
+
+
+def priyas_row(table):
+    """One of Priya's rows, exactly as stored."""
+    with SessionLocal() as db:
+        row = db.execute(
+            text(f"""
+                SELECT r.*
+                FROM {table} r
+                JOIN users u ON u.id = r.user_id
+                WHERE u.email = :email
+                ORDER BY r.id
+                LIMIT 1
+            """),
+            {"email": PRIYA_EMAIL},
+        ).mappings().one()
+
+    return dict(row)
+
+
+def row_by_id(table, row_id):
+    """The row as stored now, or None if it is gone."""
+    with SessionLocal() as db:
+        row = db.execute(
+            text(f"SELECT * FROM {table} WHERE id = :row_id"),
+            {"row_id": row_id},
+        ).mappings().first()
+
+    return dict(row) if row else None
+
+
+def test_one_user_cannot_read_another_users_saving_goal(client):
+    priyas_goal = priyas_row("savings_goals")
+    alex_token = token_for(client, ALEX_EMAIL, SEED_PASSWORD)
+
+    response = client.get(
+        f"/saving-goals/{priyas_goal['id']}",
+        headers=auth_header(alex_token),
+    )
+
+    assert response.status_code == 404
+
+
+# Editing or deleting by id used to work for anyone who knew the id. Both must
+# now answer 404 and leave the row exactly as it was.
+@pytest.mark.parametrize("kind", OWNED_ROWS)
+def test_one_user_cannot_change_another_users_row(client, kind):
+    table, path = OWNED_ROWS[kind]
+    before = priyas_row(table)
+    alex_token = token_for(client, ALEX_EMAIL, SEED_PASSWORD)
+
+    response = client.patch(
+        f"{path}/{before['id']}",
+        json={"note": "changed by someone else"},
+        headers=auth_header(alex_token),
+    )
+
+    assert response.status_code == 404
+    assert row_by_id(table, before["id"]) == before
+
+
+@pytest.mark.parametrize("kind", OWNED_ROWS)
+def test_one_user_cannot_delete_another_users_row(client, kind):
+    table, path = OWNED_ROWS[kind]
+    priyas = priyas_row(table)
+    alex_token = token_for(client, ALEX_EMAIL, SEED_PASSWORD)
+
+    response = client.delete(
+        f"{path}/{priyas['id']}",
+        headers=auth_header(alex_token),
+    )
+
+    assert response.status_code == 404
+    assert row_by_id(table, priyas["id"]) is not None
 
 
 def test_a_new_account_can_sign_in_and_starts_empty(client, fresh_email):

@@ -6,7 +6,7 @@ import BudgetForm from './BudgetForm.jsx'
 const ALERT_LABELS = {
   OK: 'On track',
   WARNING: 'Near limit',
-  EXCEEDED: 'Over limit',
+  EXCEEDED: 'Limit reached',
 }
 
 export default function BudgetCard({ budget, onUpdate, onDelete }) {

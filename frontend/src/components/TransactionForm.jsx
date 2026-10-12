@@ -135,11 +135,6 @@ export default function TransactionForm({
           ))}
         </select>
       </label>
-      <datalist id={categoriesId}>
-        {suggestions.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
       <label>
         Date
         <input

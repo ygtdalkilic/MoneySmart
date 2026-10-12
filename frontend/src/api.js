@@ -1,7 +1,14 @@
 // Thin fetch wrapper around the FastAPI backend.
-// Requests go to /api/*, which the Vite dev server proxies to the backend.
+// Locally, requests go to /api/*, which the Vite dev server proxies to the
+// backend. A hosted frontend is built with VITE_API_URL set to the backend's
+// address instead (docs/deployment-tryout.md); Vite bakes it in at build time.
 
-const BASE = '/api'
+const HOSTED_API = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
+const BASE = HOSTED_API || '/api'
+
+const UNREACHABLE = HOSTED_API
+  ? 'Backend unreachable. A sleeping free server can take a minute to wake up.'
+  : 'Backend unreachable. Is uvicorn running on :8000?'
 
 let logger = null
 let authToken = null
@@ -43,7 +50,25 @@ function describeError(status, body) {
   return `Request failed with status ${status}`
 }
 
-async function request(method, path, body) {
+// "attachment; filename="x.csv"" -> "x.csv"
+function fileNameFrom(res, fallback) {
+  const header = res.headers.get('Content-Disposition') ?? ''
+  return header.match(/filename="?([^";]+)"?/)?.[1] ?? fallback
+}
+
+// Transaction filters as a query string; empty values are skipped. Shared by
+// the list and the export so both ask the backend the same question.
+function filterQuery(filters) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) params.set(key, value)
+  }
+  return params
+}
+
+// With `file`, a successful response comes back as { blob, filename } for
+// the browser to save, instead of being parsed as JSON.
+async function request(method, path, body, { file = null } = {}) {
   const started = performance.now()
   let status = 0
   const token = authToken
@@ -62,6 +87,10 @@ async function request(method, path, body) {
     // is also a 401, but it never carries one.
     if (res.status === 401 && token) onUnauthorized?.()
 
+    if (file && res.ok) {
+      return { blob: await res.blob(), filename: fileNameFrom(res, file) }
+    }
+
     const text = await res.text()
     let data = null
     if (text) {
@@ -76,8 +105,9 @@ async function request(method, path, body) {
     return data
   } catch (err) {
     if (err instanceof ApiError) throw err
-    // fetch itself failed: the dev server could not reach the backend.
-    throw new ApiError(0, 'Backend unreachable. Is uvicorn running on :8000?')
+    // fetch itself failed: the backend could not be reached (or, when hosted,
+    // refused this site's origin; see CORS_ORIGINS).
+    throw new ApiError(0, UNREACHABLE)
   } finally {
     logger?.({
       method,
@@ -103,13 +133,13 @@ export const api = {
   deleteGoal: (id) => request('DELETE', `/saving-goals/${id}`),
 
   // Filters: type, start_date, end_date, category (empty values are skipped).
-  listTransactions: (filters = {}) => {
-    const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(filters)) {
-      if (value) params.set(key, value)
-    }
-    return request('GET', `/transactions?${params}`)
-  },
+  listTransactions: (filters = {}) =>
+    request('GET', `/transactions?${filterQuery(filters)}`),
+  // The same transactions as listTransactions(filters), as a CSV file.
+  exportTransactions: (filters = {}) =>
+    request('GET', `/transactions/export?${filterQuery(filters)}`, null, {
+      file: 'transactions.csv',
+    }),
   createTransaction: (transaction) =>
     request('POST', '/transactions', transaction),
   updateTransaction: (id, changes) =>

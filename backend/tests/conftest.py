@@ -7,23 +7,37 @@ the shared Neon database.
 import os
 import uuid
 
+from sqlalchemy.engine import make_url
+
 # app/database.py builds its engine the moment it is imported, reading
 # DATABASE_URL. These two lines must therefore run BEFORE the `from app...`
 # imports below, or the tests would use whatever is in backend/.env - which is
 # the shared Neon database. docs/database/schema.sql starts with DROP TABLE,
 # so a mistake here would destroy the team's data.
+# The default suits a stock local Postgres; set TEST_DATABASE_URL for any
+# other user or password (see "Running the Tests" in the README).
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql://captain@localhost:5432/moneysmart_test",
+    "postgresql://postgres:postgres@localhost:5432/moneysmart_test",
 )
 
-# Checked here, at import time, rather than in a fixture: app/database.py opens
-# a connection as soon as it is imported a few lines below, so a check that ran
+# Checked here, at import time, rather than in a fixture: app/database.py fixes
+# its database the moment it is imported a few lines below, so a check that ran
 # later would already be too late to prevent it.
-if "localhost" not in TEST_DATABASE_URL and "127.0.0.1" not in TEST_DATABASE_URL:
+# The host is parsed rather than searched for, so a Neon URL that merely
+# contains "localhost" (in a password, say) is still refused, and so is one
+# that overrides the host in its query string.
+_url = make_url(TEST_DATABASE_URL)
+
+if (
+    _url.host not in {"localhost", "127.0.0.1", "::1"}
+    or "host" in _url.query
+    or "hostaddr" in _url.query
+):
     raise SystemExit(
-        f"Refusing to run: DATABASE_URL is not a local database "
-        f"({TEST_DATABASE_URL}). Tests must never touch Neon."
+        f"Refusing to run: TEST_DATABASE_URL is not a local database "
+        f"({_url.render_as_string(hide_password=True)}). "
+        f"Tests must never touch Neon."
     )
 
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL

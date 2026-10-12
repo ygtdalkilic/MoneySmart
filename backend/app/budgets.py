@@ -3,11 +3,12 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.categories import clean_category
 from app.database import get_db
 from app.security import CurrentUser
 
@@ -29,6 +30,16 @@ class BudgetCreate(BaseModel):
     alert_threshold_percent: int = Field(default=80, ge=1, le=100)
     note: str | None = Field(default=None, max_length=255)
 
+    # " dining " is saved as "Dining", the same way transactions save it, so
+    # the budget counts them. See app/categories.py.
+    @field_validator("category")
+    @classmethod
+    def tidy_category(cls, value: str):
+        value = clean_category(value)
+        if not value:
+            raise ValueError("category cannot be blank")
+        return value
+
     @model_validator(mode="after")
     def validate_period(self):
         if self.period_end < self.period_start:
@@ -43,6 +54,16 @@ class BudgetUpdate(BaseModel):
     period_end: date | None = None
     alert_threshold_percent: int | None = Field(default=None, ge=1, le=100)
     note: str | None = Field(default=None, max_length=255)
+
+    @field_validator("category")
+    @classmethod
+    def tidy_category(cls, value: str | None):
+        if value is None:
+            return value
+        value = clean_category(value)
+        if not value:
+            raise ValueError("category cannot be blank")
+        return value
 
     # Only checkable here when both dates are sent; otherwise the
     # budgets_period_valid constraint catches it against the stored value.
@@ -60,8 +81,8 @@ class BudgetUpdate(BaseModel):
 # Budget row plus its spending, taken from the budget_progress view.
 # alert_status compares spending to the budget's own warning threshold:
 #   OK        below the threshold
-#   WARNING   at or past the threshold, still within the limit
-#   EXCEEDED  spent more than the limit
+#   WARNING   at or past the threshold, still under the limit
+#   EXCEEDED  spent the whole limit or more (BR7)
 BUDGET_WITH_PROGRESS = """
     SELECT
         b.*,
@@ -69,7 +90,7 @@ BUDGET_WITH_PROGRESS = """
         p.remaining_amount,
         p.spent_percent,
         CASE
-            WHEN p.spent_amount > b.amount THEN 'EXCEEDED'
+            WHEN p.spent_amount >= b.amount THEN 'EXCEEDED'
             -- Compare exact amounts, not the rounded spent_percent, so
             -- 79.96% spent does not count as reaching an 80% threshold.
             WHEN p.spent_amount * 100 >= b.amount * b.alert_threshold_percent
@@ -186,6 +207,40 @@ def get_budgets(
     query += " ORDER BY b.period_start DESC, b.category"
 
     return db.execute(text(query), params).mappings().all()
+
+
+# WARNINGS
+# The user's budgets that are nearly used up (WARNING: at or past the
+# budget's own threshold, 80% unless the user changed it) or over
+# (EXCEEDED: 100% or more), among budgets whose period covers active_on.
+# active_on defaults to today; the screen can send the user's local date.
+# Over-limit budgets come first, then the most used. An empty list means
+# there is nothing to warn about.
+# Declared before /{budget_id} so "warnings" isn't read as an id.
+@router.get("/warnings")
+def get_budget_warnings(
+    user: CurrentUser,
+    active_on: date | None = None,
+    db: Session = Depends(get_db),
+):
+    return db.execute(
+        text(f"""
+            SELECT *
+            FROM ({BUDGET_WITH_PROGRESS}
+                  WHERE b.user_id = :user_id
+                    AND :active_on BETWEEN b.period_start AND b.period_end
+            ) AS budget
+            WHERE alert_status <> 'OK'
+            ORDER BY
+                CASE alert_status WHEN 'EXCEEDED' THEN 0 ELSE 1 END,
+                spent_percent DESC,
+                category
+        """),
+        {
+            "user_id": user["id"],
+            "active_on": active_on or date.today(),
+        },
+    ).mappings().all()
 
 
 # READ ONE

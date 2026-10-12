@@ -209,6 +209,40 @@ def get_budgets(
     return db.execute(text(query), params).mappings().all()
 
 
+# WARNINGS
+# The user's budgets that are nearly used up (WARNING: at or past the
+# budget's own threshold, 80% unless the user changed it) or over
+# (EXCEEDED: 100% or more), among budgets whose period covers active_on.
+# active_on defaults to today; the screen can send the user's local date.
+# Over-limit budgets come first, then the most used. An empty list means
+# there is nothing to warn about.
+# Declared before /{budget_id} so "warnings" isn't read as an id.
+@router.get("/warnings")
+def get_budget_warnings(
+    user: CurrentUser,
+    active_on: date | None = None,
+    db: Session = Depends(get_db),
+):
+    return db.execute(
+        text(f"""
+            SELECT *
+            FROM ({BUDGET_WITH_PROGRESS}
+                  WHERE b.user_id = :user_id
+                    AND :active_on BETWEEN b.period_start AND b.period_end
+            ) AS budget
+            WHERE alert_status <> 'OK'
+            ORDER BY
+                CASE alert_status WHEN 'EXCEEDED' THEN 0 ELSE 1 END,
+                spent_percent DESC,
+                category
+        """),
+        {
+            "user_id": user["id"],
+            "active_on": active_on or date.today(),
+        },
+    ).mappings().all()
+
+
 # READ ONE
 # Gets one specific budget and its spending
 @router.get("/{budget_id}")

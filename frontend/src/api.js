@@ -120,4 +120,6 @@ export const api = {
   createBudget: (budget) => request('POST', '/budgets', budget),
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
+  
+  getSpendingSummary: () => request('GET', '/spending-summary'),
 }

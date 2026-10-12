@@ -6,6 +6,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import Stat from '../components/Stat.jsx'
 import { formatDate, isCurrentPeriod, money, todayIso } from '../format.js'
 import DashboardCharts from '../components/DashboardCharts.jsx'
+import SpendingSummaryCard from '../components/SpendingSummaryCard.jsx'
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -15,6 +16,9 @@ export default function DashboardPage() {
   const [goals, setGoals] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [spendingSummary, setSpendingSummary] = useState(null)
+  const [summaryLoading, setSummaryLoading] = useState(true)
+  const [summaryError, setSummaryError] = useState(null)
 
   useEffect(() => {
     async function loadDashboard() {
@@ -39,6 +43,25 @@ export default function DashboardPage() {
     }
 
     loadDashboard()
+  }, [])
+
+  useEffect(() => {
+    async function loadSpendingSummary() {
+      try {
+        setSummaryLoading(true)
+        setSummaryError(null)
+
+        const result = await api.getSpendingSummary()
+
+        setSpendingSummary(result.summary)
+      } catch (err) {
+        setSummaryError(err.message)
+      } finally {
+        setSummaryLoading(false)
+      }
+    }
+
+    loadSpendingSummary()
   }, [])
 
   const currentMonth = todayIso().slice(0, 7)
@@ -95,6 +118,12 @@ export default function DashboardPage() {
           <Stat label="Warnings" value={warningCount} />
         </div>
       </section>
+
+      <SpendingSummaryCard
+        summary={spendingSummary}
+        loading={summaryLoading}
+        error={summaryError}
+      />
 
       <DashboardCharts transactions={transactions} />
 

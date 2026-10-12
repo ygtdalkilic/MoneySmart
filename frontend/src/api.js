@@ -1,7 +1,14 @@
 // Thin fetch wrapper around the FastAPI backend.
-// Requests go to /api/*, which the Vite dev server proxies to the backend.
+// Locally, requests go to /api/*, which the Vite dev server proxies to the
+// backend. A hosted frontend is built with VITE_API_URL set to the backend's
+// address instead (docs/deployment-tryout.md); Vite bakes it in at build time.
 
-const BASE = '/api'
+const HOSTED_API = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
+const BASE = HOSTED_API || '/api'
+
+const UNREACHABLE = HOSTED_API
+  ? 'Backend unreachable. A sleeping free server can take a minute to wake up.'
+  : 'Backend unreachable. Is uvicorn running on :8000?'
 
 let logger = null
 let authToken = null
@@ -98,8 +105,9 @@ async function request(method, path, body, { file = null } = {}) {
     return data
   } catch (err) {
     if (err instanceof ApiError) throw err
-    // fetch itself failed: the dev server could not reach the backend.
-    throw new ApiError(0, 'Backend unreachable. Is uvicorn running on :8000?')
+    // fetch itself failed: the backend could not be reached (or, when hosted,
+    // refused this site's origin; see CORS_ORIGINS).
+    throw new ApiError(0, UNREACHABLE)
   } finally {
     logger?.({
       method,

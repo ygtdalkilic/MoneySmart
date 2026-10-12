@@ -1,15 +1,32 @@
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.auth import router as auth_router
 from app.budgets import router as budgets_router
+from app.config import get_settings
 from app.database import get_db
 from app.saving_goals import router as saving_goals_router
 from app.transactions import router as transactions_router
 
 app = FastAPI(title="MoneySmart API")
+
+# Lets the hosted frontend call the hosted backend from the browser (see
+# docs/deployment-tryout.md). Off unless CORS_ORIGINS is set. The login token
+# travels in the Authorization header, not a cookie, so no credentials mode.
+# Content-Disposition is exposed so the CSV export keeps its file name.
+cors_origins = get_settings().cors_origin_list
+
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["*"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Content-Disposition"],
+    )
 
 # Register, login, current user. Every other router requires a signed-in user.
 app.include_router(auth_router)

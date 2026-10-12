@@ -84,3 +84,28 @@ def fresh_email():
     """A different email for every test, so tests can run in any order and one
     test's sign-up can never collide with another's."""
     return f"test-{uuid.uuid4().hex[:12]}@example.com"
+
+
+@pytest.fixture
+def signed_in(client, fresh_email):
+    """A brand-new account, signed in. Returns the headers to send with a
+    request. A new account starts with no data, so a test sees only what it
+    created itself."""
+    token = client.post(
+        "/auth/register",
+        json={"email": fresh_email, "password": "Password123!"},
+    ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def second_user(client):
+    """A second new account, for tests about one user not seeing another's data."""
+    token = client.post(
+        "/auth/register",
+        json={
+            "email": f"test-{uuid.uuid4().hex[:12]}@example.com",
+            "password": "Password123!",
+        },
+    ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}

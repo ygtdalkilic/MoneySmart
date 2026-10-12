@@ -8,6 +8,7 @@ from app.auth import router as auth_router
 from app.budgets import router as budgets_router
 from app.config import get_settings
 from app.database import get_db
+from app.imports import router as imports_router
 from app.saving_goals import router as saving_goals_router
 from app.transactions import router as transactions_router
 from app.spending_summary import router as spending_summary_router
@@ -42,6 +43,9 @@ app.include_router(budgets_router)
 app.include_router(transactions_router)
 
 app.include_router(spending_summary_router)
+
+# Register the CSV/Excel import (POST /transactions/import)
+app.include_router(imports_router)
 
 @app.get("/")
 def root():

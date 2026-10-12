@@ -1,0 +1,371 @@
+"""Import transactions from an uploaded CSV or Excel file (MS-027).
+
+The reply format is written down in docs/api-examples.md.
+
+How it works, in order:
+  1. Read the file into rows (CSV or the first sheet of an .xlsx).
+  2. Check the header. A bad header refuses the whole file.
+  3. Check every row on its own. A bad row is recorded with its row number and
+     the reason, and does not stop the others.
+  4. Refuse rows that duplicate an existing transaction or an earlier row.
+  5. Save all the good rows together, or none of them if the database objects.
+
+Rows reuse the same rules as creating one transaction by hand
+(TransactionCreate and _check_rules in app/transactions.py), so an imported
+row can never be something the normal form would have refused.
+"""
+
+import csv
+import io
+import re
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from pydantic import ValidationError
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.security import CurrentUser
+from app.transactions import TransactionCreate, _check_rules
+
+
+router = APIRouter(
+    prefix="/transactions",
+    tags=["Import"],
+)
+
+MAX_BYTES = 2 * 1024 * 1024
+MAX_ROWS = 5000
+
+# These match the columns the export writes, so an exported file can be
+# imported again.
+REQUIRED_COLUMNS = ["date", "type", "category", "amount"]
+OPTIONAL_COLUMNS = ["payment_method", "saving_goal", "note"]
+
+# The export puts a ' in front of text that a spreadsheet would run as a
+# formula (see _csv_text in app/transactions.py). Undo that on the way back in.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _refuse(message: str) -> HTTPException:
+    return HTTPException(status_code=400, detail=message)
+
+
+# READING THE FILE
+# Both readers give back the same thing: the header row, then the data rows,
+# every cell as a trimmed string. The first data row is row 2, because the
+# header is row 1, which is how a spreadsheet numbers it.
+
+
+def _cell(value: Any) -> str:
+    if value is None:
+        return ""
+    # Excel stores dates as real dates; turn them back into YYYY-MM-DD.
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value).strip()
+
+
+def _read_csv(data: bytes) -> list[list[str]]:
+    try:
+        # utf-8-sig drops the byte order mark that Excel and the export add.
+        content = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise _refuse("The CSV must be saved as UTF-8.")
+
+    try:
+        return [[cell.strip() for cell in row] for row in csv.reader(io.StringIO(content))]
+    except csv.Error:
+        raise _refuse("The file could not be read as CSV.")
+
+
+def _read_xlsx(data: bytes) -> list[list[str]]:
+    # Imported here so the rest of the app does not need openpyxl to start.
+    from openpyxl import load_workbook
+
+    rows: list[list[str]] = []
+
+    try:
+        workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+        sheet = workbook.worksheets[0]
+
+        for values in sheet.iter_rows(values_only=True):
+            rows.append([_cell(value) for value in values])
+
+            # Stop early: a sheet can claim a million formatted empty rows.
+            if len(rows) > MAX_ROWS + 1:
+                break
+    except Exception:
+        raise _refuse("The file could not be read as Excel.")
+
+    return rows
+
+
+def _read_rows(filename: str, data: bytes) -> list[list[str]]:
+    name = filename.lower()
+
+    if name.endswith(".csv"):
+        return _read_csv(data)
+    if name.endswith(".xlsx"):
+        return _read_xlsx(data)
+
+    raise _refuse("Only .csv and .xlsx files are accepted.")
+
+
+# CHECKING ONE ROW
+
+
+def _unescape(value: str) -> str:
+    if len(value) > 1 and value[0] == "'" and value[1] in FORMULA_START:
+        return value[1:]
+    return value
+
+
+# Pydantic's messages are written for programmers. These say the same thing in
+# words a person fixing their spreadsheet can use. Anything not listed here
+# still gets reported, with Pydantic's own wording.
+FRIENDLY_REASONS = {
+    "greater_than": "must be greater than 0",
+    "decimal_parsing": "is not a number",
+    "decimal_type": "is not a number",
+    "finite_number": "is not a number",
+    "decimal_max_places": "can have at most 2 decimals",
+    "decimal_max_digits": "is too large",
+    "decimal_whole_digits": "is too large",
+    "literal_error": "must be INCOME or EXPENSE",
+}
+
+
+def _reason_from(error: ValidationError) -> str:
+    first = error.errors()[0]
+    field = str(first["loc"][-1]) if first["loc"] else "row"
+
+    if first["type"] == "string_too_long":
+        return f"{field}: is longer than {first['ctx']['max_length']} characters"
+
+    reason = FRIENDLY_REASONS.get(first["type"])
+    if reason is None:
+        reason = first["msg"].removeprefix("Value error, ")
+
+    return f"{field}: {reason}"
+
+
+def _check_row(
+    cells: dict[str, str],
+    goal_ids: dict[str, UUID],
+    user_id: UUID,
+    db: Session,
+) -> tuple[dict | None, str | None]:
+    """Returns (values to save, None) for a good row or (None, reason)."""
+    for column in REQUIRED_COLUMNS:
+        if not cells[column]:
+            return None, f"{column}: is empty"
+
+    if not DATE_PATTERN.match(cells["date"]):
+        return None, "date: not a valid date, use YYYY-MM-DD"
+
+    try:
+        occurred_on = date.fromisoformat(cells["date"])
+    except ValueError:
+        return None, "date: not a valid date, use YYYY-MM-DD"
+
+    try:
+        transaction = TransactionCreate(
+            type=cells["type"].upper(),
+            amount=cells["amount"],
+            category=_unescape(cells["category"]),
+            occurred_on=occurred_on,
+            note=_unescape(cells["note"]) or None,
+            payment_method=_unescape(cells["payment_method"]) or None,
+        )
+    except ValidationError as exc:
+        return None, _reason_from(exc)
+
+    values = transaction.model_dump()
+
+    goal_name = _unescape(cells["saving_goal"])
+    if goal_name:
+        # Goals are found by name, and only among this user's own goals.
+        goal_id = goal_ids.get(goal_name.lower())
+        if goal_id is None:
+            return None, "saving_goal: no goal with this name"
+        values["savings_goal_id"] = goal_id
+
+    try:
+        _check_rules(db, user_id, values)
+    except HTTPException as exc:
+        return None, str(exc.detail).replace("occurred_on", "date")
+
+    return values, None
+
+
+def _duplicate_key(values: dict) -> tuple:
+    return (
+        values["occurred_on"],
+        values["type"],
+        values["category"],
+        Decimal(values["amount"]).quantize(Decimal("0.01")),
+        values["note"] or "",
+    )
+
+
+# IMPORT
+# Reads an uploaded CSV or Excel file and saves the good rows.
+@router.post("/import")
+def import_transactions(
+    file: UploadFile,
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+):
+    user_id = user["id"]
+
+    data = file.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise _refuse("The file is larger than 2 MB.")
+    if not data:
+        raise _refuse("The file is empty.")
+
+    rows = _read_rows(file.filename or "", data)
+
+    # Only a file with no header at all counts as empty here; a header with
+    # no rows under it is a valid, empty import.
+    if not rows or not any(rows[0]):
+        raise _refuse("The file is empty.")
+
+    header = [name.lower() for name in rows[0]]
+    missing = [column for column in REQUIRED_COLUMNS if column not in header]
+    if missing:
+        raise _refuse(
+            f"Missing column(s): {', '.join(missing)}. Expected: "
+            f"{', '.join(REQUIRED_COLUMNS)} (and optionally "
+            f"{', '.join(OPTIONAL_COLUMNS)})."
+        )
+
+    data_rows = rows[1:]
+    if len(data_rows) > MAX_ROWS:
+        raise _refuse(f"The file has more than {MAX_ROWS} rows.")
+
+    goal_ids = {
+        name.lower(): goal_id
+        for goal_id, name in db.execute(
+            text("SELECT id, name FROM savings_goals WHERE user_id = :user_id"),
+            {"user_id": user_id},
+        ).all()
+    }
+
+    good: list[tuple[int, dict]] = []
+    errors: list[dict] = []
+
+    for row_number, raw in enumerate(data_rows, start=2):
+        # A spreadsheet often has blank rows at the bottom; skip them quietly.
+        if not any(raw):
+            continue
+
+        cells = {
+            column: raw[header.index(column)] if header.index(column) < len(raw) else ""
+            for column in REQUIRED_COLUMNS + OPTIONAL_COLUMNS
+            if column in header
+        }
+        for column in OPTIONAL_COLUMNS:
+            cells.setdefault(column, "")
+
+        values, reason = _check_row(cells, goal_ids, user_id, db)
+
+        if reason is None:
+            good.append((row_number, values))
+        else:
+            errors.append({"row": row_number, "reason": reason})
+
+    # Duplicates: compared with what the user already has, then with the
+    # rows above in this same file.
+    existing_keys: set[tuple] = set()
+    if good:
+        existing = db.execute(
+            text("""
+                SELECT occurred_on, type, category, amount, COALESCE(note, '')
+                FROM transactions
+                WHERE user_id = :user_id
+                  AND occurred_on BETWEEN :first_day AND :last_day
+            """),
+            {
+                "user_id": user_id,
+                "first_day": min(v["occurred_on"] for _, v in good),
+                "last_day": max(v["occurred_on"] for _, v in good),
+            },
+        ).all()
+        existing_keys = {
+            (day, kind, category, Decimal(amount).quantize(Decimal("0.01")), note)
+            for day, kind, category, amount, note in existing
+        }
+
+    to_save: list[dict] = []
+    seen_in_file: dict[tuple, int] = {}
+
+    for row_number, values in good:
+        key = _duplicate_key(values)
+
+        if key in existing_keys:
+            errors.append({
+                "row": row_number,
+                "reason": "duplicate of an existing transaction",
+            })
+        elif key in seen_in_file:
+            errors.append({
+                "row": row_number,
+                "reason": f"duplicate of row {seen_in_file[key]} in this file",
+            })
+        else:
+            seen_in_file[key] = row_number
+            to_save.append({**values, "user_id": user_id})
+
+    # One database transaction: every good row is saved, or none are.
+    if to_save:
+        try:
+            db.execute(
+                text("""
+                    INSERT INTO transactions
+                        (
+                            user_id,
+                            type,
+                            amount,
+                            category,
+                            occurred_on,
+                            note,
+                            payment_method,
+                            savings_goal_id
+                        )
+                    VALUES
+                        (
+                            :user_id,
+                            :type,
+                            :amount,
+                            :category,
+                            :occurred_on,
+                            :note,
+                            :payment_method,
+                            :savings_goal_id
+                        )
+                """),
+                to_save,
+            )
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise _refuse("The rows could not be saved, so nothing was imported.")
+
+    errors.sort(key=lambda error: error["row"])
+
+    return {
+        "saved": len(to_save),
+        "rejected": len(errors),
+        "errors": errors,
+    }

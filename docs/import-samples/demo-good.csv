@@ -1,0 +1,9 @@
+date,type,category,amount,payment_method,saving_goal,note
+2026-10-01,INCOME,Salary,2500.00,Bank Transfer,,October pay
+2026-10-02,EXPENSE,Groceries,64.30,Debit,,Weekly shop
+2026-10-03,EXPENSE,Dining,18.40,Credit Card,,Lunch
+2026-10-04,EXPENSE,Transport,35.00,Credit Card,,Rideshare
+2026-10-05,EXPENSE,Utilities,82.15,Bank Transfer,,Electricity
+2026-10-06,INCOME,Freelance,300.00,Bank Transfer,,Logo work
+2026-10-07,EXPENSE,Entertainment,14.99,Credit Card,,Streaming
+2026-10-08,EXPENSE,Health,22.00,Debit,,Pharmacy

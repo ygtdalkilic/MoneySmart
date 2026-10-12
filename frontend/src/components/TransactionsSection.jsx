@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { money } from '../format.js'
+import ImportPanel from './ImportPanel.jsx'
 import Stat from './Stat.jsx'
 import TransactionCard from './TransactionCard.jsx'
 import TransactionForm from './TransactionForm.jsx'
@@ -218,6 +219,8 @@ export default function TransactionsSection({ validUser }) {
           ))}
         </div>
       </section>
+
+      <ImportPanel validUser={validUser} onImported={loadTransactions} />
 
       <section className="panel">
         <h2>New transaction</h2>

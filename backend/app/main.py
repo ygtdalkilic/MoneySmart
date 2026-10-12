@@ -8,6 +8,7 @@ from app.budgets import router as budgets_router
 from app.database import get_db
 from app.saving_goals import router as saving_goals_router
 from app.transactions import router as transactions_router
+from app.spending_summary import router as spending_summary_router
 
 app = FastAPI(title="MoneySmart API")
 
@@ -22,6 +23,8 @@ app.include_router(budgets_router)
 
 # Register Transactions routes
 app.include_router(transactions_router)
+
+app.include_router(spending_summary_router)
 
 @app.get("/")
 def root():

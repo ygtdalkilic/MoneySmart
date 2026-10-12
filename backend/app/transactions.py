@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.categories import clean_category
 from app.database import get_db
 from app.security import CurrentUser
 
@@ -38,12 +39,12 @@ class TransactionCreate(BaseModel):
     # Set only when this money was put toward a savings goal.
     savings_goal_id: UUID | None = None
 
-    # Trim spaces so " Dining" and "Dining" count as the same category
-    # when budgets are matched.
+    # " dining " is saved as "Dining", the same way budgets save it, so the
+    # two match. See app/categories.py.
     @field_validator("category")
     @classmethod
-    def strip_category(cls, value: str):
-        value = value.strip()
+    def tidy_category(cls, value: str):
+        value = clean_category(value)
         if not value:
             raise ValueError("category cannot be blank")
         return value
@@ -60,10 +61,10 @@ class TransactionUpdate(BaseModel):
 
     @field_validator("category")
     @classmethod
-    def strip_category(cls, value: str | None):
+    def tidy_category(cls, value: str | None):
         if value is None:
             return value
-        value = value.strip()
+        value = clean_category(value)
         if not value:
             raise ValueError("category cannot be blank")
         return value
@@ -264,9 +265,10 @@ def get_transactions(
         query += " AND occurred_on <= :end_date"
         params["end_date"] = end_date
 
+    # Cleaned like a saved category, so filtering by "dining" finds "Dining".
     if category is not None:
         query += " AND category = :category"
-        params["category"] = category.strip()
+        params["category"] = clean_category(category)
 
     # created_at breaks ties so rows on the same day keep a stable order.
     query += " ORDER BY occurred_on DESC, created_at DESC"

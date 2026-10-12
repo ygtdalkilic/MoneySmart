@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -29,7 +29,6 @@ export default function TransactionForm({
     note: initial?.note ?? '',
     savings_goal_id: initial?.savings_goal_id ?? '',
   }))
-  const categoriesId = useId()
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -40,9 +39,11 @@ export default function TransactionForm({
   // switching to income clears any goal that was picked.
   function changeType(e) {
     const type = e.target.value
+
     setValues((v) => ({
       ...v,
       type,
+      category: '',
       savings_goal_id: type === 'EXPENSE' ? v.savings_goal_id : '',
     }))
   }
@@ -120,14 +121,19 @@ export default function TransactionForm({
       </label>
       <label>
         Category
-        <input
+        <select
           value={values.category}
           onChange={set('category')}
-          maxLength={50}
-          list={categoriesId}
-          placeholder={isExpense ? 'Dining' : 'Salary'}
           required
-        />
+        >
+          <option value="">Select category</option>
+
+          {suggestions.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
       </label>
       <datalist id={categoriesId}>
         {suggestions.map((c) => (

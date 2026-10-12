@@ -1,6 +1,6 @@
 # API examples (MS-022)
 
-What each screen sends to the backend and what comes back, with example values. Screen builders can copy these as fake data. Real replies were captured from the seeded local database (Alex).
+What each screen sends to the backend and what comes back, with example values. Screen builders can copy these as fake data. The export and budget-warning replies were captured from the seeded local database (Alex). The spending-summary and import examples have the real shape of the reply, with made-up numbers.
 
 Conventions that apply everywhere:
 

@@ -120,6 +120,12 @@ With the virtual environment activated:
 python -m pip install -r requirements.txt
 ```
 
+Run this again after pulling new code, because dependencies are added over
+time. The transaction import added two: `openpyxl` (reads Excel files) and
+`python-multipart` (lets FastAPI accept file uploads). If the backend fails to
+start with an error mentioning `python-multipart`, or a module is "not found",
+this is the fix.
+
 ---
 
 ## 4. Environment Variables

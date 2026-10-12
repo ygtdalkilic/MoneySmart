@@ -3,11 +3,14 @@ annotated-types==0.8.0
 anyio==4.15.1
 bcrypt==5.0.0
 click==8.5.0
+# Used only by openpyxl (below). Pinned like everything else.
+et_xmlfile==2.0.0
 fastapi==0.141.1
 greenlet==3.2.4
 h11==0.16.0
-et_xmlfile==2.0.0
 idna==3.19
+# Reads .xlsx (Excel) files for the transaction import (app/imports.py).
+# Without it the backend does not start.
 openpyxl==3.1.5
 psycopg[binary]==3.2.10
 pydantic==2.13.5
@@ -15,6 +18,9 @@ pydantic-settings==2.11.0
 pydantic_core==2.46.5
 PyJWT==2.15.1
 python-dotenv==1.1.1
+# Lets FastAPI accept file uploads (the import route takes an UploadFile).
+# Without it the backend crashes on startup. After pulling, re-run
+# `python -m pip install -r requirements.txt`.
 python-multipart==0.0.32
 SQLAlchemy==2.0.44
 starlette==1.6.0

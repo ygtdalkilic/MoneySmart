@@ -14,7 +14,7 @@ Conventions that apply everywhere:
 
 ## 1. Import transactions (new: MS-027 backend, MS-028 screen)
 
-`POST /transactions/import`, sent as a file upload (`multipart/form-data`, one field named `file`). The screen sends the file as it is; it does not convert it.
+`POST /transactions/import`, sent as a file upload (`multipart/form-data`, one field named `file`). The screen sends the file as it is; it does not convert it. The backend needs `python-multipart` for uploads and `openpyxl` for Excel files (both in `backend/requirements.txt`).
 
 ### The file
 

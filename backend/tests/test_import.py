@@ -1,6 +1,8 @@
 """MS-027: importing transactions from a CSV or Excel file.
 
 The file format and replies are written down in docs/api-examples.md.
+Excel files are built in memory with openpyxl (see xlsx_bytes below), which is
+the way to make an .xlsx test file; copy it for new Excel cases.
 Every test uses a brand-new account (see conftest.py), so it sees only the
 rows it imported itself.
 """

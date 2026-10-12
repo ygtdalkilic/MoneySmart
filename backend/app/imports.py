@@ -13,6 +13,12 @@ How it works, in order:
 Rows reuse the same rules as creating one transaction by hand
 (TransactionCreate and _check_rules in app/transactions.py), so an imported
 row can never be something the normal form would have refused.
+
+Libraries this file needs, both listed in requirements.txt:
+  - openpyxl reads .xlsx files. CSV needs nothing: Python's csv module does it.
+  - python-multipart lets FastAPI accept the uploaded file (UploadFile). It is
+    never imported here; FastAPI loads it itself, and without it the whole
+    backend fails to start, not just this route.
 """
 
 import csv
@@ -24,6 +30,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from openpyxl import load_workbook
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -89,9 +96,6 @@ def _read_csv(data: bytes) -> list[list[str]]:
 
 
 def _read_xlsx(data: bytes) -> list[list[str]]:
-    # Imported here so the rest of the app does not need openpyxl to start.
-    from openpyxl import load_workbook
-
     rows: list[list[str]] = []
 
     try:

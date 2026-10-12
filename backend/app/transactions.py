@@ -1,9 +1,11 @@
+import csv
+import io
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -270,6 +272,97 @@ def get_transactions(
     query += " ORDER BY occurred_on DESC, created_at DESC"
 
     return db.execute(text(query), params).mappings().all()
+
+
+EXPORT_COLUMNS = [
+    "date",
+    "type",
+    "category",
+    "amount",
+    "payment_method",
+    "saving_goal",
+    "note",
+]
+
+
+# A spreadsheet runs a cell starting with one of these as a formula, so a
+# note like "=HYPERLINK(...)" could do something when the file is opened.
+# A leading ' makes the spreadsheet show it as plain text instead.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_text(value: str | None) -> str:
+    if not value:
+        return ""
+    if value.startswith(FORMULA_START):
+        return "'" + value
+    return value
+
+
+# EXPORT
+# Downloads the user's transactions as a CSV file. Takes the same filters
+# as READ ALL and reads the rows through it, so the file always holds the
+# same transactions, in the same order, as the list on screen.
+# Declared before /{transaction_id} so "export" isn't read as an id.
+@router.get("/export")
+def export_transactions(
+    user: CurrentUser,
+    type: TransactionType | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    category: str | None = None,
+    db: Session = Depends(get_db),
+):
+    rows = get_transactions(
+        user=user,
+        type=type,
+        start_date=start_date,
+        end_date=end_date,
+        category=category,
+        db=db,
+    )
+
+    # The list shows a goal's name, not its id.
+    goal_names = dict(
+        db.execute(
+            text("""
+                SELECT id, name
+                FROM savings_goals
+                WHERE user_id = :user_id
+            """),
+            {
+                "user_id": user["id"]
+            },
+        ).all()
+    )
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(EXPORT_COLUMNS)
+
+    for row in rows:
+        writer.writerow([
+            row["occurred_on"].isoformat(),
+            row["type"],
+            _csv_text(row["category"]),
+            # Always positive, like in the database; type gives the direction.
+            f"{row['amount']:.2f}",
+            _csv_text(row["payment_method"]),
+            _csv_text(goal_names.get(row["savings_goal_id"])),
+            _csv_text(row["note"]),
+        ])
+
+    filename = f"moneysmart-transactions-{date.today().isoformat()}.csv"
+
+    # The byte order mark tells Excel the file is UTF-8, so accented
+    # characters in notes don't come out garbled.
+    return Response(
+        content="﻿" + buffer.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
+    )
 
 
 # READ ONE

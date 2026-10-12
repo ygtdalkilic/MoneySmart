@@ -43,7 +43,25 @@ function describeError(status, body) {
   return `Request failed with status ${status}`
 }
 
-async function request(method, path, body) {
+// "attachment; filename="x.csv"" -> "x.csv"
+function fileNameFrom(res, fallback) {
+  const header = res.headers.get('Content-Disposition') ?? ''
+  return header.match(/filename="?([^";]+)"?/)?.[1] ?? fallback
+}
+
+// Transaction filters as a query string; empty values are skipped. Shared by
+// the list and the export so both ask the backend the same question.
+function filterQuery(filters) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) params.set(key, value)
+  }
+  return params
+}
+
+// With `file`, a successful response comes back as { blob, filename } for
+// the browser to save, instead of being parsed as JSON.
+async function request(method, path, body, { file = null } = {}) {
   const started = performance.now()
   let status = 0
   const token = authToken
@@ -61,6 +79,10 @@ async function request(method, path, body) {
     // Only a request that sent a token can have it rejected; a failed login
     // is also a 401, but it never carries one.
     if (res.status === 401 && token) onUnauthorized?.()
+
+    if (file && res.ok) {
+      return { blob: await res.blob(), filename: fileNameFrom(res, file) }
+    }
 
     const text = await res.text()
     let data = null
@@ -103,13 +125,13 @@ export const api = {
   deleteGoal: (id) => request('DELETE', `/saving-goals/${id}`),
 
   // Filters: type, start_date, end_date, category (empty values are skipped).
-  listTransactions: (filters = {}) => {
-    const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(filters)) {
-      if (value) params.set(key, value)
-    }
-    return request('GET', `/transactions?${params}`)
-  },
+  listTransactions: (filters = {}) =>
+    request('GET', `/transactions?${filterQuery(filters)}`),
+  // The same transactions as listTransactions(filters), as a CSV file.
+  exportTransactions: (filters = {}) =>
+    request('GET', `/transactions/export?${filterQuery(filters)}`, null, {
+      file: 'transactions.csv',
+    }),
   createTransaction: (transaction) =>
     request('POST', '/transactions', transaction),
   updateTransaction: (id, changes) =>

@@ -7,11 +7,25 @@ import TransactionForm from './TransactionForm.jsx'
 
 const NO_FILTERS = { type: '', start_date: '', end_date: '', category: '' }
 
+// Hands a downloaded file to the browser's normal "save" behaviour.
+function saveFile({ blob, filename }) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // Revoked on the next tick, once the browser has started the download.
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
 export default function TransactionsSection({ validUser }) {
   const [transactions, setTransactions] = useState([])
   const [goals, setGoals] = useState([])
   const [filters, setFilters] = useState(NO_FILTERS)
   const [loading, setLoading] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState(null)
 
   const latestRequest = useRef(0)
@@ -74,6 +88,21 @@ export default function TransactionsSection({ validUser }) {
     await loadTransactions()
   }
 
+  // Sends the filters the list was loaded with, so the file holds exactly
+  // the transactions on screen. The button is disabled while a reload is
+  // in flight, so the list and the filters can't disagree.
+  async function exportTransactions() {
+    setError(null)
+    setExporting(true)
+    try {
+      saveFile(await api.exportTransactions(filters))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   // Totals cover the transactions currently shown, i.e. after filtering.
   const totals = transactions.reduce(
     (acc, t) => {
@@ -90,14 +119,25 @@ export default function TransactionsSection({ validUser }) {
       <section className="panel">
         <div className="panel-head">
           <h2>Transactions</h2>
-          <button
-            type="button"
-            className="ghost"
-            onClick={loadTransactions}
-            disabled={!validUser || loading}
-          >
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="ghost"
+              onClick={exportTransactions}
+              disabled={!validUser || loading || exporting || transactions.length === 0}
+              title="Download the transactions shown as a CSV file"
+            >
+              {exporting ? 'Exporting…' : 'Export CSV'}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              onClick={loadTransactions}
+              disabled={!validUser || loading}
+            >
+              {loading ? 'Loading…' : 'Refresh'}
+            </button>
+          </div>
         </div>
 
         <form className="goal-form" onSubmit={(e) => e.preventDefault()}>

@@ -389,3 +389,21 @@ export TEST_DATABASE_URL="postgresql://USER@localhost:5432/moneysmart_test"     
 
 The tests sign tokens with their own `JWT_SECRET` and never read your
 `backend/.env` database, so they cannot reach Neon by accident.
+
+Passing looks like `NN passed` with no `failed` or `error` lines. To run only
+some tests:
+
+```bash
+pytest tests/test_import.py        # one file
+pytest -k "duplicate"              # tests whose name contains "duplicate"
+pytest -x                          # stop at the first failure
+```
+
+What each file covers:
+
+| File | Covers |
+| --- | --- |
+| `test_auth.py` | sign up, log in, wrong password, expired token, protected routes, one user can't touch another's data |
+| `test_transactions.py` | create, list with filters, view, edit, delete, goal links, own data only |
+| `test_import.py` | CSV and Excel import: good files, bad rows, wrong columns, duplicates, goal names, the sample files in `docs/import-samples/` |
+| `test_export.py`, `test_budget_warnings.py`, `test_budgets.py`, `test_categories.py`, `test_config.py` | export, budget warnings and statuses, category cleaning, settings |

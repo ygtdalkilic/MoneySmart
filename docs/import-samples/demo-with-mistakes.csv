@@ -1,0 +1,12 @@
+date,type,category,amount,payment_method,saving_goal,note
+2026-10-01,INCOME,Salary,2500.00,Bank Transfer,,Good row
+2026-10-02,EXPENSE,Groceries,64.30,Debit,,Good row
+2026-13-45,EXPENSE,Groceries,20.00,Debit,,Bad date (row 4)
+2026-10-03,EXPENSE,Dining,,Credit Card,,Empty amount (row 5)
+2026-10-03,EXPENSE,Dining,-18.40,Credit Card,,Negative amount (row 6)
+2026-10-04,TRANSFER,Transport,35.00,Credit Card,,Bad type (row 7)
+2026-10-05,EXPENSE,,82.15,Bank Transfer,,Empty category (row 8)
+2026-10-06,EXPENSE,Savings,50.00,Bank Transfer,No Such Goal,Unknown goal (row 9)
+2026-10-02,EXPENSE,Groceries,64.30,Debit,,Good row
+2026-10-02,EXPENSE,Groceries,64.30,Debit,,Good row
+2099-01-01,EXPENSE,Dining,10.00,Debit,,Future date (row 12)

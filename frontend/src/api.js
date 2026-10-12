@@ -73,13 +73,16 @@ async function request(method, path, body, { file = null } = {}) {
   let status = 0
   const token = authToken
   const headers = {}
-  if (body) headers['Content-Type'] = 'application/json'
+  // A file upload (FormData) sets its own Content-Type, including the
+  // boundary that separates the parts, so it must not be set here.
+  const isUpload = body instanceof FormData
+  if (body && !isUpload) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   try {
     const res = await fetch(BASE + path, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: !body ? undefined : isUpload ? body : JSON.stringify(body),
     })
     status = res.status
 
@@ -140,6 +143,12 @@ export const api = {
     request('GET', `/transactions/export?${filterQuery(filters)}`, null, {
       file: 'transactions.csv',
     }),
+  // Uploads a .csv or .xlsx file; replies { saved, rejected, errors }.
+  importTransactions: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('POST', '/transactions/import', form)
+  },
   createTransaction: (transaction) =>
     request('POST', '/transactions', transaction),
   updateTransaction: (id, changes) =>

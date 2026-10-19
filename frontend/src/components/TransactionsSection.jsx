@@ -1,13 +1,43 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { IconDownload } from './Icons.jsx'
-import { money } from '../format.js'
+import {
+  IconArrowDownLeft,
+  IconArrowUpRight,
+  IconChevronDown,
+  IconChevronUp,
+  IconDownload,
+  IconGrid,
+  IconLayers,
+  IconList,
+  IconTrash,
+  IconUpload,
+} from './Icons.jsx'
+import { formatDate, money } from '../format.js'
 import ImportPanel from './ImportPanel.jsx'
 import Stat from './Stat.jsx'
 import TransactionCard from './TransactionCard.jsx'
 import TransactionForm from './TransactionForm.jsx'
+import TransactionRow from './TransactionRow.jsx'
 
 const NO_FILTERS = { type: '', start_date: '', end_date: '', category: '' }
+
+function getToneForCategory(type, category) {
+  if (type === 'INCOME') return 'lime'
+  const cat = (category || '').toLowerCase()
+  if (cat.includes('food') || cat.includes('dining') || cat.includes('grocer')) return 'coral'
+  if (cat.includes('transport') || cat.includes('travel') || cat.includes('fuel')) return 'sky'
+  if (cat.includes('rent') || cat.includes('util') || cat.includes('bill')) return 'ink'
+  return 'sand'
+}
+
+function getMonogram(name) {
+  if (!name) return 'TX'
+  const words = name.trim().split(/\s+/)
+  if (words.length >= 2) {
+    return (words[0][0] + words[1][0]).toUpperCase()
+  }
+  return words[0].slice(0, 2).toUpperCase()
+}
 
 // Hands a downloaded file to the browser's normal "save" behaviour.
 function saveFile({ blob, filename }) {
@@ -22,6 +52,121 @@ function saveFile({ blob, filename }) {
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
+function CategoryGroupItem({ group, totalExpenses, onDelete }) {
+  const [expanded, setExpanded] = useState(false)
+  const isIncome = group.type === 'INCOME'
+  const share = totalExpenses > 0 && !isIncome
+    ? Math.min(100, Math.round((group.total / totalExpenses) * 100))
+    : null
+  const tone = getToneForCategory(group.type, group.name)
+  const monogram = getMonogram(group.name)
+
+  return (
+    <div className="category-group-card">
+      <div
+        className="category-group-header"
+        onClick={() => setExpanded(!expanded)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setExpanded(!expanded)
+          }
+        }}
+      >
+        <div className="category-group-title">
+          <div
+            className={`activity-icon ${tone}`}
+            style={{ width: '32px', height: '32px', fontSize: '11px' }}
+          >
+            {monogram}
+          </div>
+          <div>
+            <h3>{group.name}</h3>
+            {share !== null && (
+              <span className="muted small">{share}% of total expenses</span>
+            )}
+          </div>
+          <span className="category-count-badge">
+            {group.transactions.length}{' '}
+            {group.transactions.length === 1 ? 'item' : 'items'}
+          </span>
+        </div>
+
+        <div className="category-group-meta">
+          <span
+            className={`category-group-total ${isIncome ? 'positive' : ''}`}
+          >
+            {isIncome ? '+' : '−'}{money(group.total)}
+          </span>
+          {expanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
+        </div>
+      </div>
+
+      {share !== null && (
+        <div className="category-group-progress">
+          <div
+            className="category-group-progress-fill"
+            style={{ width: `${share}%` }}
+          />
+        </div>
+      )}
+
+      {expanded && (
+        <div className="category-group-items">
+          {group.transactions.map((t) => (
+            <div key={t.id} className="category-group-item">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="ledger-table-date">
+                  {formatDate(t.occurred_on)}
+                </span>
+                <div>
+                  <span style={{ fontWeight: 500, color: 'var(--text-h)' }}>
+                    {t.note || t.category}
+                  </span>
+                  {t.payment_method && (
+                    <span className="muted small" style={{ marginLeft: '8px' }}>
+                      ({t.payment_method})
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span
+                  className={`ledger-table-amount ${
+                    t.type === 'INCOME' ? 'positive' : 'negative'
+                  }`}
+                >
+                  {t.type === 'INCOME' ? '+' : '−'}{money(t.amount)}
+                </span>
+                <button
+                  type="button"
+                  className="ghost small"
+                  style={{ padding: '3px 8px', fontSize: '11.5px' }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (
+                      window.confirm(
+                        `Delete ${money(t.amount)} ${t.category}?`,
+                      )
+                    ) {
+                      onDelete(t.id)
+                    }
+                  }}
+                  title="Delete transaction"
+                >
+                  <IconTrash size={12} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function TransactionsSection({ validUser }) {
   const [transactions, setTransactions] = useState([])
   const [goals, setGoals] = useState([])
@@ -29,6 +174,8 @@ export default function TransactionsSection({ validUser }) {
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState(null)
+  const [showImport, setShowImport] = useState(false)
+  const [viewMode, setViewMode] = useState('table') // 'table' | 'category' | 'grid'
 
   const latestRequest = useRef(0)
 
@@ -106,10 +253,37 @@ export default function TransactionsSection({ validUser }) {
     { income: 0, expenses: 0 },
   )
   const filtered = Object.values(filters).some(Boolean)
+  const netCashFlow = totals.income - totals.expenses
+
+  // Group transactions by category for category view
+  const categoryGroups = useMemo(() => {
+    const groups = {}
+    for (const t of transactions) {
+      const cat = t.category || 'Uncategorized'
+      if (!groups[cat]) {
+        groups[cat] = {
+          name: cat,
+          type: t.type,
+          total: 0,
+          transactions: [],
+        }
+      }
+      groups[cat].transactions.push(t)
+      groups[cat].total += Number(t.amount)
+    }
+    return Object.values(groups).sort((a, b) => b.total - a.total)
+  }, [transactions])
 
   return (
     <>
-      <ImportPanel validUser={validUser} onImported={loadTransactions} />
+      {showImport && (
+        <ImportPanel
+          validUser={validUser}
+          onImported={() => {
+            loadTransactions()
+          }}
+        />
+      )}
 
       <section className="panel">
         <div className="panel-head">
@@ -118,6 +292,43 @@ export default function TransactionsSection({ validUser }) {
             <h2>Transactions</h2>
           </div>
           <div className="form-actions">
+            {/* View Mode Toggle */}
+            <div className="view-mode-toggle">
+              <button
+                type="button"
+                className={`view-mode-pill ${viewMode === 'table' ? 'active' : ''}`}
+                onClick={() => setViewMode('table')}
+                title="Scannable Table view"
+              >
+                <IconList size={14} /> List
+              </button>
+              <button
+                type="button"
+                className={`view-mode-pill ${viewMode === 'category' ? 'active' : ''}`}
+                onClick={() => setViewMode('category')}
+                title="Grouped by Category"
+              >
+                <IconLayers size={14} /> By Category
+              </button>
+              <button
+                type="button"
+                className={`view-mode-pill ${viewMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Cards view"
+              >
+                <IconGrid size={14} /> Cards
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className={`ghost ${showImport ? 'active' : ''}`}
+              onClick={() => setShowImport(!showImport)}
+              title="Upload transactions file"
+            >
+              <IconUpload size={14} />
+              {showImport ? 'Hide import' : 'Import'}
+            </button>
             <button
               type="button"
               className="ghost"
@@ -125,8 +336,8 @@ export default function TransactionsSection({ validUser }) {
               disabled={!validUser || loading || exporting || transactions.length === 0}
               title="Download the transactions shown as a CSV file"
             >
-              <IconDownload size={15} />
-              {exporting ? 'Exporting…' : 'Export CSV'}
+              <IconDownload size={14} />
+              {exporting ? 'Exporting…' : 'Export'}
             </button>
             <button
               type="button"
@@ -139,45 +350,46 @@ export default function TransactionsSection({ validUser }) {
           </div>
         </div>
 
-        <form className="goal-form" onSubmit={(e) => e.preventDefault()}>
-          <label>
-            Type
+        {/* Unified Filter Toolbar */}
+        <form className="filter-toolbar" onSubmit={(e) => e.preventDefault()}>
+          <div className="filter-group">
+            <span>Type</span>
             <select value={filters.type} onChange={setFilter('type')}>
-              <option value="">All</option>
+              <option value="">All Types</option>
               <option value="INCOME">Income</option>
               <option value="EXPENSE">Expense</option>
             </select>
-          </label>
-          <label>
-            Category
+          </div>
+          <div className="filter-group">
+            <span>Category</span>
             <input
               value={filters.category}
               onChange={setFilter('category')}
-              placeholder="Any"
+              placeholder="Search category…"
             />
-          </label>
-          <label>
-            From
+          </div>
+          <div className="filter-group">
+            <span>From</span>
             <input
               type="date"
               value={filters.start_date}
               onChange={setFilter('start_date')}
             />
-          </label>
-          <label>
-            To
+          </div>
+          <div className="filter-group">
+            <span>To</span>
             <input
               type="date"
               value={filters.end_date}
               onChange={setFilter('end_date')}
               min={filters.start_date || undefined}
             />
-          </label>
+          </div>
           {filtered && (
-            <div className="form-actions span-all">
+            <div style={{ alignSelf: 'flex-end', marginLeft: 'auto' }}>
               <button
                 type="button"
-                className="ghost"
+                className="ghost small"
                 onClick={() => setFilters(NO_FILTERS)}
               >
                 Clear filters
@@ -186,39 +398,103 @@ export default function TransactionsSection({ validUser }) {
           )}
         </form>
 
+        {/* High Glance-Value Metric Summary Strip */}
         <div className="summary">
-          <Stat label="Shown" value={transactions.length} />
-          <Stat label="Income" value={money(totals.income)} />
-          <Stat label="Expenses" value={money(totals.expenses)} />
-          <Stat label="Net" value={money(totals.income - totals.expenses)} />
+          <Stat
+            label="Transactions shown"
+            value={transactions.length}
+            subtext="Covering active filter"
+            tone="neutral"
+          />
+          <Stat
+            label="Total income"
+            value={`+${money(totals.income)}`}
+            tone="positive"
+            icon={<IconArrowUpRight size={16} />}
+          />
+          <Stat
+            label="Total expenses"
+            value={`−${money(totals.expenses)}`}
+            tone="negative"
+            icon={<IconArrowDownLeft size={16} />}
+          />
+          <Stat
+            label="Net cash flow"
+            value={`${netCashFlow >= 0 ? '+' : '−'}${money(Math.abs(netCashFlow))}`}
+            tone={netCashFlow >= 0 ? 'positive' : 'negative'}
+            subtext={netCashFlow >= 0 ? 'Surplus' : 'Deficit'}
+          />
         </div>
-        <p className="muted small">
-          Newest first. Totals cover the transactions shown, so they follow the
-          filters.
-        </p>
 
         {error && <p className="error">{error}</p>}
 
         {validUser && !loading && !error && transactions.length === 0 && (
           <p className="empty">
-            {filtered ? 'No transactions match these filters.' : 'No transactions yet. Add one below.'}
+            {filtered
+              ? 'No transactions match these filters.'
+              : 'No transactions yet. Add one below.'}
           </p>
         )}
 
-        <div className="goal-grid">
-          {transactions.map((t) => (
-            <TransactionCard
-              key={t.id}
-              transaction={t}
-              goals={goals}
-              onUpdate={updateTransaction}
-              onDelete={deleteTransaction}
-            />
-          ))}
-        </div>
+        {/* Render Selected View Mode */}
+        {transactions.length > 0 && viewMode === 'table' && (
+          <div className="ledger-table-wrap">
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category & Note</th>
+                  <th>Type</th>
+                  <th>Payment</th>
+                  <th>Goal</th>
+                  <th style={{ textAlign: 'right' }}>Amount</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.map((t) => (
+                  <TransactionRow
+                    key={t.id}
+                    transaction={t}
+                    goals={goals}
+                    onUpdate={updateTransaction}
+                    onDelete={deleteTransaction}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {transactions.length > 0 && viewMode === 'category' && (
+          <div className="category-groups-wrap">
+            {categoryGroups.map((group) => (
+              <CategoryGroupItem
+                key={`${group.type}-${group.name}`}
+                group={group}
+                totalExpenses={totals.expenses}
+                onDelete={deleteTransaction}
+              />
+            ))}
+          </div>
+        )}
+
+        {transactions.length > 0 && viewMode === 'grid' && (
+          <div className="goal-grid" style={{ marginTop: '16px' }}>
+            {transactions.map((t) => (
+              <TransactionCard
+                key={t.id}
+                transaction={t}
+                goals={goals}
+                onUpdate={updateTransaction}
+                onDelete={deleteTransaction}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      <section className="panel">
+      <section className="panel" id="add-transaction-section">
         <div className="panel-head">
           <div className="panel-title-group">
             <p className="mono-tag">New Entry</p>

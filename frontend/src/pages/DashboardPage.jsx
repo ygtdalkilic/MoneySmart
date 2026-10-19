@@ -325,13 +325,23 @@ export default function DashboardPage() {
                 <p className="mono-tag">Progress</p>
                 <h2>Saving goals</h2>
               </div>
-              <Link to="/goals" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-h)', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
-                View all
-              </Link>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Link to="/goals" className="button ghost small">
+                  <IconPlus size={13} /> New goal
+                </Link>
+                <Link to="/goals" className="widget-header-link">
+                  View all
+                </Link>
+              </div>
             </div>
 
             {activeGoals.length === 0 ? (
-              <p className="empty">No active saving goals.</p>
+              <div className="empty-widget-state">
+                <p className="empty" style={{ margin: 0 }}>No active saving goals.</p>
+                <Link to="/goals" className="button ghost small">
+                  <IconPlus size={13} /> Set a goal
+                </Link>
+              </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {activeGoals.slice(0, 3).map((goal, idx) => {
@@ -360,21 +370,6 @@ export default function DashboardPage() {
                 })}
               </div>
             )}
-
-            <Link
-              to="/goals"
-              className="button ghost"
-              style={{
-                textDecoration: 'none',
-                width: '100%',
-                justifyContent: 'center',
-                borderStyle: 'dashed',
-                fontSize: '12.5px',
-                marginTop: '4px',
-              }}
-            >
-              <IconPlus size={14} /> New saving goal
-            </Link>
           </div>
 
           {/* Active Budgets Widget */}
@@ -384,13 +379,23 @@ export default function DashboardPage() {
                 <p className="mono-tag">Guards</p>
                 <h2>Budgets this month</h2>
               </div>
-              <Link to="/budgets" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-h)', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
-                View all
-              </Link>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Link to="/budgets" className="button ghost small">
+                  <IconPlus size={13} /> New budget
+                </Link>
+                <Link to="/budgets" className="widget-header-link">
+                  View all
+                </Link>
+              </div>
             </div>
 
             {currentBudgets.length === 0 ? (
-              <p className="empty">No budgets set for this month.</p>
+              <div className="empty-widget-state">
+                <p className="empty" style={{ margin: 0 }}>No budgets set for this month.</p>
+                <Link to="/budgets" className="button ghost small">
+                  <IconPlus size={13} /> Create budget limit
+                </Link>
+              </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {currentBudgets.slice(0, 3).map((b) => {
@@ -420,21 +425,6 @@ export default function DashboardPage() {
                 })}
               </div>
             )}
-
-            <Link
-              to="/budgets"
-              className="button ghost"
-              style={{
-                textDecoration: 'none',
-                width: '100%',
-                justifyContent: 'center',
-                borderStyle: 'dashed',
-                fontSize: '12.5px',
-                marginTop: '4px',
-              }}
-            >
-              <IconPlus size={14} /> New budget limit
-            </Link>
           </div>
         </div>
       </section>

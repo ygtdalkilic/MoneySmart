@@ -425,13 +425,15 @@
 
 /* Card 2: Lime Available to Spend */
 .bento-lime-card {
-  background: var(--lime);
-  color: var(--ink);
+  background: linear-gradient(135deg, var(--lime) 0%, #cbe85a 100%);
+  color: #1a2205;
   border-radius: 20px;
   padding: 26px 28px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  border: 1px solid rgba(130, 160, 20, 0.2);
+  box-shadow: 0 4px 18px rgba(180, 210, 40, 0.14);
 }
 
 .bento-lime-top {
@@ -1030,4 +1032,396 @@
   text-transform: uppercase;
   letter-spacing: 0.18em;
   color: var(--muted-light);
+}
+
+/* --------------------------------------------------
+   KPI Metric Summary Strip
+-------------------------------------------------- */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.stat-card:hover {
+  background: var(--surface-hover);
+  border-color: var(--text);
+  transform: translateY(-1px);
+}
+
+.stat-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-card-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.stat-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.stat-card-value {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-h);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.stat-card-subtext {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.stat-card.positive .stat-card-value {
+  color: var(--ok);
+}
+.stat-card.positive .stat-card-icon {
+  color: var(--ok);
+}
+
+.stat-card.negative .stat-card-value {
+  color: var(--coral);
+}
+.stat-card.negative .stat-card-icon {
+  color: var(--coral);
+}
+
+.stat-card.alert .stat-card-value {
+  color: var(--danger);
+}
+.stat-card.alert .stat-card-icon {
+  color: var(--danger);
+}
+
+/* --------------------------------------------------
+   Transactions Filter Toolbar & View Mode Switcher
+-------------------------------------------------- */
+.filter-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  margin: 12px 0 16px 0;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.filter-group input,
+.filter-group select {
+  font-size: 13px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  min-width: 130px;
+  height: 36px;
+}
+
+.view-mode-toggle {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.view-mode-pill {
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.view-mode-pill:hover {
+  color: var(--text-h);
+}
+
+.view-mode-pill.active {
+  background: var(--surface);
+  color: var(--text-h);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* --------------------------------------------------
+   Ledger Scannable Table View
+-------------------------------------------------- */
+.ledger-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  margin-top: 14px;
+}
+
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.ledger-table thead {
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.ledger-table th {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 10px 14px;
+}
+
+.ledger-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.ledger-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ledger-table tbody tr {
+  transition: background 0.15s ease;
+}
+
+.ledger-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.ledger-table-date {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ledger-table-category {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ledger-table-amount {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14.5px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ledger-table-amount.positive {
+  color: var(--ok);
+}
+
+.ledger-table-amount.negative {
+  color: var(--text-h);
+}
+
+.ledger-table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* --------------------------------------------------
+   Category Grouped View
+-------------------------------------------------- */
+.category-groups-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.category-group-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: border-color 0.15s ease;
+}
+
+.category-group-card:hover {
+  border-color: var(--text);
+}
+
+.category-group-header {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  background: var(--surface);
+  transition: background 0.15s ease;
+  user-select: none;
+}
+
+.category-group-header:hover {
+  background: var(--surface-hover);
+}
+
+.category-group-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.category-group-title h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-h);
+}
+
+.category-count-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface-alt);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+}
+
+.category-group-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.category-group-total {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.category-group-total.positive {
+  color: var(--ok);
+}
+
+.category-group-progress {
+  height: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.category-group-progress-fill {
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.3s ease;
+}
+
+.category-group-items {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-alt);
+}
+
+.category-group-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+
+.category-group-item:last-child {
+  border-bottom: none;
+}
+
+.category-group-item:hover {
+  background: var(--surface-hover);
+}
+
+/* --------------------------------------------------
+   Widget & Form Polishing
+-------------------------------------------------- */
+.widget-header-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-h);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.15s ease;
+}
+
+.widget-header-link:hover {
+  opacity: 0.7;
+}
+
+.empty-widget-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 10px;
+  gap: 12px;
+  text-align: center;
 }

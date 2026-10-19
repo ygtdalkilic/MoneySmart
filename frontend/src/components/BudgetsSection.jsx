@@ -94,21 +94,48 @@ export default function BudgetsSection({ validUser }) {
             <p className="mono-tag">Spending Guardrails</p>
             <h2>Budgets</h2>
           </div>
-          <button
-            type="button"
-            className="ghost"
-            onClick={loadBudgets}
-            disabled={!validUser || loading}
-          >
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
+          <div className="form-actions">
+            <a
+              href="#add-budget-section"
+              className="button ghost small"
+            >
+              + New budget
+            </a>
+            <button
+              type="button"
+              className="ghost"
+              onClick={loadBudgets}
+              disabled={!validUser || loading}
+            >
+              {loading ? 'Loading…' : 'Refresh'}
+            </button>
+          </div>
         </div>
 
         <div className="summary">
-          <Stat label="Budgeted now" value={money(totals.limit)} />
-          <Stat label="Spent" value={money(totals.spent)} />
-          <Stat label="Remaining" value={money(totals.limit - totals.spent)} />
-          <Stat label="Alerts" value={totals.alerts} />
+          <Stat
+            label="Budgeted limit"
+            value={money(totals.limit)}
+            tone="neutral"
+            subtext="Current active period"
+          />
+          <Stat
+            label="Spent so far"
+            value={money(totals.spent)}
+            tone={totals.spent > totals.limit && totals.limit > 0 ? 'negative' : 'neutral'}
+          />
+          <Stat
+            label="Remaining buffer"
+            value={money(totals.limit - totals.spent)}
+            tone={totals.limit - totals.spent >= 0 ? 'positive' : 'alert'}
+            subtext={totals.limit - totals.spent >= 0 ? 'Within budget' : 'Over budget'}
+          />
+          <Stat
+            label="Active alerts"
+            value={totals.alerts}
+            tone={totals.alerts > 0 ? 'alert' : 'positive'}
+            subtext={totals.alerts > 0 ? `${totals.alerts} warning/exceeded` : 'All guardrails safe'}
+          />
         </div>
         <p className="muted small">
           Summary covers budgets whose period includes today. Spending is every
@@ -141,7 +168,7 @@ export default function BudgetsSection({ validUser }) {
         ))}
       </section>
 
-      <section className="panel">
+      <section className="panel" id="add-budget-section">
         <div className="panel-head">
           <div className="panel-title-group">
             <p className="mono-tag">New Category Limit</p>

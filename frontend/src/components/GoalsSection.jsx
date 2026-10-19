@@ -74,21 +74,49 @@ export default function GoalsSection({ validUser }) {
             <p className="mono-tag">Milestones & Targets</p>
             <h2>Saving goals</h2>
           </div>
-          <button
-            type="button"
-            className="ghost"
-            onClick={loadGoals}
-            disabled={!validUser || loading}
-          >
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
+          <div className="form-actions">
+            <a
+              href="#add-goal-section"
+              className="button ghost small"
+            >
+              + New goal
+            </a>
+            <button
+              type="button"
+              className="ghost"
+              onClick={loadGoals}
+              disabled={!validUser || loading}
+            >
+              {loading ? 'Loading…' : 'Refresh'}
+            </button>
+          </div>
         </div>
 
         <div className="summary">
-          <Stat label="Active goals" value={goals.filter((g) => g.status !== 'CANCELLED').length} />
-          <Stat label="Saved" value={money(totals.saved)} />
-          <Stat label="Targeted" value={money(totals.target)} />
-          <Stat label="Overall progress" value={`${overall.toFixed(1)}%`} />
+          <Stat
+            label="Active goals"
+            value={goals.filter((g) => g.status !== 'CANCELLED').length}
+            tone="neutral"
+            subtext="Tracked milestones"
+          />
+          <Stat
+            label="Total saved"
+            value={money(totals.saved)}
+            tone="positive"
+            subtext="Linked from transactions"
+          />
+          <Stat
+            label="Target amount"
+            value={money(totals.target)}
+            tone="neutral"
+            subtext="Target across active goals"
+          />
+          <Stat
+            label="Overall progress"
+            value={`${overall.toFixed(1)}%`}
+            tone="positive"
+            subtext={`${money(Math.max(0, totals.target - totals.saved))} remaining`}
+          />
         </div>
         <p className="muted small">
           Totals exclude cancelled goals. Progress is money linked to a goal
@@ -113,7 +141,7 @@ export default function GoalsSection({ validUser }) {
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel" id="add-goal-section">
         <div className="panel-head">
           <div className="panel-title-group">
             <p className="mono-tag">New Milestone</p>

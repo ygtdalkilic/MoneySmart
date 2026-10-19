@@ -7,6 +7,7 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import RowMapping, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -91,16 +92,25 @@ def get_current_user(
     except (jwt.InvalidTokenError, ValueError) as exc:
         raise _unauthorized("Invalid token") from exc
 
-    user = db.execute(
-        text("""
-            SELECT id, email, display_name, created_at
-            FROM users
-            WHERE id = :user_id
-        """),
-        {
-            "user_id": user_id
-        },
-    ).mappings().first()
+    # A database that cannot be reached is not the caller's fault, so it is a
+    # 503 with a sentence they can read, not a bare 500. Every protected route
+    # depends on this function, so handling it here covers the whole API.
+    try:
+        user = db.execute(
+            text("""
+                SELECT id, email, display_name, created_at
+                FROM users
+                WHERE id = :user_id
+            """),
+            {
+                "user_id": user_id
+            },
+        ).mappings().first()
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="MoneySmart is unavailable right now. Please try again in a moment.",
+        ) from exc
 
     if user is None:
         raise _unauthorized("Account no longer exists")

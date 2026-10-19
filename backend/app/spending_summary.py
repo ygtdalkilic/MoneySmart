@@ -1,3 +1,7 @@
+import calendar
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -83,4 +87,159 @@ def get_spending_summary(
         "previous_month": previous,
         "percent_change": round(percent_change, 1),
         "summary": message,
+    }
+
+
+# --- Next-month estimate ----------------------------------------------------
+
+# How many full calendar months before this one the estimate looks at.
+ESTIMATE_MONTHS = 3
+
+# A month is a "sudden jump" over the one before it only when it is BOTH more
+# than 50% higher AND more than $50 higher. Both are needed: $20 -> $45 is
+# +125% but small money, and $1000 -> $1040 is a real amount but a tiny change.
+JUMP_PERCENT = Decimal("50")
+JUMP_DOLLARS = Decimal("50")
+
+CENTS = Decimal("0.01")
+
+
+def _first_of_month(day: date, months_back: int = 0) -> date:
+    """The first day of the month `months_back` months before `day`'s month."""
+    index = day.year * 12 + (day.month - 1) - months_back
+    return date(index // 12, index % 12 + 1, 1)
+
+
+def _month_key(month: date) -> str:
+    return month.strftime("%Y-%m")
+
+
+def _money(value: Decimal) -> str:
+    return f"${value:,.2f}"
+
+
+def _month_range_label(first: date, last: date) -> str:
+    """"September", "July-September", or "November 2026-January 2027"."""
+    if first == last:
+        return f"{calendar.month_name[first.month]} {first.year}"
+    if first.year == last.year:
+        return f"{calendar.month_name[first.month]}-{calendar.month_name[last.month]}"
+    return (
+        f"{calendar.month_name[first.month]} {first.year}-"
+        f"{calendar.month_name[last.month]} {last.year}"
+    )
+
+
+# Describes what the user spent; it never tells them what to do. The wording is
+# tested so that stays true.
+@router.get("/estimate")
+def get_spending_estimate(
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+):
+    user_id = user["id"]
+    this_month = _first_of_month(date.today())
+
+    first_transaction = db.execute(
+        text("SELECT MIN(occurred_on) FROM transactions WHERE user_id = :user_id"),
+        {"user_id": user_id},
+    ).scalar()
+
+    # The last 3 full months, oldest first, skipping any month before the
+    # month of the user's first transaction: before that they had no records,
+    # and counting those months as $0 would pull the average down. The month of
+    # the first transaction does count; the reason text names the months used,
+    # so the reader can see what the number is based on.
+    first_month = (
+        _first_of_month(first_transaction) if first_transaction is not None else None
+    )
+    months = [
+        month
+        for month in (
+            _first_of_month(this_month, back)
+            for back in range(ESTIMATE_MONTHS, 0, -1)
+        )
+        if first_month is not None and month >= first_month
+    ]
+
+    if not months:
+        return {"available": False, "months": [], "categories": []}
+
+    # Money put toward a savings goal is saving, not spending, so linked rows
+    # are left out. Income is left out by the type filter.
+    rows = db.execute(
+        text("""
+            SELECT
+                category,
+                date_trunc('month', occurred_on)::date AS month,
+                SUM(amount) AS total
+            FROM transactions
+            WHERE user_id = :user_id
+              AND type = 'EXPENSE'
+              AND savings_goal_id IS NULL
+              AND occurred_on >= :window_start
+              AND occurred_on < :this_month
+            GROUP BY category, date_trunc('month', occurred_on)
+        """),
+        {
+            "user_id": user_id,
+            "window_start": months[0],
+            "this_month": this_month,
+        },
+    ).mappings().all()
+
+    # category -> {month: total}. A month missing from the inner dict means
+    # nothing was spent in that category that month, which counts as $0.
+    spent: dict[str, dict[date, Decimal]] = {}
+    for row in rows:
+        spent.setdefault(row["category"], {})[row["month"]] = row["total"]
+
+    last_month = months[-1]
+    month_before = _first_of_month(last_month, 1)
+    label = _month_range_label(months[0], months[-1])
+
+    categories = []
+    for category, by_month in spent.items():
+        average = (sum(by_month.values()) / len(months)).quantize(
+            CENTS, rounding=ROUND_HALF_UP
+        )
+        reason = f"About {_money(average)} next month, based on your average for {label}."
+
+        jump = None
+        before = by_month.get(month_before, Decimal(0))
+        latest = by_month.get(last_month, Decimal(0))
+        # A month with no spending in this category (before == 0) is not
+        # compared: "up from $0" has no percentage and is not a sudden jump.
+        if (
+            month_before in months
+            and before > 0
+            and latest - before > JUMP_DOLLARS
+            and (latest - before) / before * 100 > JUMP_PERCENT
+        ):
+            percent = round(float((latest - before) / before * 100), 1)
+            jump = {
+                "from_month": _month_key(month_before),
+                "from": str(before.quantize(CENTS)),
+                "to_month": _month_key(last_month),
+                "to": str(latest.quantize(CENTS)),
+                "percent": percent,
+            }
+            reason += (
+                f" Up from {_money(before)} in {calendar.month_name[month_before.month]} "
+                f"to {_money(latest)} in {calendar.month_name[last_month.month]}."
+            )
+
+        categories.append({
+            "category": category,
+            "estimate": str(average),
+            "reason": reason,
+            "jump": jump,
+        })
+
+    categories.sort(key=lambda c: Decimal(c["estimate"]), reverse=True)
+
+    return {
+        "available": True,
+        "months": [_month_key(m) for m in months],
+        "categories": categories,
     }

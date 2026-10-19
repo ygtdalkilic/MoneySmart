@@ -154,3 +154,48 @@ No spending last month, so there is nothing to compare (the screen shows its fri
   "summary": null
 }
 ```
+
+## 5. Next-month estimate (MS-054)
+
+`GET /spending-summary/estimate`, no parameters. For each spending category, the average of the last 3 full calendar months (not counting the current month). It describes the numbers and never gives advice.
+
+- Only expenses count. Income and money put toward a savings goal do not.
+- A month with nothing in a category counts as $0 for that category.
+- Months before the month of the user's first transaction are not counted. A new user with no full month of history gets `"available": false`.
+- `jump` is filled in only when last month is both more than 50% and more than $50 above the month before it. Otherwise it is `null`.
+- `estimate` and the amounts in `jump` are text with two decimals, so no cents are lost.
+
+Enough data (this is the demo file `docs/import-samples/demo-story.csv`, read in October 2026; July has no records, so only August and September are averaged):
+
+```json
+{
+  "available": true,
+  "months": ["2026-08", "2026-09"],
+  "categories": [
+    {
+      "category": "Rent",
+      "estimate": "1100.00",
+      "reason": "About $1,100.00 next month, based on your average for August-September.",
+      "jump": null
+    },
+    {
+      "category": "Dining",
+      "estimate": "167.50",
+      "reason": "About $167.50 next month, based on your average for August-September. Up from $95.00 in August to $240.00 in September.",
+      "jump": {
+        "from_month": "2026-08",
+        "from": "95.00",
+        "to_month": "2026-09",
+        "to": "240.00",
+        "percent": 152.6
+      }
+    }
+  ]
+}
+```
+
+Not enough history (the screen shows its friendly "not enough history yet" message):
+
+```json
+{ "available": false, "months": [], "categories": [] }
+```

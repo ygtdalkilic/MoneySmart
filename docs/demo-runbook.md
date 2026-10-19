@@ -102,7 +102,8 @@ python scripts/click_through.py https://moneysmart-api.onrender.com
 ```
 
 It covers: the API answers → the database is reachable → sign up → the token
-identifies the user → a request without a token is refused → a CSV imports →
+identifies the user → the display name can be changed → a request without a
+token is refused → a CSV imports →
 the rows are listed → add, edit and delete a transaction → export a CSV → set a
 budget → spend past its threshold → it appears in the warnings list → create a
 saving goal → contribute to it → the spending summary answers → the estimate
@@ -134,6 +135,7 @@ see. Tick each one before a demo.
 | 11 | Budgets with nothing near its limit | The warnings panel says "No budget warnings." |
 | 12 | Saving goals → add one, then a transaction linked to it | Progress moves |
 | 13 | Dashboard → spending summary | A sentence with real amounts, or a plain "No summary yet" |
+| 13b | Settings → change your display name, Save | The sidebar and the dashboard greeting both update straight away; clearing it falls back to your email |
 | 14 | Sign out | You land on the login page and cannot go back with the browser's Back button |
 | 15 | Sign in as Priya and look at every screen | None of Alex's data is visible anywhere |
 | 16 | Reload while on `/budgets` | The page comes back, not a "Not Found" |

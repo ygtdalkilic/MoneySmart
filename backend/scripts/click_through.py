@@ -89,6 +89,7 @@ class Walkthrough:
         self.step("a new account can sign up", lambda: self.sign_up(email))
         self.step("the token identifies the new user", lambda: self.whoami(email))
         self.step("a request without a token is refused", self.no_token_is_refused)
+        self.step("the display name can be changed", self.change_display_name)
 
         print("\nTransactions")
         self.step("a CSV file imports", self.import_a_file)
@@ -155,6 +156,28 @@ class Walkthrough:
             f"/auth/me returned {response.json()['email']}, expected {email}"
         )
         return "the token is read back as the right user"
+
+    def change_display_name(self):
+        response = self.expect(
+            self.http.patch(
+                "/auth/me",
+                headers=self.headers(),
+                json={"display_name": "Renamed By Click Through"},
+            ),
+            200,
+            "PATCH /auth/me",
+        )
+        assert response.json()["display_name"] == "Renamed By Click Through", (
+            f"the new name did not stick: {response.json()['display_name']!r}"
+        )
+        # It has to survive a reread, not just come back in the reply.
+        again = self.expect(
+            self.http.get("/auth/me", headers=self.headers()), 200, "GET /auth/me"
+        )
+        assert again.json()["display_name"] == "Renamed By Click Through", (
+            "the name was returned but not saved"
+        )
+        return "saved and read back"
 
     def no_token_is_refused(self):
         response = self.http.get("/transactions")

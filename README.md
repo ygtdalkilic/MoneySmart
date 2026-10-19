@@ -316,9 +316,10 @@ those requests to the backend at `http://127.0.0.1:8000` (see
 `frontend/vite.config.js`), so no CORS setup is needed. Start the backend first,
 or the frontend's **System status** panel will show it as unreachable.
 
-The frontend has sign-in and sign-up pages, then a sidebar with Dashboard
-(placeholder), Transactions, Budgets, Saving goals and Settings. A side panel
-shows API/database health and a log of recent API calls.
+The frontend has sign-in and sign-up pages, then a sidebar with Dashboard,
+Transactions, Budgets, Saving goals and Settings. Settings is where you change
+your display name. A side panel shows API/database health and a log of recent
+API calls; it is off by default.
 
 ---
 
@@ -408,6 +409,11 @@ to start unless the database host is `localhost`.
    On Windows, add `-U postgres` to each command. You can also run the two
    files in pgAdmin's Query Tool instead. `schema.sql` starts from scratch, so
    rerun both files whenever the schema changes.
+
+   `seed-data.sql` dates its rows from the day you load it rather than from
+   fixed days, so the dashboard, the budget warnings and the spending summary
+   always have a current month to show. Reload it if the sample data ever
+   starts looking stale.
 3. With the virtual environment activated:
 
    ```bash

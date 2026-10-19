@@ -37,8 +37,6 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
     }
   }
 
-  // PATCH only what changed. The backend rejects a target_date that is not in
-  // the future, so resending an unchanged past date would fail needlessly.
   async function saveEdit(values) {
     const changes = changedFields(goal, values, { numeric: ['target_amount'] })
     if (Object.keys(changes).length > 0) await onUpdate(goal.id, changes)
@@ -48,7 +46,9 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
   if (editing) {
     return (
       <article className="goal-card">
-        <h3>Edit goal</h3>
+        <header className="goal-head">
+          <h3>Edit goal</h3>
+        </header>
         <GoalForm
           initial={goal}
           submitLabel="Save changes"
@@ -62,13 +62,31 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
   return (
     <article className={`goal-card status-${goal.status.toLowerCase()}`}>
       <header className="goal-head">
-        <h3>{goal.name}</h3>
+        <div>
+          <h3 style={{ fontSize: '16px' }}>{goal.name}</h3>
+          <span className="mono-tag" style={{ fontSize: '11px' }}>
+            Target: {money(goal.target_amount)}
+          </span>
+        </div>
         <span className={`badge badge-${goal.status.toLowerCase()}`}>
           {goal.status}
         </span>
       </header>
 
-      {goal.note && <p className="muted goal-note">{goal.note}</p>}
+      <div style={{ margin: '4px 0' }}>
+        <p style={{
+          fontFamily: 'var(--mono)',
+          fontSize: '22px',
+          fontWeight: 700,
+          color: 'var(--text-h)',
+          letterSpacing: '-0.03em',
+        }}>
+          {money(goal.saved_amount)}
+          <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--muted)', marginLeft: '6px' }}>
+            saved ({percent}%)
+          </span>
+        </p>
+      </div>
 
       <div
         className="progress"
@@ -78,34 +96,38 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
         aria-valuenow={percent}
         aria-label={`${goal.name} progress`}
       >
-        <div className="progress-fill" style={{ width: `${percent}%` }} />
+        <div
+          className="progress-fill"
+          style={{
+            width: `${percent}%`,
+            background: goal.status === 'ACHIEVED' ? 'var(--ok)' : goal.status === 'CANCELLED' ? 'var(--muted)' : 'var(--lime)',
+          }}
+        />
       </div>
 
       <dl className="goal-stats">
-        <div>
-          <dt>Saved</dt>
-          <dd>{money(goal.saved_amount)}</dd>
-        </div>
-        <div>
-          <dt>Target</dt>
-          <dd>{money(goal.target_amount)}</dd>
-        </div>
         <div>
           <dt>Remaining</dt>
           <dd>{money(remaining)}</dd>
         </div>
         <div>
-          <dt>Progress</dt>
-          <dd>{percent}%</dd>
+          <dt>Timeline</dt>
+          <dd style={{ fontSize: '12px' }}>
+            {days >= 0 ? `${days}d left` : `${-days}d overdue`}
+          </dd>
         </div>
       </dl>
 
-      <p className="muted goal-date">
+      <p className="muted goal-date" style={{ fontSize: '12px' }}>
         Target {formatDate(goal.target_date)}
-        {goal.status === 'ACTIVE' &&
-          (days >= 0 ? ` · ${days} days left` : ` · ${-days} days overdue`)}
         {goal.achieved_at && ` · Achieved ${formatDate(goal.achieved_at)}`}
       </p>
+
+      {goal.note && (
+        <p className="muted small" style={{ background: 'var(--surface-alt)', padding: '6px 10px', borderRadius: '8px' }}>
+          {goal.note}
+        </p>
+      )}
 
       {error && <p className="error">{error}</p>}
 

@@ -31,8 +31,6 @@ export default function BudgetsSection({ validUser }) {
   const latestRequest = useRef(0)
 
   const loadBudgets = useCallback(async () => {
-    // Only the newest request may update state, so a slow response for a
-    // previous user can't overwrite the current one.
     const requestId = ++latestRequest.current
     const isLatest = () => requestId === latestRequest.current
 
@@ -60,8 +58,6 @@ export default function BudgetsSection({ validUser }) {
     loadBudgets()
   }, [loadBudgets])
 
-  // Reload after each write so ordering and grouping stay in sync with the
-  // server, even when an edit moves a budget to another period.
   async function createBudget(values) {
     await api.createBudget(values)
     await loadBudgets()
@@ -77,7 +73,6 @@ export default function BudgetsSection({ validUser }) {
     await loadBudgets()
   }
 
-  // The summary covers budgets whose period includes today.
   const current = budgets.filter((b) =>
     isCurrentPeriod(b.period_start, b.period_end),
   )
@@ -95,7 +90,10 @@ export default function BudgetsSection({ validUser }) {
     <>
       <section className="panel">
         <div className="panel-head">
-          <h2>Budgets</h2>
+          <div className="panel-title-group">
+            <p className="mono-tag">Spending Guardrails</p>
+            <h2>Budgets</h2>
+          </div>
           <button
             type="button"
             className="ghost"
@@ -109,7 +107,7 @@ export default function BudgetsSection({ validUser }) {
         <div className="summary">
           <Stat label="Budgeted now" value={money(totals.limit)} />
           <Stat label="Spent" value={money(totals.spent)} />
-          <Stat label="Left" value={money(totals.limit - totals.spent)} />
+          <Stat label="Remaining" value={money(totals.limit - totals.spent)} />
           <Stat label="Alerts" value={totals.alerts} />
         </div>
         <p className="muted small">
@@ -144,7 +142,12 @@ export default function BudgetsSection({ validUser }) {
       </section>
 
       <section className="panel">
-        <h2>New budget</h2>
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">New Category Limit</p>
+            <h2>Add budget</h2>
+          </div>
+        </div>
         <BudgetForm submitLabel="Add budget" onSubmit={createBudget} />
       </section>
     </>

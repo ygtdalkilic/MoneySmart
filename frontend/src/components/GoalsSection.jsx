@@ -13,8 +13,6 @@ export default function GoalsSection({ validUser }) {
   const latestRequest = useRef(0)
 
   const loadGoals = useCallback(async () => {
-    // Only the newest request may update state, so a slow response for a
-    // previous user can't overwrite the current one.
     const requestId = ++latestRequest.current
     const isLatest = () => requestId === latestRequest.current
 
@@ -42,8 +40,6 @@ export default function GoalsSection({ validUser }) {
     loadGoals()
   }, [loadGoals])
 
-  // Create/update responses don't include the progress columns (those come
-  // from the savings_goal_progress view), so reload the list after each write.
   async function createGoal(values) {
     await api.createGoal(values)
     await loadGoals()
@@ -74,7 +70,10 @@ export default function GoalsSection({ validUser }) {
     <>
       <section className="panel">
         <div className="panel-head">
-          <h2>Saving goals</h2>
+          <div className="panel-title-group">
+            <p className="mono-tag">Milestones & Targets</p>
+            <h2>Saving goals</h2>
+          </div>
           <button
             type="button"
             className="ghost"
@@ -86,10 +85,10 @@ export default function GoalsSection({ validUser }) {
         </div>
 
         <div className="summary">
-          <Stat label="Goals" value={goals.length} />
+          <Stat label="Active goals" value={goals.filter((g) => g.status !== 'CANCELLED').length} />
           <Stat label="Saved" value={money(totals.saved)} />
           <Stat label="Targeted" value={money(totals.target)} />
-          <Stat label="Overall" value={`${overall.toFixed(1)}%`} />
+          <Stat label="Overall progress" value={`${overall.toFixed(1)}%`} />
         </div>
         <p className="muted small">
           Totals exclude cancelled goals. Progress is money linked to a goal
@@ -115,7 +114,12 @@ export default function GoalsSection({ validUser }) {
       </section>
 
       <section className="panel">
-        <h2>New saving goal</h2>
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">New Milestone</p>
+            <h2>Add saving goal</h2>
+          </div>
+        </div>
         <GoalForm submitLabel="Add goal" onSubmit={createGoal} />
       </section>
     </>

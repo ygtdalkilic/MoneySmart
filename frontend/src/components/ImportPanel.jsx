@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { api } from '../api.js'
+import { IconUpload } from './Icons.jsx'
 
 // Upload a CSV or Excel file of transactions and show what happened to each
 // row. The backend checks every row; this component only sends the file and
 // shows the reply (see docs/api-examples.md).
 export default function ImportPanel({ validUser, onImported }) {
   const [file, setFile] = useState(null)
-  // Changing the key empties the file box after a successful upload.
   const [inputKey, setInputKey] = useState(0)
   const [uploading, setUploading] = useState(false)
   const [result, setResult] = useState(null)
@@ -14,7 +14,6 @@ export default function ImportPanel({ validUser, onImported }) {
 
   function pickFile(e) {
     setFile(e.target.files[0] ?? null)
-    // The old result belongs to the old file.
     setResult(null)
     setError(null)
   }
@@ -29,10 +28,8 @@ export default function ImportPanel({ validUser, onImported }) {
       setResult(await api.importTransactions(file))
       setFile(null)
       setInputKey((k) => k + 1)
-      // Rows may have been saved, so the list above has to be refreshed.
       await onImported()
     } catch (err) {
-      // The whole file was refused (wrong columns, wrong type, too big...).
       setError(err.message)
     } finally {
       setUploading(false)
@@ -41,14 +38,18 @@ export default function ImportPanel({ validUser, onImported }) {
 
   return (
     <section className="panel">
-      <h2>Import transactions</h2>
+      <div className="panel-head">
+        <div className="panel-title-group">
+          <p className="mono-tag">Batch Import</p>
+          <h2>Import transactions</h2>
+        </div>
+      </div>
       <p className="muted small">
         Choose a .csv or .xlsx file with the columns <code>date</code>,{' '}
         <code>type</code>, <code>category</code> and <code>amount</code>, and
         optionally <code>payment_method</code>, <code>saving_goal</code> and{' '}
         <code>note</code>. Dates look like 2026-10-01. Rows that pass are saved;
-        rows that don&rsquo;t are listed below with the reason. A file you
-        exported here can be imported again.
+        rows that don&rsquo;t are listed below with the reason.
       </p>
 
       <form className="import-form" onSubmit={upload}>
@@ -59,17 +60,19 @@ export default function ImportPanel({ validUser, onImported }) {
           onChange={pickFile}
           disabled={!validUser || uploading}
           aria-label="File to import"
+          style={{ background: 'var(--surface-alt)' }}
         />
         <button type="submit" disabled={!validUser || !file || uploading}>
-          {uploading ? 'Importing…' : 'Import'}
+          <IconUpload size={15} />
+          {uploading ? 'Importing…' : 'Import file'}
         </button>
       </form>
 
       {error && <p className="error">{error}</p>}
 
       {result && (
-        <div className="import-result">
-          <p>
+        <div className="import-result" style={{ background: 'var(--surface-alt)', padding: '16px', borderRadius: '12px' }}>
+          <p style={{ fontWeight: 600, color: 'var(--text-h)' }}>
             <strong>{result.saved}</strong> saved,{' '}
             <strong>{result.rejected}</strong> refused.
           </p>
@@ -92,7 +95,7 @@ export default function ImportPanel({ validUser, onImported }) {
             </table>
           )}
           {result.errors.length > 0 && (
-            <p className="muted small">
+            <p className="muted small" style={{ marginTop: '8px' }}>
               Row 1 is the header, so the first transaction is row 2, the same
               as in a spreadsheet.
             </p>

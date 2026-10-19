@@ -1,30 +1,47 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { setRequestLogger } from '../api.js'
 import { nameOf, useAuth } from '../auth/authContext.js'
+import {
+  IconBudgets,
+  IconClose,
+  IconDashboard,
+  IconGoals,
+  IconMenu,
+  IconSettings,
+  IconTransactions,
+} from '../components/Icons.jsx'
 import RequestLog from '../components/RequestLog.jsx'
 import StatusPanel from '../components/StatusPanel.jsx'
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/transactions', label: 'Transactions' },
-  { to: '/budgets', label: 'Budgets' },
-  { to: '/goals', label: 'Saving goals' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/dashboard', label: 'Overview', icon: IconDashboard },
+  { to: '/transactions', label: 'Transactions', icon: IconTransactions },
+  { to: '/budgets', label: 'Budgets', icon: IconBudgets },
+  { to: '/goals', label: 'Saving goals', icon: IconGoals },
+  { to: '/settings', label: 'Settings', icon: IconSettings },
 ]
 
 const LOG_LIMIT = 12
 const DEV_TOOLS_KEY = 'moneysmart.devTools'
 
-// Frame shared by every signed-in page. The matched page renders in <Outlet />,
-// so the sidebar and the API log stay mounted while the user moves between pages.
+function getInitials(name) {
+  if (!name) return 'MS'
+  const parts = name.trim().split(/\s+/)
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase()
+  }
+  return parts[0].slice(0, 2).toUpperCase()
+}
+
 export default function AppLayout() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const [log, setLog] = useState([])
   const logId = useRef(0)
-  // Off by default: a normal user has no use for the request log. The choice
-  // is remembered in the browser, so it survives a refresh.
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  // Off by default: a normal user has no use for the request log.
   const [showDevTools, setShowDevTools] = useState(
     () => localStorage.getItem(DEV_TOOLS_KEY) === 'on',
   )
@@ -38,6 +55,10 @@ export default function AppLayout() {
     return () => setRequestLogger(null)
   }, [])
 
+  function closeMobileMenu() {
+    setMobileMenuOpen(false)
+  }
+
   function toggleDevTools() {
     const next = !showDevTools
     localStorage.setItem(DEV_TOOLS_KEY, next ? 'on' : 'off')
@@ -49,34 +70,99 @@ export default function AppLayout() {
     navigate('/login', { replace: true })
   }
 
+  const userName = nameOf(user)
+  const initials = getInitials(userName)
+
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <p className="brand">MoneySmart</p>
+      {/* Mobile Top Header */}
+      <header className="mobile-header">
+        <Link to="/dashboard" className="sidebar-brand" style={{ padding: 0 }}>
+          <div className="brand-monogram">M</div>
+          <span className="brand-title">MoneySmart</span>
+        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div className="avatar-circle">{initials}</div>
+          <button
+            type="button"
+            className="ghost"
+            style={{ padding: '6px' }}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <IconClose size={20} /> : <IconMenu size={20} />}
+          </button>
+        </div>
+      </header>
 
-        <nav aria-label="Main">
-          <ul className="nav-list">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} className="nav-link">
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="sidebar-user">
-          <span className="muted small">Signed in as</span>
-          <strong>{nameOf(user)}</strong>
-          <button type="button" className="ghost" onClick={handleSignOut}>
+      {/* Mobile Drawer Menu */}
+      <nav className={`mobile-nav-drawer ${mobileMenuOpen ? 'open' : ''}`}>
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className="nav-link"
+              onClick={closeMobileMenu}
+            >
+              <Icon size={18} />
+              {item.label}
+            </NavLink>
+          )
+        })}
+        <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span className="small muted">Signed in as <strong>{userName}</strong></span>
+          <button type="button" className="ghost small" onClick={handleSignOut}>
             Sign out
           </button>
         </div>
+      </nav>
 
-        <button type="button" className="ghost small" onClick={toggleDevTools}>
-          {showDevTools ? 'Hide developer tools' : 'Show developer tools'}
-        </button>
+      {/* Desktop Sidebar */}
+      <aside className="sidebar">
+        <Link to="/dashboard" className="sidebar-brand">
+          <div className="brand-monogram">M</div>
+          <span className="brand-title">MoneySmart</span>
+        </Link>
+
+        <span className="mono-tag" style={{ padding: '0 8px', marginTop: '12px' }}>
+          Workspace
+        </span>
+
+        <nav aria-label="Main navigation" className="sidebar-nav">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon
+            return (
+              <NavLink key={item.to} to={item.to} className="nav-link">
+                <Icon size={18} />
+                <span>{item.label}</span>
+              </NavLink>
+            )
+          })}
+        </nav>
+
+        <div className="sidebar-footer">
+          <button type="button" className="dev-tools-toggle" onClick={toggleDevTools}>
+            {showDevTools ? 'Hide developer tools' : 'Show developer tools'}
+          </button>
+
+          <div className="sidebar-user">
+            <div className="avatar-circle">{initials}</div>
+            <div className="user-info">
+              <span className="user-name">{userName}</span>
+              <span className="user-role">Personal account</span>
+            </div>
+            <button
+              type="button"
+              className="sidebar-signout-btn"
+              onClick={handleSignOut}
+              title="Sign out"
+            >
+              Exit
+            </button>
+          </div>
+        </div>
       </aside>
 
       <main className={`shell-main layout${showDevTools ? '' : ' layout-single'}`}>

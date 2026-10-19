@@ -45,7 +45,9 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
   if (editing) {
     return (
       <article className="goal-card">
-        <h3>Edit budget</h3>
+        <header className="goal-head">
+          <h3>Edit budget</h3>
+        </header>
         <BudgetForm
           initial={budget}
           submitLabel="Save changes"
@@ -59,13 +61,31 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
   return (
     <article className={`goal-card budget-card alert-${alert}`}>
       <header className="goal-head">
-        <h3>{budget.category}</h3>
+        <div>
+          <h3 style={{ fontSize: '16px' }}>{budget.category}</h3>
+          <span className="mono-tag" style={{ fontSize: '11px' }}>
+            Limit: {money(budget.amount)}
+          </span>
+        </div>
         <span className={`badge badge-${alert}`}>
           {ALERT_LABELS[budget.alert_status]}
         </span>
       </header>
 
-      {budget.note && <p className="muted goal-note">{budget.note}</p>}
+      <div style={{ margin: '4px 0' }}>
+        <p style={{
+          fontFamily: 'var(--mono)',
+          fontSize: '22px',
+          fontWeight: 700,
+          color: remaining < 0 ? 'var(--danger)' : 'var(--text-h)',
+          letterSpacing: '-0.03em',
+        }}>
+          {remaining < 0 ? `−${money(Math.abs(remaining))}` : money(remaining)}
+          <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--muted)', marginLeft: '6px' }}>
+            {remaining < 0 ? 'over budget' : 'remaining'}
+          </span>
+        </p>
+      </div>
 
       <div
         className="progress budget-progress"
@@ -74,6 +94,7 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
         aria-valuemax={100}
         aria-valuenow={Math.min(spentPercent, 100)}
         aria-label={`${budget.category} spending`}
+        style={{ position: 'relative' }}
       >
         <div
           className="progress-fill"
@@ -88,18 +109,8 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
 
       <dl className="goal-stats">
         <div>
-          <dt>Spent</dt>
+          <dt>Spent so far</dt>
           <dd>{money(budget.spent_amount)}</dd>
-        </div>
-        <div>
-          <dt>Limit</dt>
-          <dd>{money(budget.amount)}</dd>
-        </div>
-        <div>
-          <dt>{remaining < 0 ? 'Over by' : 'Remaining'}</dt>
-          <dd className={remaining < 0 ? 'over' : undefined}>
-            {money(Math.abs(remaining))}
-          </dd>
         </div>
         <div>
           <dt>Used</dt>
@@ -107,11 +118,18 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
         </div>
       </dl>
 
-      <p className="muted goal-date">Warns at {threshold}% of the limit</p>
+      {budget.note && (
+        <p className="muted small" style={{ background: 'var(--surface-alt)', padding: '6px 10px', borderRadius: '8px' }}>
+          {budget.note}
+        </p>
+      )}
 
       {error && <p className="error">{error}</p>}
 
       <footer className="goal-actions">
+        <span className="mono-tag" style={{ fontSize: '10px' }}>
+          Warns at {threshold}%
+        </span>
         <div className="spacer" />
         <button
           type="button"

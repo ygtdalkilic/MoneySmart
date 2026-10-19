@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
+import { IconDownload } from './Icons.jsx'
 import { money } from '../format.js'
 import ImportPanel from './ImportPanel.jsx'
 import Stat from './Stat.jsx'
@@ -32,8 +33,6 @@ export default function TransactionsSection({ validUser }) {
   const latestRequest = useRef(0)
 
   const loadTransactions = useCallback(async () => {
-    // Only the newest request may update state, so a slow response for a
-    // previous user or filter can't overwrite the current one.
     const requestId = ++latestRequest.current
     const isLatest = () => requestId === latestRequest.current
 
@@ -45,8 +44,6 @@ export default function TransactionsSection({ validUser }) {
     }
     setLoading(true)
     try {
-      // Goals are loaded alongside so the form can offer them by name and
-      // each card can show which goal a contribution went to.
       const [txns, userGoals] = await Promise.all([
         api.listTransactions(filters),
         api.listGoals(),
@@ -73,7 +70,6 @@ export default function TransactionsSection({ validUser }) {
   const setFilter = (field) => (e) =>
     setFilters((f) => ({ ...f, [field]: e.target.value }))
 
-  // Reload after each write so the list stays in the server's order.
   async function createTransaction(values) {
     await api.createTransaction(values)
     await loadTransactions()
@@ -89,9 +85,6 @@ export default function TransactionsSection({ validUser }) {
     await loadTransactions()
   }
 
-  // Sends the filters the list was loaded with, so the file holds exactly
-  // the transactions on screen. The button is disabled while a reload is
-  // in flight, so the list and the filters can't disagree.
   async function exportTransactions() {
     setError(null)
     setExporting(true)
@@ -104,7 +97,6 @@ export default function TransactionsSection({ validUser }) {
     }
   }
 
-  // Totals cover the transactions currently shown, i.e. after filtering.
   const totals = transactions.reduce(
     (acc, t) => {
       if (t.type === 'INCOME') acc.income += Number(t.amount)
@@ -121,7 +113,10 @@ export default function TransactionsSection({ validUser }) {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Transactions</h2>
+          <div className="panel-title-group">
+            <p className="mono-tag">Ledger</p>
+            <h2>Transactions</h2>
+          </div>
           <div className="form-actions">
             <button
               type="button"
@@ -130,6 +125,7 @@ export default function TransactionsSection({ validUser }) {
               disabled={!validUser || loading || exporting || transactions.length === 0}
               title="Download the transactions shown as a CSV file"
             >
+              <IconDownload size={15} />
               {exporting ? 'Exporting…' : 'Export CSV'}
             </button>
             <button
@@ -198,7 +194,7 @@ export default function TransactionsSection({ validUser }) {
         </div>
         <p className="muted small">
           Newest first. Totals cover the transactions shown, so they follow the
-          filters. Expenses put toward a saving goal count toward its progress.
+          filters.
         </p>
 
         {error && <p className="error">{error}</p>}
@@ -223,7 +219,12 @@ export default function TransactionsSection({ validUser }) {
       </section>
 
       <section className="panel">
-        <h2>New transaction</h2>
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">New Entry</p>
+            <h2>Add transaction</h2>
+          </div>
+        </div>
         <TransactionForm
           goals={goals}
           submitLabel="Add transaction"

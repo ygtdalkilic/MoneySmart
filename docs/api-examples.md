@@ -129,9 +129,9 @@ date,type,category,amount,payment_method,saving_goal,note
 
 ## 4. Spending summary (MS-034, merged in PR #100)
 
-`GET /spending-summary`, no parameters. Compares this month's total expenses with last month's. It describes, and never advises.
+`GET /spending-summary`, no parameters. Puts this month's total expenses so far next to last month's whole-month total. It describes, and never advises. (This month is only partly over, so it does not say "X% more or less".)
 
-Enough data:
+Enough data (when nothing has been spent yet this month, `summary` is "No spending recorded yet this month."):
 
 ```json
 {
@@ -139,7 +139,7 @@ Enough data:
   "current_month": 420.5,
   "previous_month": 380.0,
   "percent_change": 10.7,
-  "summary": "You spent 11% more this month than last month."
+  "summary": "So far this month you have spent $420.50; last month you spent $380.00 in total."
 }
 ```
 

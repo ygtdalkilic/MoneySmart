@@ -14,6 +14,7 @@ const NAV_ITEMS = [
 ]
 
 const LOG_LIMIT = 12
+const DEV_TOOLS_KEY = 'moneysmart.devTools'
 
 // Frame shared by every signed-in page. The matched page renders in <Outlet />,
 // so the sidebar and the API log stay mounted while the user moves between pages.
@@ -22,6 +23,11 @@ export default function AppLayout() {
   const navigate = useNavigate()
   const [log, setLog] = useState([])
   const logId = useRef(0)
+  // Off by default: a normal user has no use for the request log. The choice
+  // is remembered in the browser, so it survives a refresh.
+  const [showDevTools, setShowDevTools] = useState(
+    () => localStorage.getItem(DEV_TOOLS_KEY) === 'on',
+  )
 
   useEffect(() => {
     setRequestLogger((entry) =>
@@ -31,6 +37,12 @@ export default function AppLayout() {
     )
     return () => setRequestLogger(null)
   }, [])
+
+  function toggleDevTools() {
+    const next = !showDevTools
+    localStorage.setItem(DEV_TOOLS_KEY, next ? 'on' : 'off')
+    setShowDevTools(next)
+  }
 
   function handleSignOut() {
     signOut()
@@ -61,17 +73,23 @@ export default function AppLayout() {
             Sign out
           </button>
         </div>
+
+        <button type="button" className="ghost small" onClick={toggleDevTools}>
+          {showDevTools ? 'Hide developer tools' : 'Show developer tools'}
+        </button>
       </aside>
 
-      <main className="shell-main layout">
+      <main className={`shell-main layout${showDevTools ? '' : ' layout-single'}`}>
         <div className="main-col">
           <Outlet />
         </div>
 
-        <aside className="side-col" aria-label="Developer tools">
-          <StatusPanel />
-          <RequestLog entries={log} onClear={() => setLog([])} />
-        </aside>
+        {showDevTools && (
+          <aside className="side-col" aria-label="Developer tools">
+            <StatusPanel />
+            <RequestLog entries={log} onClear={() => setLog([])} />
+          </aside>
+        )}
       </main>
     </div>
   )

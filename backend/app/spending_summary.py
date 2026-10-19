@@ -66,20 +66,16 @@ def get_spending_summary(
     difference = current - previous
     percent_change = abs(difference / previous) * 100
 
-    if difference > 0:
-        message = (
-            f"You spent {percent_change:.0f}% more this month "
-            "than last month."
-        )
-
-    elif difference < 0:
-        message = (
-            f"You spent {percent_change:.0f}% less this month "
-            "than last month."
-        )
-
+    # This month is only partly over, so "X% less than last month" would be
+    # misleading (on day 3 almost everyone has "spent less"). Say what has
+    # been spent so far, and what last month totalled, and let the reader compare.
+    if current == 0:
+        message = "No spending recorded yet this month."
     else:
-        message = "Your spending is about the same as last month."
+        message = (
+            f"So far this month you have spent ${current:,.2f}; "
+            f"last month you spent ${previous:,.2f} in total."
+        )
 
     return {
         "available": True,

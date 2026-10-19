@@ -117,6 +117,8 @@ export default function TransactionsSection({ validUser }) {
 
   return (
     <>
+      <ImportPanel validUser={validUser} onImported={loadTransactions} />
+
       <section className="panel">
         <div className="panel-head">
           <h2>Transactions</h2>
@@ -219,8 +221,6 @@ export default function TransactionsSection({ validUser }) {
           ))}
         </div>
       </section>
-
-      <ImportPanel validUser={validUser} onImported={loadTransactions} />
 
       <section className="panel">
         <h2>New transaction</h2>

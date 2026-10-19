@@ -1,0 +1,40 @@
+date,type,category,amount,payment_method,saving_goal,note
+2026-08-01,INCOME,Salary,2500.00,Bank Transfer,,August pay
+2026-08-02,EXPENSE,Rent,1100.00,Bank Transfer,,August rent
+2026-08-03,EXPENSE,Transport,120.00,Debit,,Monthly transit pass
+2026-08-04,EXPENSE,Utilities,58.00,Debit,,Phone plan
+2026-08-06,EXPENSE,Groceries,72.40,Debit,,Weekly shop
+2026-08-08,EXPENSE,Dining,32.00,Credit Card,,Lunch with friends
+2026-08-12,EXPENSE,Transport,20.00,Credit Card,,Rideshare
+2026-08-15,EXPENSE,Dining,28.00,Credit Card,,Takeout
+2026-08-20,EXPENSE,Groceries,68.15,Debit,,Weekly shop
+2026-08-22,EXPENSE,Entertainment,15.99,Credit Card,,Streaming
+2026-08-27,EXPENSE,Dining,35.00,Credit Card,,Dinner out
+2026-09-01,INCOME,Salary,2500.00,Bank Transfer,,September pay
+2026-09-02,EXPENSE,Rent,1100.00,Bank Transfer,,September rent
+2026-09-03,EXPENSE,Transport,120.00,Debit,,Monthly transit pass
+2026-09-03,EXPENSE,Dining,45.00,Credit Card,,Dinner out
+2026-09-04,EXPENSE,Utilities,58.00,Debit,,Phone plan
+2026-09-04,EXPENSE,Groceries,75.20,Debit,,Weekly shop
+2026-09-09,EXPENSE,Dining,60.00,Credit Card,,Birthday dinner
+2026-09-12,EXPENSE,Shopping,54.00,Credit Card,,Winter jacket
+2026-09-14,EXPENSE,Dining,38.50,Credit Card,,Brunch
+2026-09-16,EXPENSE,Transport,25.00,Credit Card,,Rideshare
+2026-09-18,EXPENSE,Groceries,61.85,Debit,,Weekly shop
+2026-09-21,EXPENSE,Dining,52.00,Credit Card,,Dinner out
+2026-09-22,EXPENSE,Entertainment,15.99,Credit Card,,Streaming
+2026-09-28,EXPENSE,Dining,44.50,Credit Card,,Takeout
+2026-10-01,INCOME,Salary,2500.00,Bank Transfer,,October pay
+2026-10-02,EXPENSE,Rent,1100.00,Bank Transfer,,October rent
+2026-10-03,EXPENSE,Transport,120.00,Debit,,Monthly transit pass
+2026-10-03,EXPENSE,Dining,48.00,Credit Card,,Dinner out
+2026-10-04,EXPENSE,Utilities,58.00,Debit,,Phone plan
+2026-10-05,EXPENSE,Groceries,70.10,Debit,,Weekly shop
+2026-10-08,EXPENSE,Dining,36.50,Credit Card,,Lunch
+2026-10-09,EXPENSE,Transport,25.00,Credit Card,,Rideshare
+2026-10-10,EXPENSE,Entertainment,15.99,Credit Card,,Streaming
+2026-10-11,EXPENSE,Health,30.00,Credit Card,,Pharmacy
+2026-10-12,EXPENSE,Groceries,66.30,Debit,,Weekly shop
+2026-10-14,EXPENSE,Dining,52.00,Credit Card,,Dinner out
+2026-10-16,EXPENSE,Transport,20.00,Credit Card,,Rideshare
+2026-10-17,EXPENSE,Dining,33.50,Credit Card,,Takeout

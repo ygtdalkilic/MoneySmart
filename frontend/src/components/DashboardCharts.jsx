@@ -83,6 +83,10 @@ export default function DashboardCharts({ transactions }) {
       <div className="panel">
         <h2>Monthly spending trend</h2>
 
+        {months.length === 0 && (
+          <p className="empty">No spending recorded yet.</p>
+        )}
+
         {months.map((month) => (
           <div className="chart-row" key={month.month}>
             <span>{month.month}</span>

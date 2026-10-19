@@ -236,6 +236,11 @@
   }
 }
 
+/* Developer tools hidden: the page uses the full width. */
+.layout-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .main-col,
 .side-col {
   display: flex;

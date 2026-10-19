@@ -392,3 +392,24 @@ def test_sample_file_with_wrong_columns_is_refused(client, signed_in):
 
     assert response.status_code == 400
     assert "Missing column(s): date, type, amount" in response.json()["detail"]
+
+
+# demo-story.csv is the file used in the professor demo (a student's August to
+# October). It must import cleanly, and the demo then imports it again and
+# imports demo-with-mistakes.csv on top, so those two steps are tested here.
+def test_demo_story_imports_cleanly_and_a_second_import_saves_nothing(client, signed_in):
+    story = (SAMPLES / "demo-story.csv").read_bytes()
+
+    first = upload(client, signed_in, story).json()
+    assert first == {"saved": 39, "rejected": 0, "errors": []}
+
+    second = upload(client, signed_in, story).json()
+    assert second["saved"] == 0
+    assert second["rejected"] == 39
+
+    # The mistakes file behaves the same on top of the story as on its own.
+    mistakes = upload(
+        client, signed_in, (SAMPLES / "demo-with-mistakes.csv").read_bytes()
+    ).json()
+    assert mistakes["saved"] == 2
+    assert mistakes["rejected"] == 9

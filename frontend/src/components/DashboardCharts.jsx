@@ -56,14 +56,22 @@ export default function DashboardCharts({ transactions }) {
   return (
     <section className="dashboard-charts">
       <div className="panel">
-        <h2>Spending by category</h2>
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">Breakdown</p>
+            <h2>Spending by category</h2>
+          </div>
+          <span className="mono-tag">{currentMonth}</span>
+        </div>
 
         {categories.length === 0 ? (
           <p className="empty">No spending this month.</p>
         ) : (
           categories.map((category) => (
             <div className="chart-row" key={category.name}>
-              <span>{category.name}</span>
+              <span style={{ fontSize: '13.5px', fontWeight: 500, color: 'var(--text-h)' }}>
+                {category.name}
+              </span>
 
               <div className="chart-track">
                 <div
@@ -74,14 +82,22 @@ export default function DashboardCharts({ transactions }) {
                 />
               </div>
 
-              <strong>{money(category.amount)}</strong>
+              <strong style={{ fontFamily: 'var(--mono)', fontSize: '13.5px', textAlign: 'right' }}>
+                {money(category.amount)}
+              </strong>
             </div>
           ))
         )}
       </div>
 
       <div className="panel">
-        <h2>Monthly spending trend</h2>
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">Cash Flow</p>
+            <h2>Monthly spending trend</h2>
+          </div>
+          <span className="mono-tag">Past 6 months</span>
+        </div>
 
         {months.length === 0 && (
           <p className="empty">No spending recorded yet.</p>
@@ -89,18 +105,23 @@ export default function DashboardCharts({ transactions }) {
 
         {months.map((month) => (
           <div className="chart-row" key={month.month}>
-            <span>{month.month}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: '12.5px', color: 'var(--muted)' }}>
+              {month.month}
+            </span>
 
             <div className="chart-track">
               <div
                 className="chart-bar"
                 style={{
                   width: `${(month.amount / maxMonth) * 100}%`,
+                  background: 'var(--ink)',
                 }}
               />
             </div>
 
-            <strong>{money(month.amount)}</strong>
+            <strong style={{ fontFamily: 'var(--mono)', fontSize: '13.5px', textAlign: 'right' }}>
+              {money(month.amount)}
+            </strong>
           </div>
         ))}
       </div>

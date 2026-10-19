@@ -31,8 +31,6 @@ export default function BudgetsSection({ validUser }) {
   const latestRequest = useRef(0)
 
   const loadBudgets = useCallback(async () => {
-    // Only the newest request may update state, so a slow response for a
-    // previous user can't overwrite the current one.
     const requestId = ++latestRequest.current
     const isLatest = () => requestId === latestRequest.current
 
@@ -60,8 +58,6 @@ export default function BudgetsSection({ validUser }) {
     loadBudgets()
   }, [loadBudgets])
 
-  // Reload after each write so ordering and grouping stay in sync with the
-  // server, even when an edit moves a budget to another period.
   async function createBudget(values) {
     await api.createBudget(values)
     await loadBudgets()
@@ -77,7 +73,6 @@ export default function BudgetsSection({ validUser }) {
     await loadBudgets()
   }
 
-  // The summary covers budgets whose period includes today.
   const current = budgets.filter((b) =>
     isCurrentPeriod(b.period_start, b.period_end),
   )
@@ -95,22 +90,52 @@ export default function BudgetsSection({ validUser }) {
     <>
       <section className="panel">
         <div className="panel-head">
-          <h2>Budgets</h2>
-          <button
-            type="button"
-            className="ghost"
-            onClick={loadBudgets}
-            disabled={!validUser || loading}
-          >
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
+          <div className="panel-title-group">
+            <p className="mono-tag">Spending Guardrails</p>
+            <h2>Budgets</h2>
+          </div>
+          <div className="form-actions">
+            <a
+              href="#add-budget-section"
+              className="button ghost small"
+            >
+              + New budget
+            </a>
+            <button
+              type="button"
+              className="ghost"
+              onClick={loadBudgets}
+              disabled={!validUser || loading}
+            >
+              {loading ? 'Loading…' : 'Refresh'}
+            </button>
+          </div>
         </div>
 
         <div className="summary">
-          <Stat label="Budgeted now" value={money(totals.limit)} />
-          <Stat label="Spent" value={money(totals.spent)} />
-          <Stat label="Left" value={money(totals.limit - totals.spent)} />
-          <Stat label="Alerts" value={totals.alerts} />
+          <Stat
+            label="Budgeted limit"
+            value={money(totals.limit)}
+            tone="neutral"
+            subtext="Current active period"
+          />
+          <Stat
+            label="Spent so far"
+            value={money(totals.spent)}
+            tone={totals.spent > totals.limit && totals.limit > 0 ? 'negative' : 'neutral'}
+          />
+          <Stat
+            label="Remaining buffer"
+            value={money(totals.limit - totals.spent)}
+            tone={totals.limit - totals.spent >= 0 ? 'positive' : 'alert'}
+            subtext={totals.limit - totals.spent >= 0 ? 'Within budget' : 'Over budget'}
+          />
+          <Stat
+            label="Active alerts"
+            value={totals.alerts}
+            tone={totals.alerts > 0 ? 'alert' : 'positive'}
+            subtext={totals.alerts > 0 ? `${totals.alerts} warning/exceeded` : 'All guardrails safe'}
+          />
         </div>
         <p className="muted small">
           Summary covers budgets whose period includes today. Spending is every
@@ -143,8 +168,13 @@ export default function BudgetsSection({ validUser }) {
         ))}
       </section>
 
-      <section className="panel">
-        <h2>New budget</h2>
+      <section className="panel" id="add-budget-section">
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">New Category Limit</p>
+            <h2>Add budget</h2>
+          </div>
+        </div>
         <BudgetForm submitLabel="Add budget" onSubmit={createBudget} />
       </section>
     </>

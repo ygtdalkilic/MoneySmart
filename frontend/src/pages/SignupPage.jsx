@@ -66,12 +66,20 @@ export default function SignupPage() {
 
   return (
     <main className="auth-page">
-      <form className="panel auth-card" onSubmit={handleSubmit}>
-        <h1>Create your account</h1>
+      <form className="auth-card" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '8px' }}>
+          <div className="brand-monogram" style={{ margin: '0 auto 12px', width: '44px', height: '44px', fontSize: '18px' }}>
+            M
+          </div>
+          <h1>Create your account</h1>
+          <p className="muted small" style={{ marginTop: '4px' }}>
+            Get started with MoneySmart today.
+          </p>
+        </div>
 
         <label>
           <span>
-            Name <span className="muted">(optional)</span>
+            Name <span className="muted font-mono" style={{ fontSize: '11px' }}>(optional)</span>
           </span>
           <input
             autoComplete="name"
@@ -104,7 +112,7 @@ export default function SignupPage() {
             required
           />
         </label>
-        <p id="password-hint" className="muted small field-hint">
+        <p id="password-hint" className="muted small" style={{ fontSize: '11.5px', marginTop: '-8px' }}>
           At least {MIN_PASSWORD} characters.
         </p>
 
@@ -125,11 +133,11 @@ export default function SignupPage() {
           </p>
         )}
 
-        <button type="submit" disabled={submitting}>
+        <button type="submit" disabled={submitting} style={{ marginTop: '6px', padding: '10px' }}>
           {submitting ? 'Creating account…' : 'Create account'}
         </button>
 
-        <p className="small muted">
+        <p className="small muted" style={{ textAlign: 'center' }}>
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
       </form>

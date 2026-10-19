@@ -16,7 +16,6 @@ export default function LoginPage() {
     document.title = 'Sign in · MoneySmart'
   }, [])
 
-  // Where RequireAuth was sending the user before it redirected them here.
   const from = location.state?.from
   const destination = from ? `${from.pathname}${from.search}` : '/dashboard'
 
@@ -35,10 +34,23 @@ export default function LoginPage() {
     }
   }
 
+  function fillDemo(demoEmail) {
+    setEmail(demoEmail)
+    setPassword('Password123!')
+  }
+
   return (
     <main className="auth-page">
-      <form className="panel auth-card" onSubmit={handleSubmit}>
-        <h1>Sign in to MoneySmart</h1>
+      <form className="auth-card" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '8px' }}>
+          <div className="brand-monogram" style={{ margin: '0 auto 12px', width: '44px', height: '44px', fontSize: '18px' }}>
+            M
+          </div>
+          <h1>Sign in to MoneySmart</h1>
+          <p className="muted small" style={{ marginTop: '4px' }}>
+            Personal finance, made clear.
+          </p>
+        </div>
 
         <label>
           Email
@@ -69,16 +81,37 @@ export default function LoginPage() {
           </p>
         )}
 
-        <button type="submit" disabled={submitting}>
+        <button type="submit" disabled={submitting} style={{ marginTop: '4px', padding: '10px' }}>
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
 
-        <p className="small muted">
+        <p className="small muted" style={{ textAlign: 'center' }}>
           No account? <Link to="/signup">Create one</Link>
         </p>
-        <p className="small muted">
-          Demo account: <code>alex.demo@example.com</code> / <code>Password123!</code>
-        </p>
+
+        <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px', marginTop: '4px' }}>
+          <p className="mono-tag" style={{ textAlign: 'center', marginBottom: '8px' }}>
+            Quick fill demo accounts
+          </p>
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => fillDemo('alex.demo@example.com')}
+              style={{ fontSize: '11px', padding: '4px 8px' }}
+            >
+              Alex (Demo)
+            </button>
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => fillDemo('priya.demo@example.com')}
+              style={{ fontSize: '11px', padding: '4px 8px' }}
+            >
+              Priya (Demo)
+            </button>
+          </div>
+        </div>
       </form>
     </main>
   )

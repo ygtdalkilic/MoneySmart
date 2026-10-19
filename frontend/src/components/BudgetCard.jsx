@@ -1,13 +1,9 @@
 import { useState } from 'react'
+import { alertClass, alertLabel } from '../budgetAlerts.js'
 import { changedFields } from '../changes.js'
 import { money } from '../format.js'
 import BudgetForm from './BudgetForm.jsx'
-
-const ALERT_LABELS = {
-  OK: 'On track',
-  WARNING: 'Near limit',
-  EXCEEDED: 'Limit reached',
-}
+import { ErrorNote } from './AsyncState.jsx'
 
 export default function BudgetCard({ budget, onUpdate, onDelete }) {
   const [editing, setEditing] = useState(false)
@@ -67,8 +63,8 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
             Limit: {money(budget.amount)}
           </span>
         </div>
-        <span className={`badge badge-${alert}`}>
-          {ALERT_LABELS[budget.alert_status]}
+        <span className={`badge ${alertClass(budget.alert_status)}`}>
+          {alertLabel(budget.alert_status)}
         </span>
       </header>
 
@@ -124,7 +120,7 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
         </p>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <ErrorNote message={error} />}
 
       <footer className="goal-actions">
         <span className="mono-tag" style={{ fontSize: '10px' }}>

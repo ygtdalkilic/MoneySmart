@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { isCurrentPeriod, money, periodLabel } from '../format.js'
+import AsyncState from './AsyncState.jsx'
 import BudgetCard from './BudgetCard.jsx'
 import BudgetForm from './BudgetForm.jsx'
+import BudgetWarnings from './BudgetWarnings.jsx'
 import Stat from './Stat.jsx'
 
 // The API returns budgets newest period first; keep that order per group.
@@ -25,8 +27,24 @@ function groupByPeriod(budgets) {
 
 export default function BudgetsSection({ validUser }) {
   const [budgets, setBudgets] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  // Bumped when a budget is added, edited or deleted, which is when a
+  // warning can appear or disappear. The warnings panel reloads with it.
+  // It is deliberately not bumped by the first load: the panel already
+  // fetches when it mounts, and bumping here would make that a second,
+  // identical request on every visit to the page.
+  const [budgetsVersion, setBudgetsVersion] = useState(0)
+
+  const budgetsChanged = () => setBudgetsVersion((version) => version + 1)
+
+  // The Refresh button means "show me the current state", so it reloads the
+  // warnings panel too, not just the list below it.
+  async function refreshAll() {
+    await loadBudgets()
+    budgetsChanged()
+  }
 
   const latestRequest = useRef(0)
 
@@ -37,6 +55,7 @@ export default function BudgetsSection({ validUser }) {
     setError(null)
     if (!validUser) {
       setBudgets([])
+      setLoading(false)
       return
     }
     setLoading(true)
@@ -54,23 +73,25 @@ export default function BudgetsSection({ validUser }) {
   }, [validUser])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch when the user changes
     loadBudgets()
   }, [loadBudgets])
 
   async function createBudget(values) {
     await api.createBudget(values)
     await loadBudgets()
+    budgetsChanged()
   }
 
   async function updateBudget(id, changes) {
     await api.updateBudget(id, changes)
     await loadBudgets()
+    budgetsChanged()
   }
 
   async function deleteBudget(id) {
     await api.deleteBudget(id)
     await loadBudgets()
+    budgetsChanged()
   }
 
   const current = budgets.filter((b) =>
@@ -88,6 +109,8 @@ export default function BudgetsSection({ validUser }) {
 
   return (
     <>
+      <BudgetWarnings refreshKey={budgetsVersion} />
+
       <section className="panel">
         <div className="panel-head">
           <div className="panel-title-group">
@@ -104,7 +127,7 @@ export default function BudgetsSection({ validUser }) {
             <button
               type="button"
               className="ghost"
-              onClick={loadBudgets}
+              onClick={refreshAll}
               disabled={!validUser || loading}
             >
               {loading ? 'Loading…' : 'Refresh'}
@@ -142,30 +165,34 @@ export default function BudgetsSection({ validUser }) {
           expense in the same category within the period.
         </p>
 
-        {error && <p className="error">{error}</p>}
-
-        {validUser && !loading && !error && budgets.length === 0 && (
-          <p className="empty">No budgets yet. Add one below.</p>
-        )}
-
-        {groupByPeriod(budgets).map((group) => (
-          <div key={group.key} className="period-group">
-            <h3 className="period-heading">
-              {group.label}
-              {group.current && <span className="badge badge-ok">Current</span>}
-            </h3>
-            <div className="goal-grid">
-              {group.budgets.map((b) => (
-                <BudgetCard
-                  key={b.id}
-                  budget={b}
-                  onUpdate={updateBudget}
-                  onDelete={deleteBudget}
-                />
-              ))}
+        <AsyncState
+          loading={loading}
+          error={error}
+          isEmpty={budgets.length === 0}
+          what="budgets"
+          emptyMessage="No budgets yet."
+          emptyHint="Add one below to start tracking a category."
+          onRetry={loadBudgets}
+        >
+          {groupByPeriod(budgets).map((group) => (
+            <div key={group.key} className="period-group">
+              <h3 className="period-heading">
+                {group.label}
+                {group.current && <span className="badge badge-ok">Current</span>}
+              </h3>
+              <div className="goal-grid">
+                {group.budgets.map((b) => (
+                  <BudgetCard
+                    key={b.id}
+                    budget={b}
+                    onUpdate={updateBudget}
+                    onDelete={deleteBudget}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </AsyncState>
       </section>
 
       <section className="panel" id="add-budget-section">

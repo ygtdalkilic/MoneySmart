@@ -8,11 +8,14 @@ import {
   IconDashboard,
   IconGoals,
   IconMenu,
+  IconMoon,
   IconSettings,
+  IconSun,
   IconTransactions,
 } from '../components/Icons.jsx'
 import RequestLog from '../components/RequestLog.jsx'
 import StatusPanel from '../components/StatusPanel.jsx'
+import { useTheme } from '../themeContext.js'
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: IconDashboard },
@@ -36,6 +39,7 @@ function getInitials(name) {
 
 export default function AppLayout() {
   const { user, signOut } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const [log, setLog] = useState([])
   const logId = useRef(0)
@@ -81,7 +85,17 @@ export default function AppLayout() {
           <div className="brand-monogram">M</div>
           <span className="brand-title">MoneySmart</span>
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            className="ghost"
+            style={{ padding: '6px' }}
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            {theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
+          </button>
           <div className="avatar-circle">{initials}</div>
           <button
             type="button"
@@ -143,6 +157,16 @@ export default function AppLayout() {
         </nav>
 
         <div className="sidebar-footer">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            {theme === 'dark' ? <IconSun size={15} /> : <IconMoon size={15} />}
+            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+          </button>
+
           <button type="button" className="dev-tools-toggle" onClick={toggleDevTools}>
             {showDevTools ? 'Hide developer tools' : 'Show developer tools'}
           </button>

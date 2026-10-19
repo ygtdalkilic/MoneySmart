@@ -881,6 +881,19 @@
   background: var(--danger);
 }
 
+/* The display-name form on Settings (MS-026). */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 420px;
+  margin: 4px 0 18px;
+}
+
+.settings-form .muted {
+  margin: 0;
+}
+
 /* The spending summary's sentence, set apart from the panel around it. */
 .summary-callout {
   background: var(--surface-alt);

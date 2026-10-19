@@ -129,6 +129,10 @@ export const api = {
   register: (account) => request('POST', '/auth/register', account),
   login: (credentials) => request('POST', '/auth/login', credentials),
   me: () => request('GET', '/auth/me'),
+  // Changes the signed-in user's own profile; send display_name as null to
+  // clear it. The backend finds the row from the token, so nothing is sent
+  // to say who is being changed.
+  updateMe: (changes) => request('PATCH', '/auth/me', changes),
 
   listGoals: () => request('GET', '/saving-goals'),
   createGoal: (goal) => request('POST', '/saving-goals', goal),

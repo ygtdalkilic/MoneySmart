@@ -67,6 +67,18 @@ export default function AuthProvider({ children }) {
     setSessionExpired(false)
   }, [])
 
+  // Replaces the stored user after they edit their own profile, so the
+  // sidebar and the greeting update without signing in again. The token is
+  // untouched: it carries only the user id, which cannot change.
+  const updateUser = useCallback((user) => {
+    setSession((current) => {
+      if (!current) return current
+      const next = { ...current, user }
+      writeSession(next)
+      return next
+    })
+  }, [])
+
   const clearSession = useCallback(() => {
     setAuthToken(null)
     writeSession(null)
@@ -97,8 +109,9 @@ export default function AuthProvider({ children }) {
       sessionExpired,
       signIn,
       signOut,
+      updateUser,
     }),
-    [session, sessionExpired, signIn, signOut],
+    [session, sessionExpired, signIn, signOut, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

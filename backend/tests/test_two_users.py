@@ -9,6 +9,7 @@ nothing of his own. Then every feature below is checked from Alex's side:
     exactly as it was
   - budget warnings: Priya's nearly-used-up budget never shows up
   - spending summary: Alex sees $0 even though Priya has spent money
+  - next-month estimate: Alex gets "not available", not Priya's categories
   - CSV export: none of Priya's rows are in Alex's file
   - sending a user_id in the request body: ignored, the row is still Alex's
   - /auth/me: always the signed-in user
@@ -174,6 +175,23 @@ def test_alexs_spending_summary_does_not_count_priyas_spending(client, alex, pri
 
     assert his["current_month"] == 0
     assert his["available"] is False
+
+
+
+def test_alexs_estimate_does_not_use_priyas_history(client, alex, priya):
+    last_month = date(TODAY.year - (TODAY.month == 1), TODAY.month - 1 or 12, 10)
+    client.post(
+        "/transactions",
+        headers=priya["headers"],
+        json={"type": "EXPENSE", "amount": "70.00", "category": "Dining",
+              "occurred_on": str(last_month)},
+    )
+    hers = client.get("/spending-summary/estimate", headers=priya["headers"]).json()
+    assert [c["category"] for c in hers["categories"]] == ["Dining"]
+
+    his = client.get("/spending-summary/estimate", headers=alex).json()
+
+    assert his == {"available": False, "months": [], "categories": []}
 
 
 def test_alexs_export_has_none_of_priyas_rows(client, alex, priya):

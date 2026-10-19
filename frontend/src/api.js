@@ -161,4 +161,5 @@ export const api = {
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
   
   getSpendingSummary: () => request('GET', '/spending-summary'),
+  getSpendingEstimate: () => request('GET', '/spending-summary/estimate'),
 }

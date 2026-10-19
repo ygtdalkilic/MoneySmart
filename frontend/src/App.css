@@ -17,13 +17,36 @@
   color: var(--muted);
 }
 
+/* --------------------------------------------------
+   Loading / empty / error (MS-037)
+   One look for all three, on every screen. The markup
+   comes from components/AsyncState.jsx.
+   -------------------------------------------------- */
+
 .error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   color: var(--danger);
   background: var(--danger-bg);
   border: 1px solid rgba(220, 38, 38, 0.2);
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 13.5px;
+}
+
+.error-message {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
+/* Inherits the red so the button reads as part of the message. */
+.error-retry {
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.3);
+  flex: 0 0 auto;
 }
 
 .empty {
@@ -33,6 +56,45 @@
   border: 1px dashed var(--border);
   border-radius: 14px;
   background: var(--surface-alt);
+}
+
+.empty-message {
+  margin: 0;
+}
+
+.empty-hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* The empty state's call to action, e.g. "Add your first budget". */
+.empty .button,
+.empty button {
+  margin-top: 14px;
+}
+
+/* A calm "here is what happened" line, not a failure. Used when a session
+   ran out and the user is back at the login page. */
+.notice {
+  color: var(--text-h);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  margin: 0;
+}
+
+.state {
+  color: var(--muted);
+  font-size: 13.5px;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+/* Sits next to something else, e.g. inside a panel heading. */
+.state-inline {
+  display: inline-block;
 }
 
 /* --------------------------------------------------
@@ -816,6 +878,81 @@
 }
 
 .budget-card.alert-exceeded .progress-fill {
+  background: var(--danger);
+}
+
+/* The spending summary's sentence, set apart from the panel around it. */
+.summary-callout {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.summary-callout p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text-h);
+}
+
+/* --------------------------------------------------
+   Budget warnings list (MS-033)
+   -------------------------------------------------- */
+
+.warning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.warning-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  /* The left edge carries the status colour, so the severity reads at a
+     glance without colour being the only cue - the badge says it in words. */
+  border-left: 3px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.warning-item.alert-warning {
+  border-left-color: var(--warn);
+}
+
+.warning-item.alert-exceeded {
+  border-left-color: var(--danger);
+}
+
+.warning-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.warning-item-head h3 {
+  font-size: 15px;
+  margin: 0;
+}
+
+.warning-item-detail {
+  margin: 0;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.warning-item.alert-warning .progress-fill {
+  background: var(--warn);
+}
+
+.warning-item.alert-exceeded .progress-fill {
   background: var(--danger);
 }
 

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { money } from '../format.js'
+import AsyncState from './AsyncState.jsx'
 import GoalCard from './GoalCard.jsx'
 import GoalForm from './GoalForm.jsx'
 import Stat from './Stat.jsx'
 
 export default function GoalsSection({ validUser }) {
   const [goals, setGoals] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const latestRequest = useRef(0)
@@ -19,6 +20,7 @@ export default function GoalsSection({ validUser }) {
     setError(null)
     if (!validUser) {
       setGoals([])
+      setLoading(false)
       return
     }
     setLoading(true)
@@ -123,22 +125,26 @@ export default function GoalsSection({ validUser }) {
           through transactions.
         </p>
 
-        {error && <p className="error">{error}</p>}
-
-        {validUser && !loading && !error && goals.length === 0 && (
-          <p className="empty">No saving goals yet. Add one below.</p>
-        )}
-
-        <div className="goal-grid">
-          {goals.map((g) => (
-            <GoalCard
-              key={g.id}
-              goal={g}
-              onUpdate={updateGoal}
-              onDelete={deleteGoal}
-            />
-          ))}
-        </div>
+        <AsyncState
+          loading={loading}
+          error={error}
+          isEmpty={goals.length === 0}
+          what="saving goals"
+          emptyMessage="No saving goals yet."
+          emptyHint="Add one below to start tracking what you are saving toward."
+          onRetry={loadGoals}
+        >
+          <div className="goal-grid">
+            {goals.map((g) => (
+              <GoalCard
+                key={g.id}
+                goal={g}
+                onUpdate={updateGoal}
+                onDelete={deleteGoal}
+              />
+            ))}
+          </div>
+        </AsyncState>
       </section>
 
       <section className="panel" id="add-goal-section">

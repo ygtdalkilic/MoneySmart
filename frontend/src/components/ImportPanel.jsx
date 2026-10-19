@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api.js'
 import { IconUpload } from './Icons.jsx'
+import { ErrorNote } from './AsyncState.jsx'
 
 // Upload a CSV or Excel file of transactions and show what happened to each
 // row. The backend checks every row; this component only sends the file and
@@ -68,7 +69,7 @@ export default function ImportPanel({ validUser, onImported }) {
         </button>
       </form>
 
-      {error && <p className="error">{error}</p>}
+      {error && <ErrorNote message={error} />}
 
       {result && (
         <div className="import-result" style={{ background: 'var(--surface-alt)', padding: '16px', borderRadius: '12px' }}>

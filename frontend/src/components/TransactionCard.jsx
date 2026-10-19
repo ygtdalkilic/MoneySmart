@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { changedFields } from '../changes.js'
 import { formatDate, money } from '../format.js'
 import TransactionForm from './TransactionForm.jsx'
+import { ErrorNote } from './AsyncState.jsx'
 
 function getToneForCategory(type, category) {
   if (type === 'INCOME') return 'lime'
@@ -121,7 +122,7 @@ export default function TransactionCard({ transaction, goals, onUpdate, onDelete
         </p>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <ErrorNote message={error} />}
 
       <footer className="goal-actions">
         <div className="spacer" />

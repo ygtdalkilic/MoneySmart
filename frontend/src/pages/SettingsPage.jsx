@@ -1,5 +1,6 @@
 import { nameOf, useAuth } from '../auth/authContext.js'
 import PageHeader from '../components/PageHeader.jsx'
+import { useTheme } from '../themeContext.js'
 
 function getInitials(name) {
   if (!name) return 'MS'
@@ -12,6 +13,7 @@ function getInitials(name) {
 
 export default function SettingsPage() {
   const { user } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const displayName = nameOf(user)
   const initials = getInitials(displayName)
 
@@ -72,9 +74,16 @@ export default function SettingsPage() {
             <span className="mono-tag">Currency</span>
             <p style={{ fontWeight: 600, marginTop: '4px', color: 'var(--text-h)' }}>CAD ($ - Canadian Dollar)</p>
           </div>
-          <div style={{ background: 'var(--surface-alt)', padding: '14px', borderRadius: '12px' }}>
-            <span className="mono-tag">Theme</span>
-            <p style={{ fontWeight: 600, marginTop: '4px', color: 'var(--text-h)' }}>Kanso Warm Porcelain</p>
+          <div style={{ background: 'var(--surface-alt)', padding: '14px', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+            <div>
+              <span className="mono-tag">Theme</span>
+              <p style={{ fontWeight: 600, marginTop: '4px', color: 'var(--text-h)' }}>
+                {theme === 'dark' ? 'Kanso Sumi Night (Dark)' : 'Kanso Warm Porcelain (Light)'}
+              </p>
+            </div>
+            <button type="button" className="ghost small" onClick={toggleTheme}>
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
           </div>
           <div style={{ background: 'var(--surface-alt)', padding: '14px', borderRadius: '12px' }}>
             <span className="mono-tag">Budget Cycle</span>

@@ -58,6 +58,58 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Kanso Sumi Obsidian dark palette */
+  --bg: #141615;
+  --surface: #1b1e1c;
+  --surface-hover: #232725;
+  --surface-alt: #222624;
+  --border: #2c312e;
+  --border-subtle: #232724;
+
+  --text: #a8aba1;
+  --text-h: #f5f4ee;
+  --muted: #797c74;
+  --muted-light: #52554d;
+
+  /* Ink & Accents */
+  --ink: #f5f4ee;
+  --ink-surface: #202422;
+  --ink-border: #2f3531;
+  --ink-text: #f5f4ee;
+  --ink-muted: #8e9289;
+
+  --lime: #d8f074;
+  --lime-dark: #2b3b06;
+  --lime-bg: rgba(216, 240, 116, 0.15);
+  --lime-bar: #c6e343;
+  --lime-hover: #e0f585;
+
+  --coral: #fb7185;
+  --coral-soft: #fda4af;
+  --coral-bg: rgba(251, 113, 133, 0.14);
+
+  --sky: #93c5fd;
+  --sky-bg: rgba(147, 197, 253, 0.15);
+
+  --accent: #f5f4ee;
+  --accent-hover: #e2e1d7;
+  --accent-bg: #272c29;
+  --on-accent: #141615;
+
+  --ok: #86efac;
+  --ok-bg: rgba(134, 239, 172, 0.12);
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.14);
+  --track: #262a27;
+  --code-bg: #222624;
+}
+
+
 * {
   box-sizing: border-box;
 }
@@ -127,7 +179,7 @@ input, select, textarea {
   &:focus-visible {
     outline: none;
     border-color: var(--text-h);
-    box-shadow: 0 0 0 2px rgba(23, 25, 24, 0.15);
+    box-shadow: 0 0 0 2px var(--lime-bg);
   }
 
   &[aria-invalid='true'] {
@@ -150,7 +202,7 @@ a.button {
   font-size: 13.5px;
   line-height: 1.2;
   color: var(--on-accent);
-  background: var(--ink);
+  background: var(--accent);
   text-decoration: none;
   transition: all 0.15s ease;
   user-select: none;
@@ -169,7 +221,7 @@ a.button {
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
   }
 
   &.ghost {
@@ -198,12 +250,12 @@ a.button {
 
   &.lime {
     background: var(--lime);
-    color: var(--ink);
+    color: #171918;
     font-weight: 600;
 
     &:hover:not(:disabled) {
       background: var(--lime-hover);
-      color: var(--ink);
+      color: #171918;
     }
   }
 

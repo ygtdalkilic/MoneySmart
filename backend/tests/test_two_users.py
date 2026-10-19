@@ -1,0 +1,223 @@
+"""MS-046: two users, side by side. Alex must never see or change Priya's data.
+
+Priya gets one of each: a transaction, a budget that is 90% used, a savings
+goal, and a contribution to that goal. Alex is a brand-new account with
+nothing of his own. Then every feature below is checked from Alex's side:
+
+  - transactions, budgets, saving goals: not in his list; reading, editing or
+    deleting Priya's by id answers 404, and her row in the database stays
+    exactly as it was
+  - budget warnings: Priya's nearly-used-up budget never shows up
+  - spending summary: Alex sees $0 even though Priya has spent money
+  - CSV export: none of Priya's rows are in Alex's file
+  - sending a user_id in the request body: ignored, the row is still Alex's
+  - /auth/me: always the signed-in user
+
+The dashboard has no backend route of its own. It is built from the list
+routes, the warnings route and the summary route above, so checking those
+checks the dashboard.
+
+Importing with Priya's goal name is refused: see test_import.py.
+
+Each user is a fresh account, not a seeded one, so a change to
+seed-data.sql cannot break these tests.
+"""
+
+import csv
+import io
+from datetime import date
+
+import pytest
+from sqlalchemy import text
+
+from app.database import SessionLocal
+
+TODAY = date.today()
+
+# Kind of row -> (database table, API path). Fixed names, never user input,
+# so using them in the SQL below is safe.
+ROWS = {
+    "transaction": ("transactions", "/transactions"),
+    "budget": ("budgets", "/budgets"),
+    "saving_goal": ("savings_goals", "/saving-goals"),
+}
+
+
+@pytest.fixture
+def alex(signed_in):
+    return signed_in
+
+
+@pytest.fixture
+def priya(client, second_user):
+    """Priya's account, plus the ids of what she created."""
+    def post(path, body):
+        response = client.post(path, headers=second_user, json=body)
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    goal = post("/saving-goals", {
+        "name": "Priya laptop",
+        "target_amount": "1000.00",
+        "target_date": str(TODAY.replace(year=TODAY.year + 1)),
+    })
+    budget = post("/budgets", {
+        "category": "Dining",
+        "amount": "100.00",
+        "period_start": str(TODAY.replace(day=1)),
+        "period_end": str(TODAY.replace(year=TODAY.year + 1)),
+    })
+    # $90 of a $100 budget: 90% used, so it is a WARNING for Priya.
+    transaction = post("/transactions", {
+        "type": "EXPENSE",
+        "amount": "90.00",
+        "category": "Dining",
+        "occurred_on": str(TODAY),
+        "note": "priya-dinner",
+    })
+    # A contribution is an EXPENSE linked to the goal.
+    post("/transactions", {
+        "type": "EXPENSE",
+        "amount": "25.00",
+        "category": "Savings",
+        "occurred_on": str(TODAY),
+        "note": "priya-contribution",
+        "savings_goal_id": goal["id"],
+    })
+
+    return {
+        "headers": second_user,
+        "ids": {
+            "transaction": transaction["id"],
+            "budget": budget["id"],
+            "saving_goal": goal["id"],
+        },
+    }
+
+
+def stored_row(table, row_id):
+    """The row exactly as the database holds it now, or None if it is gone."""
+    with SessionLocal() as db:
+        row = db.execute(
+            text(f"SELECT * FROM {table} WHERE id = :row_id"),
+            {"row_id": row_id},
+        ).mappings().first()
+
+    return dict(row) if row else None
+
+
+# --- Rows: list, read, edit, delete ---------------------------------------
+
+@pytest.mark.parametrize("kind", ROWS)
+def test_alex_does_not_see_priyas_rows_in_his_list(client, alex, priya, kind):
+    _, path = ROWS[kind]
+
+    response = client.get(path, headers=alex)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.parametrize("kind", ROWS)
+def test_alex_cannot_read_priyas_row_by_id(client, alex, priya, kind):
+    _, path = ROWS[kind]
+
+    response = client.get(f"{path}/{priya['ids'][kind]}", headers=alex)
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("kind", ROWS)
+def test_alex_cannot_edit_priyas_row(client, alex, priya, kind):
+    table, path = ROWS[kind]
+    row_id = priya["ids"][kind]
+    before = stored_row(table, row_id)
+
+    response = client.patch(
+        f"{path}/{row_id}",
+        headers=alex,
+        json={"note": "changed by Alex"},
+    )
+
+    assert response.status_code == 404
+    assert stored_row(table, row_id) == before
+
+
+@pytest.mark.parametrize("kind", ROWS)
+def test_alex_cannot_delete_priyas_row(client, alex, priya, kind):
+    table, path = ROWS[kind]
+    row_id = priya["ids"][kind]
+    before = stored_row(table, row_id)
+
+    response = client.delete(f"{path}/{row_id}", headers=alex)
+
+    assert response.status_code == 404
+    assert stored_row(table, row_id) == before
+
+
+# --- Views and files built from Priya's data ------------------------------
+
+def test_priyas_nearly_used_up_budget_is_not_in_alexs_warnings(client, alex, priya):
+    # Sanity check first: it really is a warning for Priya, so an empty list
+    # for Alex means something.
+    hers = client.get("/budgets/warnings", headers=priya["headers"]).json()
+    assert [w["category"] for w in hers] == ["Dining"]
+
+    assert client.get("/budgets/warnings", headers=alex).json() == []
+
+
+def test_alexs_spending_summary_does_not_count_priyas_spending(client, alex, priya):
+    hers = client.get("/spending-summary", headers=priya["headers"]).json()
+    assert hers["current_month"] > 0
+
+    his = client.get("/spending-summary", headers=alex).json()
+
+    assert his["current_month"] == 0
+    assert his["available"] is False
+
+
+def test_alexs_export_has_none_of_priyas_rows(client, alex, priya):
+    hers = client.get("/transactions/export", headers=priya["headers"])
+    assert "priya-dinner" in hers.content.decode("utf-8-sig")
+
+    his = client.get("/transactions/export", headers=alex)
+    rows = list(csv.reader(io.StringIO(his.content.decode("utf-8-sig"))))
+
+    assert his.status_code == 200
+    assert len(rows) == 1  # only the header row
+    assert "priya" not in his.text
+
+
+# --- Things Alex sends -----------------------------------------------------
+
+def test_a_user_id_in_the_request_body_is_ignored(client, alex, priya):
+    me = client.get("/auth/me", headers=alex).json()
+    priyas_id = client.get("/auth/me", headers=priya["headers"]).json()["id"]
+
+    created = client.post(
+        "/transactions",
+        headers=alex,
+        json={
+            "type": "EXPENSE",
+            "amount": "5.00",
+            "category": "Dining",
+            "occurred_on": str(TODAY),
+            "user_id": priyas_id,
+        },
+    )
+
+    assert created.status_code == 201
+    saved = stored_row("transactions", created.json()["id"])
+    assert str(saved["user_id"]) == me["id"]
+
+    # It is in Alex's list and not added to Priya's.
+    assert len(client.get("/transactions", headers=alex).json()) == 1
+    assert len(client.get("/transactions", headers=priya["headers"]).json()) == 2
+
+
+def test_auth_me_is_always_the_signed_in_user(client, alex, priya):
+    alex_me = client.get("/auth/me", headers=alex).json()
+    priya_me = client.get("/auth/me", headers=priya["headers"]).json()
+
+    assert alex_me["id"] != priya_me["id"]
+    assert alex_me["email"] != priya_me["email"]

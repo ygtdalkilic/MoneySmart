@@ -3,18 +3,10 @@ from collections.abc import Generator
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.config import get_settings
-
-
-def _normalize(url: str) -> str:
-    """Neon hands out `postgresql://...`; point SQLAlchemy at the psycopg 3 driver."""
-    if url.startswith("postgresql://"):
-        return url.replace("postgresql://", "postgresql+psycopg://", 1)
-    return url
-
+from app.config import get_settings, normalize_database_url
 
 engine = create_engine(
-    _normalize(get_settings().database_url),
+    normalize_database_url(get_settings().database_url),
     # Neon closes idle connections, so verify one before handing it out.
     pool_pre_ping=True,
     pool_recycle=300,

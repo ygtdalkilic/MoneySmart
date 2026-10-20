@@ -1,3 +1,5 @@
+import { Empty } from './AsyncState.jsx'
+
 // Lists recent API calls so it is easy to see which endpoint each action hits.
 export default function RequestLog({ entries, onClear }) {
   return (
@@ -11,7 +13,7 @@ export default function RequestLog({ entries, onClear }) {
         )}
       </div>
       {entries.length === 0 ? (
-        <p className="muted">No requests yet.</p>
+        <Empty message="No requests yet." />
       ) : (
         <ol className="request-log">
           {entries.map((e) => (

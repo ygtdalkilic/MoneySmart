@@ -1,9 +1,11 @@
 import calendar
+from contextlib import contextmanager
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -16,6 +18,30 @@ router = APIRouter(
 )
 
 
+# MS-034: the summary is extra context on the dashboard, not something the
+# rest of the page needs. When the database cannot be reached, say so in a
+# sentence a person can read, with the 503 that /health/db already uses for
+# the same situation. Letting the SQLAlchemy error escape would instead give
+# a bare 500 and put a stack trace in the logs for a case we expect to happen
+# (the free hosting tier puts the database to sleep).
+UNAVAILABLE = (
+    "The spending summary is unavailable right now. Please try again in a moment."
+)
+
+# The estimate sits in the same panel and fails for the same reason.
+ESTIMATE_UNAVAILABLE = (
+    "The spending estimate is unavailable right now. Please try again in a moment."
+)
+
+
+@contextmanager
+def _unavailable_instead_of_crashing(detail: str = UNAVAILABLE):
+    try:
+        yield
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail=detail) from exc
+
+
 @router.get("")
 def get_spending_summary(
     user: CurrentUser,
@@ -23,36 +49,37 @@ def get_spending_summary(
 ):
     user_id = user["id"]
 
-    result = db.execute(
-        text("""
-            SELECT
-                COALESCE(
-                    SUM(amount) FILTER (
-                        WHERE type = 'EXPENSE'
-                        AND occurred_on >= date_trunc('month', CURRENT_DATE)
-                        AND occurred_on < date_trunc('month', CURRENT_DATE)
-                            + interval '1 month'
-                    ),
-                    0
-                ) AS current_month,
+    with _unavailable_instead_of_crashing():
+        result = db.execute(
+            text("""
+                SELECT
+                    COALESCE(
+                        SUM(amount) FILTER (
+                            WHERE type = 'EXPENSE'
+                            AND occurred_on >= date_trunc('month', CURRENT_DATE)
+                            AND occurred_on < date_trunc('month', CURRENT_DATE)
+                                + interval '1 month'
+                        ),
+                        0
+                    ) AS current_month,
 
-                COALESCE(
-                    SUM(amount) FILTER (
-                        WHERE type = 'EXPENSE'
-                        AND occurred_on >= date_trunc('month', CURRENT_DATE)
-                            - interval '1 month'
-                        AND occurred_on < date_trunc('month', CURRENT_DATE)
-                    ),
-                    0
-                ) AS previous_month
+                    COALESCE(
+                        SUM(amount) FILTER (
+                            WHERE type = 'EXPENSE'
+                            AND occurred_on >= date_trunc('month', CURRENT_DATE)
+                                - interval '1 month'
+                            AND occurred_on < date_trunc('month', CURRENT_DATE)
+                        ),
+                        0
+                    ) AS previous_month
 
-            FROM transactions
-            WHERE user_id = :user_id
-        """),
-        {
-            "user_id": user_id
-        },
-    ).mappings().one()
+                FROM transactions
+                WHERE user_id = :user_id
+            """),
+            {
+                "user_id": user_id
+            },
+        ).mappings().one()
 
     current = float(result["current_month"])
     previous = float(result["previous_month"])
@@ -140,10 +167,11 @@ def get_spending_estimate(
     user_id = user["id"]
     this_month = _first_of_month(date.today())
 
-    first_transaction = db.execute(
-        text("SELECT MIN(occurred_on) FROM transactions WHERE user_id = :user_id"),
-        {"user_id": user_id},
-    ).scalar()
+    with _unavailable_instead_of_crashing(ESTIMATE_UNAVAILABLE):
+        first_transaction = db.execute(
+            text("SELECT MIN(occurred_on) FROM transactions WHERE user_id = :user_id"),
+            {"user_id": user_id},
+        ).scalar()
 
     # The last 3 full months, oldest first, skipping any month before the
     # month of the user's first transaction: before that they had no records,
@@ -167,26 +195,27 @@ def get_spending_estimate(
 
     # Money put toward a savings goal is saving, not spending, so linked rows
     # are left out. Income is left out by the type filter.
-    rows = db.execute(
-        text("""
-            SELECT
-                category,
-                date_trunc('month', occurred_on)::date AS month,
-                SUM(amount) AS total
-            FROM transactions
-            WHERE user_id = :user_id
-              AND type = 'EXPENSE'
-              AND savings_goal_id IS NULL
-              AND occurred_on >= :window_start
-              AND occurred_on < :this_month
-            GROUP BY category, date_trunc('month', occurred_on)
-        """),
-        {
-            "user_id": user_id,
-            "window_start": months[0],
-            "this_month": this_month,
-        },
-    ).mappings().all()
+    with _unavailable_instead_of_crashing(ESTIMATE_UNAVAILABLE):
+        rows = db.execute(
+            text("""
+                SELECT
+                    category,
+                    date_trunc('month', occurred_on)::date AS month,
+                    SUM(amount) AS total
+                FROM transactions
+                WHERE user_id = :user_id
+                  AND type = 'EXPENSE'
+                  AND savings_goal_id IS NULL
+                  AND occurred_on >= :window_start
+                  AND occurred_on < :this_month
+                GROUP BY category, date_trunc('month', occurred_on)
+            """),
+            {
+                "user_id": user_id,
+                "window_start": months[0],
+                "this_month": this_month,
+            },
+        ).mappings().all()
 
     # category -> {month: total}. A month missing from the inner dict means
     # nothing was spent in that category that month, which counts as $0.

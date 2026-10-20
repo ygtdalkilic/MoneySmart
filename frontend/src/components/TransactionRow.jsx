@@ -3,6 +3,7 @@ import { changedFields } from '../changes.js'
 import { formatDate, money } from '../format.js'
 import { IconEdit, IconTrash } from './Icons.jsx'
 import TransactionForm from './TransactionForm.jsx'
+import { ErrorNote } from './AsyncState.jsx'
 
 function getToneForCategory(type, category) {
   if (type === 'INCOME') return 'lime'
@@ -142,7 +143,7 @@ export default function TransactionRow({ transaction, goals, onUpdate, onDelete 
             <IconTrash size={13} />
           </button>
         </div>
-        {error && <p className="error small" style={{ margin: '4px 0 0' }}>{error}</p>}
+        {error && <ErrorNote message={error} />}
       </td>
     </tr>
   )

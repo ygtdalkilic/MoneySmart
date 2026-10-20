@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { api } from '../api.js'
 import { useAuth } from '../auth/authContext.js'
+import { ErrorNote } from '../components/AsyncState.jsx'
 
 // Mirrors the backend rules so most mistakes are caught before a request.
 const MIN_PASSWORD = 8
@@ -128,9 +129,7 @@ export default function SignupPage() {
         </label>
 
         {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+          <ErrorNote message={error} />
         )}
 
         <button type="submit" disabled={submitting} style={{ marginTop: '6px', padding: '10px' }}>

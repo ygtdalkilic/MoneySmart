@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api.js'
+import { alertClass, alertLabel } from '../budgetAlerts.js'
 import { nameOf, useAuth } from '../auth/authContext.js'
+import { Empty, ErrorNote, Loading } from '../components/AsyncState.jsx'
 import DashboardCharts from '../components/DashboardCharts.jsx'
 import {
   IconArrowDownLeft,
@@ -49,30 +51,31 @@ export default function DashboardPage() {
   // Period filter: 'This month' | 'Last month' | 'Year to date' | 'All time'
   const [period, setPeriod] = useState('This month')
 
-  useEffect(() => {
-    async function loadDashboard() {
-      try {
-        setLoading(true)
-        setError(null)
+  const loadDashboard = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
 
-        const [txns, userBudgets, userGoals] = await Promise.all([
-          api.listTransactions(),
-          api.listBudgets(),
-          api.listGoals(),
-        ])
+      const [txns, userBudgets, userGoals] = await Promise.all([
+        api.listTransactions(),
+        api.listBudgets(),
+        api.listGoals(),
+      ])
 
-        setTransactions(txns)
-        setBudgets(userBudgets)
-        setGoals(userGoals)
-      } catch (err) {
-        setError(err.message)
-      } finally {
-        setLoading(false)
-      }
+      setTransactions(txns)
+      setBudgets(userBudgets)
+      setGoals(userGoals)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
-
-    loadDashboard()
   }, [])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load once on open
+    loadDashboard()
+  }, [loadDashboard])
 
   useEffect(() => {
     async function loadSpendingSummary() {
@@ -174,9 +177,9 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="panel" style={{ padding: '40px', textAlign: 'center' }}>
-        <p className="muted">Loading dashboard…</p>
-      </div>
+      <section className="panel">
+        <Loading what="your dashboard" />
+      </section>
     )
   }
 
@@ -192,7 +195,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      {error && <p className="error">{error}</p>}
+      {error && <ErrorNote message={error} onRetry={loadDashboard} />}
 
       {/* Action / Period Filter Bar */}
       <div className="action-bar">
@@ -336,12 +339,15 @@ export default function DashboardPage() {
             </div>
 
             {activeGoals.length === 0 ? (
-              <div className="empty-widget-state">
-                <p className="empty" style={{ margin: 0 }}>No active saving goals.</p>
-                <Link to="/goals" className="button ghost small">
-                  <IconPlus size={13} /> Set a goal
-                </Link>
-              </div>
+              <Empty
+                message="No saving goals yet."
+                hint="Set one to track what you are saving toward."
+                action={
+                  <Link to="/goals" className="button ghost small">
+                    <IconPlus size={13} /> Set a goal
+                  </Link>
+                }
+              />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {activeGoals.slice(0, 3).map((goal, idx) => {
@@ -390,22 +396,26 @@ export default function DashboardPage() {
             </div>
 
             {currentBudgets.length === 0 ? (
-              <div className="empty-widget-state">
-                <p className="empty" style={{ margin: 0 }}>No budgets set for this month.</p>
-                <Link to="/budgets" className="button ghost small">
-                  <IconPlus size={13} /> Create budget limit
-                </Link>
-              </div>
+              <Empty
+                message="No budgets for this month."
+                hint="Set a limit on a category to see how much is left."
+                action={
+                  <Link to="/budgets" className="button ghost small">
+                    <IconPlus size={13} /> Create budget limit
+                  </Link>
+                }
+              />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {currentBudgets.slice(0, 3).map((b) => {
                   const percent = Math.min(100, Math.round(Number(b.spent_percent ?? 0)))
-                  const alertClass = b.alert_status === 'OK' ? 'badge-ok' : b.alert_status === 'WARNING' ? 'badge-warning' : 'badge-exceeded'
                   return (
                     <div key={b.id} className="kanso-goal-item">
                       <div className="kanso-goal-header">
                         <span>{b.category}</span>
-                        <span className={`badge ${alertClass}`}>{b.alert_status}</span>
+                        <span className={`badge ${alertClass(b.alert_status)}`}>
+                          {alertLabel(b.alert_status)}
+                        </span>
                       </div>
                       <div className="kanso-goal-track">
                         <div
@@ -451,7 +461,15 @@ export default function DashboardPage() {
         </div>
 
         {recentTransactions.length === 0 ? (
-          <p className="empty">No transactions recorded yet.</p>
+          <Empty
+            message="No transactions yet."
+            hint="Add one, or import a CSV or Excel file, to see activity here."
+            action={
+              <Link to="/transactions" className="button ghost small">
+                <IconPlus size={13} /> Add transaction
+              </Link>
+            }
+          />
         ) : (
           <div className="activity-feed">
             {recentTransactions.map((t) => {

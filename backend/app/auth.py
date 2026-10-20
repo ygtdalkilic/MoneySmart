@@ -73,6 +73,29 @@ class LoginRequest(BaseModel):
         return _normalize_email(value)
 
 
+class UpdateMeRequest(BaseModel):
+    """What a signed-in user may change about themselves.
+
+    Only the display name for now. Email is the login identity and changing
+    it would need a confirmation step, and a password change needs the
+    current password; neither belongs in this route.
+
+    `display_name` is nullable on purpose: sending null clears it, and the
+    interface then falls back to the email, exactly as it does for an account
+    that never set one.
+    """
+
+    display_name: str | None = Field(default=None, max_length=100)
+
+    # Same rule as sign-up: a name of only spaces is no name at all.
+    @field_validator("display_name")
+    @classmethod
+    def blank_name_is_none(cls, value: str | None):
+        if value is None:
+            return None
+        return value.strip() or None
+
+
 USER_COLUMNS = "id, email, display_name, created_at"
 
 
@@ -182,3 +205,40 @@ def login(
 @router.get("/me")
 def me(user: CurrentUser):
     return user
+
+
+# UPDATE ME
+# Changes the signed-in user's own profile (MS-026). The row is found by the
+# id in the token, never by one in the request, so this route cannot be aimed
+# at another account.
+@router.patch("/me")
+def update_me(
+    body: UpdateMeRequest,
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+):
+    # model_fields_set separates "display_name was not sent" from
+    # "display_name was sent as null", which means clear it. Without this,
+    # an empty body would silently wipe the name.
+    if "display_name" not in body.model_fields_set:
+        raise HTTPException(
+            status_code=400,
+            detail="No fields supplied for update",
+        )
+
+    updated = db.execute(
+        text(f"""
+            UPDATE users
+            SET display_name = :display_name
+            WHERE id = :user_id
+            RETURNING {USER_COLUMNS}
+        """),
+        {
+            "display_name": body.display_name,
+            "user_id": user["id"],
+        },
+    ).mappings().one()
+
+    db.commit()
+
+    return updated

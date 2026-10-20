@@ -16,18 +16,23 @@ function isExpired(token) {
   }
 }
 
+// Returns { session, expired }. `expired` separates "signed out, as expected"
+// from "was signed in until the token ran out", so the login page can say
+// which one happened instead of appearing for no visible reason.
 // Storage can throw (private browsing, blocked site data); the session then
 // lives in memory only and ends on reload.
 function readSession() {
   try {
-    const session = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (session?.token && session.user && !isExpired(session.token)) {
-      return session
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY))
+    if (!stored?.token || !stored.user) return { session: null, expired: false }
+    if (isExpired(stored.token)) {
+      localStorage.removeItem(STORAGE_KEY)
+      return { session: null, expired: true }
     }
+    return { session: stored, expired: false }
   } catch {
-    // fall through to signed out
+    return { session: null, expired: false }
   }
-  return null
 }
 
 function writeSession(session) {
@@ -43,11 +48,15 @@ function writeSession(session) {
 // synchronously, before any page renders, because child components fetch in
 // their effects and React runs a child's effects before its parent's.
 export default function AuthProvider({ children }) {
+  const [restored] = useState(readSession)
   const [session, setSession] = useState(() => {
-    const stored = readSession()
-    setAuthToken(stored?.token ?? null)
-    return stored
+    setAuthToken(restored.session?.token ?? null)
+    return restored.session
   })
+
+  // True when the session ended on its own rather than by the user asking.
+  // The login page turns it into a sentence, then it is cleared by signing in.
+  const [sessionExpired, setSessionExpired] = useState(restored.expired)
 
   // Called with the { access_token, user } body that login and register return.
   const signIn = useCallback(({ access_token, user }) => {
@@ -55,23 +64,54 @@ export default function AuthProvider({ children }) {
     setAuthToken(next.token)
     writeSession(next)
     setSession(next)
+    setSessionExpired(false)
   }, [])
 
-  const signOut = useCallback(() => {
+  // Replaces the stored user after they edit their own profile, so the
+  // sidebar and the greeting update without signing in again. The token is
+  // untouched: it carries only the user id, which cannot change.
+  const updateUser = useCallback((user) => {
+    setSession((current) => {
+      if (!current) return current
+      const next = { ...current, user }
+      writeSession(next)
+      return next
+    })
+  }, [])
+
+  const clearSession = useCallback(() => {
     setAuthToken(null)
     writeSession(null)
     setSession(null)
   }, [])
 
-  // A rejected token signs the user out; RequireAuth then sends them to /login.
+  // The user asked to leave.
+  const signOut = useCallback(() => {
+    clearSession()
+    setSessionExpired(false)
+  }, [clearSession])
+
+  // The backend refused the token: it expired, or the account is gone.
+  const endExpiredSession = useCallback(() => {
+    clearSession()
+    setSessionExpired(true)
+  }, [clearSession])
+
+  // A rejected token ends the session; RequireAuth then sends them to /login.
   useEffect(() => {
-    setUnauthorizedHandler(signOut)
+    setUnauthorizedHandler(endExpiredSession)
     return () => setUnauthorizedHandler(null)
-  }, [signOut])
+  }, [endExpiredSession])
 
   const value = useMemo(
-    () => ({ user: session?.user ?? null, signIn, signOut }),
-    [session, signIn, signOut],
+    () => ({
+      user: session?.user ?? null,
+      sessionExpired,
+      signIn,
+      signOut,
+      updateUser,
+    }),
+    [session, sessionExpired, signIn, signOut, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

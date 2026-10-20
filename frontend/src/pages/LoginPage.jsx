@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { api } from '../api.js'
 import { useAuth } from '../auth/authContext.js'
+import { ErrorNote } from '../components/AsyncState.jsx'
 
 export default function LoginPage() {
-  const { user, signIn } = useAuth()
+  const { user, sessionExpired, signIn } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -75,11 +76,14 @@ export default function LoginPage() {
           />
         </label>
 
-        {error && (
-          <p className="error" role="alert">
-            {error}
+        {/* Says why they are back here, when they did not click Sign out. */}
+        {sessionExpired && !error && (
+          <p className="notice" role="status">
+            Your session ended. Please sign in again.
           </p>
         )}
+
+        {error && <ErrorNote message={error} />}
 
         <button type="submit" disabled={submitting} style={{ marginTop: '4px', padding: '10px' }}>
           {submitting ? 'Signing in…' : 'Sign in'}

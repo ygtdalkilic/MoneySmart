@@ -1,8 +1,13 @@
 import { money } from '../format.js'
+import AsyncState from './AsyncState.jsx'
 
-// Next month's estimate per category: the average of the last 3 full months.
-// Styled to match the Kanso clean bento aesthetic.
+// MS-054: next month's estimate per category, the average of the last 3 full
+// months. It describes what was spent; it never tells the user what to do.
 export default function SpendingEstimateCard({ estimate, loading, error }) {
+  // `available: false` means the backend had too little history to average.
+  const noHistory = !loading && !error && estimate && !estimate.available
+  const categories = estimate?.categories ?? []
+
   return (
     <section className="panel">
       <div className="panel-head">
@@ -10,39 +15,29 @@ export default function SpendingEstimateCard({ estimate, loading, error }) {
           <p className="mono-tag">Forecast</p>
           <h2>Next month estimate</h2>
         </div>
-        {estimate?.available && (
+        {estimate?.available && categories.length > 0 && (
           <span className="mono-tag" style={{ color: 'var(--text-h)' }}>
             3-mo avg
           </span>
         )}
       </div>
 
-      {loading && (
-        <p className="muted small">Loading your estimate...</p>
-      )}
-
-      {!loading && error && (
-        <p className="muted small">
-          Your estimate isn't available right now.
-        </p>
-      )}
-
-      {!loading && !error && estimate && !estimate.available && (
-        <p className="muted small">
-          Not enough spending history yet to make an estimate. It needs at
-          least one full month.
-        </p>
-      )}
-
-      {!loading && !error && estimate?.available && estimate.categories.length === 0 && (
-        <p className="muted small">
-          No spending in the last few months, so there is nothing to estimate.
-        </p>
-      )}
-
-      {!loading && !error && estimate?.available && (
+      <AsyncState
+        loading={loading}
+        error={error}
+        isEmpty={noHistory || categories.length === 0}
+        what="your estimate"
+        emptyMessage={
+          noHistory ? 'No estimate yet.' : 'Nothing to estimate.'
+        }
+        emptyHint={
+          noHistory
+            ? 'It needs at least one full month of spending to average.'
+            : 'There was no spending in the last few months.'
+        }
+      >
         <div className="activity-feed">
-          {estimate.categories.map((c) => (
+          {categories.map((c) => (
             <div key={c.category} className="activity-row">
               <div className="activity-icon sand">
                 {c.category.slice(0, 2).toUpperCase()}
@@ -57,7 +52,7 @@ export default function SpendingEstimateCard({ estimate, loading, error }) {
             </div>
           ))}
         </div>
-      )}
+      </AsyncState>
     </section>
   )
 }

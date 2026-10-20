@@ -2,7 +2,10 @@ import { createContext, useContext } from 'react'
 
 export const AuthContext = createContext(null)
 
-// { user, signIn, signOut } for whoever is signed in; user is null when signed out.
+// { user, sessionExpired, signIn, signOut, updateUser } for whoever is
+// signed in.
+// user is null when signed out; sessionExpired says whether that happened
+// because the login ran out rather than because they asked to leave.
 export function useAuth() {
   const auth = useContext(AuthContext)
   if (!auth) throw new Error('useAuth must be used inside <AuthProvider>')

@@ -1,8 +1,11 @@
-export default function SpendingSummaryCard({
-  summary,
-  loading,
-  error,
-}) {
+import AsyncState from './AsyncState.jsx'
+
+// MS-035: the plain-language spending summary from GET /spending-summary.
+// `summary` is null when the backend has nothing to compare against yet, and
+// `error` is set when the summary could not be fetched at all. Both are shown
+// as a calm sentence, never as a failure the user has to act on: the summary
+// is extra context, not something the rest of the page depends on.
+export default function SpendingSummaryCard({ summary, loading, error }) {
   return (
     <section className="panel">
       <div className="panel-head">
@@ -12,29 +15,18 @@ export default function SpendingSummaryCard({
         </div>
       </div>
 
-      {loading && (
-        <p className="muted small">
-          Loading your spending summary...
-        </p>
-      )}
-
-      {!loading && error && (
-        <p className="muted small">
-          Your spending summary isn't available right now.
-        </p>
-      )}
-
-      {!loading && !error && !summary && (
-        <p className="muted small">
-          Not enough spending history yet to create a summary.
-        </p>
-      )}
-
-      {!loading && !error && summary && (
-        <div style={{ background: 'var(--surface-alt)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--border-subtle)' }}>
-          <p style={{ fontSize: '14.5px', lineHeight: '1.6', color: 'var(--text-h)' }}>{summary}</p>
+      <AsyncState
+        loading={loading}
+        error={error}
+        isEmpty={!summary}
+        what="your spending summary"
+        emptyMessage="No summary yet."
+        emptyHint="It needs last month's spending to compare this month against."
+      >
+        <div className="summary-callout">
+          <p>{summary}</p>
         </div>
-      )}
+      </AsyncState>
     </section>
   )
 }

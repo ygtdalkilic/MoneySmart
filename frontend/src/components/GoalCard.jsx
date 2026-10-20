@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { changedFields } from '../changes.js'
 import { daysUntil, formatDate, money } from '../format.js'
 import GoalForm from './GoalForm.jsx'
+import { ErrorNote } from './AsyncState.jsx'
 
 const STATUSES = ['ACTIVE', 'PAUSED', 'ACHIEVED', 'CANCELLED']
 
@@ -129,7 +130,7 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
         </p>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <ErrorNote message={error} />}
 
       <footer className="goal-actions">
         <label className="inline-select">

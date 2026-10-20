@@ -129,6 +129,10 @@ export const api = {
   register: (account) => request('POST', '/auth/register', account),
   login: (credentials) => request('POST', '/auth/login', credentials),
   me: () => request('GET', '/auth/me'),
+  // Changes the signed-in user's own profile; send display_name as null to
+  // clear it. The backend finds the row from the token, so nothing is sent
+  // to say who is being changed.
+  updateMe: (changes) => request('PATCH', '/auth/me', changes),
 
   listGoals: () => request('GET', '/saving-goals'),
   createGoal: (goal) => request('POST', '/saving-goals', goal),
@@ -156,6 +160,11 @@ export const api = {
   deleteTransaction: (id) => request('DELETE', `/transactions/${id}`),
 
   listBudgets: () => request('GET', '/budgets'),
+  // The budgets that are nearly used up or already over, for the period that
+  // covers `activeOn`. Pass the browser's local date: the backend otherwise
+  // falls back to its own, which can be tomorrow for an evening demo.
+  listBudgetWarnings: (activeOn) =>
+    request('GET', `/budgets/warnings?${filterQuery({ active_on: activeOn })}`),
   createBudget: (budget) => request('POST', '/budgets', budget),
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),

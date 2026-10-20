@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS Finder metadata. Two of these were already sitting untracked in the
+# repo; ignoring them keeps them out of everyone's commits.
+.DS_Store

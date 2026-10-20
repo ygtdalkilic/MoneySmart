@@ -4,6 +4,20 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def normalize_database_url(url: str) -> str:
+    """Neon hands out `postgresql://...`; point SQLAlchemy at the psycopg 3
+    driver, which is what requirements.txt installs. Without this SQLAlchemy
+    reaches for psycopg2 and fails with ModuleNotFoundError.
+
+    It lives here, rather than in app/database.py, so that scripts connecting
+    to some other database (backend/scripts/reset_demo.py) can use it without
+    importing the module that builds the application's engine.
+    """
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return url
+
+
 class Settings(BaseSettings):
     """Application settings, loaded from backend/.env."""
 

@@ -316,9 +316,10 @@ those requests to the backend at `http://127.0.0.1:8000` (see
 `frontend/vite.config.js`), so no CORS setup is needed. Start the backend first,
 or the frontend's **System status** panel will show it as unreachable.
 
-The frontend has sign-in and sign-up pages, then a sidebar with Dashboard
-(placeholder), Transactions, Budgets, Saving goals and Settings. A side panel
-shows API/database health and a log of recent API calls.
+The frontend has sign-in and sign-up pages, then a sidebar with Dashboard,
+Transactions, Budgets, Saving goals and Settings. Settings is where you change
+your display name. A side panel shows API/database health and a log of recent
+API calls; it is off by default.
 
 ---
 
@@ -335,8 +336,19 @@ Email + password, with a signed token (JWT):
 4. Tokens expire after `JWT_EXPIRE_MINUTES` (default 60). Logging out means the
    frontend discards its token; the server keeps no session.
 
-**Demo accounts** (from `docs/database/seed-data.sql`), password `Password123!`:
-`alex.demo@example.com`, `priya.demo@example.com`.
+**Demo accounts**, password `Password123!`: `alex.demo@example.com` (the full
+demo) and `priya.demo@example.com` (a second user, to show data never leaks
+between accounts). To put their data back to a known state before a demo, see
+**[the demo runbook](docs/demo-runbook.md)**:
+
+```bash
+cd backend
+export DEMO_DATABASE_URL="postgresql://...dev-branch.../neondb?sslmode=require"
+python scripts/reset_demo.py
+```
+
+It only ever touches those two accounts, and it refuses to run against the
+database in your `backend/.env`.
 
 **Trying the API in `/docs`:** call `POST /auth/login`, copy `access_token`,
 click **Authorize** (top right), and paste it in.
@@ -350,6 +362,21 @@ UPDATE users
 SET password_hash = '$2b$12$.4eE9MQZerS7eYKmifvE8eyr9/yN9Vj14216LsyWCL4LNf1TLkemC'
 WHERE email IN ('alex.demo@example.com', 'priya.demo@example.com');
 ```
+
+---
+
+# Scripts
+
+Two helper scripts live in `backend/scripts`. Both are run from the `backend`
+folder with the virtual environment activated.
+
+| Script | What it does |
+|--------|--------------|
+| `python scripts/reset_demo.py` | Puts the two demo accounts back to a known state, dated around today so the dashboard, budget warnings and spending summary all have something to show. Needs `DEMO_DATABASE_URL`; refuses to touch the database in your `.env`. |
+| `python scripts/click_through.py [URL]` | Walks the whole app against a running backend — sign up, import, transaction, budget, warning, goal, summary, two-user safety — and prints PASS or FAIL per step. Defaults to `http://127.0.0.1:8000`. Exits non-zero if anything failed, so it doubles as a smoke test after a deploy. |
+
+Full instructions, plus the by-hand browser checklist, are in
+[the demo runbook](docs/demo-runbook.md).
 
 ---
 
@@ -370,9 +397,23 @@ to start unless the database host is `localhost`.
    psql -d moneysmart_test -f docs/database/seed-data.sql
    ```
 
+   On macOS with Homebrew, install and start it first, and put `psql` on your
+   PATH (the versioned formula is keg-only):
+
+   ```bash
+   brew install postgresql@16
+   brew services start postgresql@16
+   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
+   ```
+
    On Windows, add `-U postgres` to each command. You can also run the two
    files in pgAdmin's Query Tool instead. `schema.sql` starts from scratch, so
    rerun both files whenever the schema changes.
+
+   `seed-data.sql` dates its rows from the day you load it rather than from
+   fixed days, so the dashboard, the budget warnings and the spending summary
+   always have a current month to show. Reload it if the sample data ever
+   starts looking stale.
 3. With the virtual environment activated:
 
    ```bash
@@ -412,4 +453,6 @@ What each file covers:
 | `test_auth.py` | sign up, log in, wrong password, expired token, protected routes, one user can't touch another's data |
 | `test_transactions.py` | create, list with filters, view, edit, delete, goal links, own data only |
 | `test_import.py` | CSV and Excel import: good files, bad rows, wrong columns, duplicates, goal names, the sample files in `docs/import-samples/` |
-| `test_export.py`, `test_budget_warnings.py`, `test_budgets.py`, `test_categories.py`, `test_config.py` | export, budget warnings and statuses, category cleaning, settings |
+| `test_warnings_and_summary.py` | the 80% and 100% boundaries, the summary when the database is down, and a user with no data ([results](docs/test-results-ms-040.md)) |
+| `test_two_users.py` | one account cannot read or change another's budgets, goals or transactions |
+| `test_export.py`, `test_budget_warnings.py`, `test_budgets.py`, `test_categories.py`, `test_config.py`, `test_spending_summary.py`, `test_spending_estimate.py` | export, budget warnings and statuses, category cleaning, settings, summary and estimate wording |

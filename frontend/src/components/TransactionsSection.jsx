@@ -13,6 +13,7 @@ import {
   IconUpload,
 } from './Icons.jsx'
 import { formatDate, money } from '../format.js'
+import AsyncState from './AsyncState.jsx'
 import ImportPanel from './ImportPanel.jsx'
 import Stat from './Stat.jsx'
 import TransactionCard from './TransactionCard.jsx'
@@ -171,7 +172,7 @@ export default function TransactionsSection({ validUser }) {
   const [transactions, setTransactions] = useState([])
   const [goals, setGoals] = useState([])
   const [filters, setFilters] = useState(NO_FILTERS)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState(null)
   const [showImport, setShowImport] = useState(false)
@@ -187,6 +188,7 @@ export default function TransactionsSection({ validUser }) {
     if (!validUser) {
       setTransactions([])
       setGoals([])
+      setLoading(false)
       return
     }
     setLoading(true)
@@ -426,72 +428,80 @@ export default function TransactionsSection({ validUser }) {
           />
         </div>
 
-        {error && <p className="error">{error}</p>}
-
-        {validUser && !loading && !error && transactions.length === 0 && (
-          <p className="empty">
-            {filtered
+        <AsyncState
+          loading={loading}
+          error={error}
+          isEmpty={transactions.length === 0}
+          what="transactions"
+          emptyMessage={
+            filtered
               ? 'No transactions match these filters.'
-              : 'No transactions yet. Add one below.'}
-          </p>
-        )}
+              : 'No transactions yet.'
+          }
+          emptyHint={
+            filtered
+              ? 'Clear the filters above to see everything.'
+              : 'Add one below, or import a CSV or Excel file.'
+          }
+          onRetry={loadTransactions}
+        >
+          {/* Render Selected View Mode */}
+          {viewMode === 'table' && (
+            <div className="ledger-table-wrap">
+              <table className="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category & Note</th>
+                    <th>Type</th>
+                    <th>Payment</th>
+                    <th>Goal</th>
+                    <th style={{ textAlign: 'right' }}>Amount</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transactions.map((t) => (
+                    <TransactionRow
+                      key={t.id}
+                      transaction={t}
+                      goals={goals}
+                      onUpdate={updateTransaction}
+                      onDelete={deleteTransaction}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-        {/* Render Selected View Mode */}
-        {transactions.length > 0 && viewMode === 'table' && (
-          <div className="ledger-table-wrap">
-            <table className="ledger-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Category & Note</th>
-                  <th>Type</th>
-                  <th>Payment</th>
-                  <th>Goal</th>
-                  <th style={{ textAlign: 'right' }}>Amount</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.map((t) => (
-                  <TransactionRow
-                    key={t.id}
-                    transaction={t}
-                    goals={goals}
-                    onUpdate={updateTransaction}
-                    onDelete={deleteTransaction}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+          {viewMode === 'category' && (
+            <div className="category-groups-wrap">
+              {categoryGroups.map((group) => (
+                <CategoryGroupItem
+                  key={`${group.type}-${group.name}`}
+                  group={group}
+                  totalExpenses={totals.expenses}
+                  onDelete={deleteTransaction}
+                />
+              ))}
+            </div>
+          )}
 
-        {transactions.length > 0 && viewMode === 'category' && (
-          <div className="category-groups-wrap">
-            {categoryGroups.map((group) => (
-              <CategoryGroupItem
-                key={`${group.type}-${group.name}`}
-                group={group}
-                totalExpenses={totals.expenses}
-                onDelete={deleteTransaction}
-              />
-            ))}
-          </div>
-        )}
-
-        {transactions.length > 0 && viewMode === 'grid' && (
-          <div className="goal-grid" style={{ marginTop: '16px' }}>
-            {transactions.map((t) => (
-              <TransactionCard
-                key={t.id}
-                transaction={t}
-                goals={goals}
-                onUpdate={updateTransaction}
-                onDelete={deleteTransaction}
-              />
-            ))}
-          </div>
-        )}
+          {viewMode === 'grid' && (
+            <div className="goal-grid" style={{ marginTop: '16px' }}>
+              {transactions.map((t) => (
+                <TransactionCard
+                  key={t.id}
+                  transaction={t}
+                  goals={goals}
+                  onUpdate={updateTransaction}
+                  onDelete={deleteTransaction}
+                />
+              ))}
+            </div>
+          )}
+        </AsyncState>
       </section>
 
       <section className="panel" id="add-transaction-section">

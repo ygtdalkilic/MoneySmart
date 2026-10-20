@@ -1,4 +1,5 @@
 import { money, todayIso } from '../format.js'
+import { Empty } from './AsyncState.jsx'
 
 export default function DashboardCharts({ transactions }) {
   const currentMonth = todayIso().slice(0, 7)
@@ -65,7 +66,10 @@ export default function DashboardCharts({ transactions }) {
         </div>
 
         {categories.length === 0 ? (
-          <p className="empty">No spending this month.</p>
+          <Empty
+            message="No spending this month."
+            hint="Expenses you add this month appear here."
+          />
         ) : (
           categories.map((category) => (
             <div className="chart-row" key={category.name}>
@@ -100,7 +104,10 @@ export default function DashboardCharts({ transactions }) {
         </div>
 
         {months.length === 0 && (
-          <p className="empty">No spending recorded yet.</p>
+          <Empty
+            message="No spending yet."
+            hint="The trend needs at least one month of expenses."
+          />
         )}
 
         {months.map((month) => (

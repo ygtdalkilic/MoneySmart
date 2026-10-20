@@ -1,4 +1,7 @@
+import { useState } from 'react'
+import { api } from '../api.js'
 import { nameOf, useAuth } from '../auth/authContext.js'
+import { ErrorNote } from '../components/AsyncState.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useTheme } from '../themeContext.js'
 
@@ -9,6 +12,88 @@ function getInitials(name) {
     return (parts[0][0] + parts[1][0]).toUpperCase()
   }
   return parts[0].slice(0, 2).toUpperCase()
+}
+
+// MS-026: the display name is the one thing a signed-in user can change
+// about themselves. Email is the login identity and would need a
+// confirmation step; a password change needs the current password.
+function DisplayNameForm() {
+  const { user, updateUser } = useAuth()
+  // An account that never set a name has null, which an input cannot hold.
+  const [value, setValue] = useState(user.display_name ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const [saved, setSaved] = useState(false)
+
+  const trimmed = value.trim()
+  const stored = user.display_name ?? ''
+  const changed = trimmed !== stored
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError(null)
+    setSaved(false)
+    setSaving(true)
+    try {
+      // Empty means "clear it", which the backend expects as null.
+      updateUser(await api.updateMe({ display_name: trimmed || null }))
+      setSaved(true)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="settings-form" onSubmit={handleSubmit}>
+      <label>
+        Display name
+        <input
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value)
+            setSaved(false)
+          }}
+          maxLength={100}
+          placeholder={user.email}
+          autoComplete="name"
+        />
+      </label>
+
+      <p className="muted small">
+        Shown in the sidebar and on the dashboard. Leave it empty to go back
+        to your email address.
+      </p>
+
+      {error && <ErrorNote message={error} />}
+
+      {saved && !error && (
+        <p className="notice" role="status">
+          Display name saved.
+        </p>
+      )}
+
+      <div className="form-actions">
+        <button type="submit" disabled={saving || !changed}>
+          {saving ? 'Saving…' : 'Save name'}
+        </button>
+        {changed && !saving && (
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => {
+              setValue(stored)
+              setError(null)
+              setSaved(false)
+            }}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  )
 }
 
 export default function SettingsPage() {
@@ -43,11 +128,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        <DisplayNameForm />
+
         <dl className="profile-list" style={{ marginTop: '8px' }}>
-          <div>
-            <dt>Display name</dt>
-            <dd>{user.display_name ?? '—'}</dd>
-          </div>
           <div>
             <dt>Email address</dt>
             <dd>{user.email}</dd>

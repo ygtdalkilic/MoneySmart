@@ -40,7 +40,7 @@ Before setting up the project, make sure you have the following installed:
 Clone the repository and navigate into the project directory:
 
 ```bash
-git clone https://github.com/hnguyen169/MoneySmart.git
+git clone https://github.com/ygtdalkilic/MoneySmart.git
 cd MoneySmart
 ```
 
@@ -317,7 +317,7 @@ those requests to the backend at `http://127.0.0.1:8000` (see
 or the frontend's **System status** panel will show it as unreachable.
 
 The frontend has sign-in and sign-up pages, then a sidebar with Dashboard,
-Transactions, Budgets, Saving goals and Settings. Settings is where you change
+Transactions, Budgets, Saving goals, reports, and Settings. Settings is where you change
 your display name. A side panel shows API/database health and a log of recent
 API calls; it is off by default.
 
@@ -456,3 +456,16 @@ What each file covers:
 | `test_warnings_and_summary.py` | the 80% and 100% boundaries, the summary when the database is down, and a user with no data ([results](docs/test-results-ms-040.md)) |
 | `test_two_users.py` | one account cannot read or change another's budgets, goals or transactions |
 | `test_export.py`, `test_budget_warnings.py`, `test_budgets.py`, `test_categories.py`, `test_config.py`, `test_spending_summary.py`, `test_spending_estimate.py` | export, budget warnings and statuses, category cleaning, settings, summary and estimate wording |
+
+# Demo Walkthrough
+
+1. Start the backend and frontend.
+2. Sign in as alex.demo@example.com using Password123!
+3. Show the Dashboard: income, spending, budgets, goals, charts, warnings, and summary.
+4. Open Transactions and add an expense.
+5. Show that the matching budget/dashboard updates.
+6. Open Saving Goals and show contribution progress.
+7. Open Reports, choose a date range, and download the CSV.
+8. Open Settings and show the logged-in account.
+9. Sign out and sign in as priya.demo@example.com.
+10. Show that Priya sees only her own data.

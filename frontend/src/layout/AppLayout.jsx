@@ -12,6 +12,7 @@ import {
   IconSettings,
   IconSun,
   IconTransactions,
+  IconLayers,
 } from '../components/Icons.jsx'
 import RequestLog from '../components/RequestLog.jsx'
 import StatusPanel from '../components/StatusPanel.jsx'
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { to: '/transactions', label: 'Transactions', icon: IconTransactions },
   { to: '/budgets', label: 'Budgets', icon: IconBudgets },
   { to: '/goals', label: 'Saving goals', icon: IconGoals },
+  { to: '/reports', label: 'Reports', icon: IconLayers },
   { to: '/settings', label: 'Settings', icon: IconSettings },
 ]
 

@@ -9,6 +9,7 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
 import TransactionsPage from './pages/TransactionsPage.jsx'
+import ReportsPage from './pages/ReportsPage.jsx'
 import './App.css'
 
 // Public pages sit at the top level. Everything under RequireAuth needs a
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="budgets" element={<BudgetsPage />} />
           <Route path="goals" element={<GoalsPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>

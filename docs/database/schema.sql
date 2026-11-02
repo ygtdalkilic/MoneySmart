@@ -1,6 +1,12 @@
 -- MoneySmart - Database Schema (Phase 1: core tables)
 -- Target: PostgreSQL 13 or later (Neon runs a supported version)
 --
+-- FOR A LOCAL COPY ONLY. This file starts by dropping every table, so it is
+-- never run on the live (Neon) database. The live database changes only
+-- through the numbered files in docs/database/changes/ (see README.md there).
+-- When you add one, make the same change in this file too, and add its
+-- number to the CHANGE LOG section at the end.
+--
 -- Scope: the four tables the core application needs in order to work.
 --   users, transactions, budgets, savings_goals
 --
@@ -29,6 +35,7 @@ DROP TABLE IF EXISTS transactions   CASCADE;
 DROP TABLE IF EXISTS savings_goals  CASCADE;
 DROP TABLE IF EXISTS budgets        CASCADE;
 DROP TABLE IF EXISTS users          CASCADE;
+DROP TABLE IF EXISTS schema_changes CASCADE;
 DROP FUNCTION IF EXISTS set_updated_at() CASCADE;
 
 
@@ -344,3 +351,23 @@ FROM savings_goals g
 LEFT JOIN transactions t
        ON t.savings_goal_id = g.id
 GROUP BY g.id;
+
+
+-- =====================================================================
+-- CHANGE LOG
+-- ---------------------------------------------------------------------
+-- Which numbered change files (docs/database/changes/) a database has run.
+-- This file already contains everything those files do, so a database
+-- built from it records them all as done, and
+-- backend/scripts/apply_db_changes.py finds nothing left to apply.
+-- Same table as 001_record_applied_changes.sql.
+-- =====================================================================
+
+CREATE TABLE schema_changes (
+    number      INTEGER      PRIMARY KEY,
+    name        TEXT         NOT NULL,
+    applied_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+INSERT INTO schema_changes (number, name) VALUES
+    (1, '001_record_applied_changes.sql');

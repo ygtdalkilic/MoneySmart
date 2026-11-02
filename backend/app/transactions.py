@@ -11,7 +11,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.categories import clean_category
+from app.categories import (
+    ALL_CATEGORIES,
+    CATEGORIES_FOR_TYPE,
+    category_fits_type,
+    check_category,
+    clean_category,
+)
 from app.database import get_db
 from app.security import CurrentUser
 
@@ -39,15 +45,13 @@ class TransactionCreate(BaseModel):
     # Set only when this money was put toward a savings goal.
     savings_goal_id: UUID | None = None
 
-    # " dining " is saved as "Dining", the same way budgets save it, so the
-    # two match. See app/categories.py.
+    # Only names on the fixed list; " dining " is saved as "Dining". Whether
+    # the category suits the type is checked in _check_rules.
+    # See app/categories.py.
     @field_validator("category")
     @classmethod
     def tidy_category(cls, value: str):
-        value = clean_category(value)
-        if not value:
-            raise ValueError("category cannot be blank")
-        return value
+        return check_category(value, ALL_CATEGORIES)
 
 
 class TransactionUpdate(BaseModel):
@@ -64,10 +68,7 @@ class TransactionUpdate(BaseModel):
     def tidy_category(cls, value: str | None):
         if value is None:
             return value
-        value = clean_category(value)
-        if not value:
-            raise ValueError("category cannot be blank")
-        return value
+        return check_category(value, ALL_CATEGORIES)
 
 
 # Rules that need more than one field, or the database, to check.
@@ -78,6 +79,17 @@ def _check_rules(db: Session, user_id: UUID, values: dict):
         raise HTTPException(
             status_code=400,
             detail="occurred_on cannot be in the future"
+        )
+
+    # Checked against the row as it will be, so changing only the type of a
+    # Dining expense to INCOME is refused too.
+    if not category_fits_type(values["category"], values["type"]):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"{values['category']} is not an {values['type'].lower()} category. "
+                f"Choose one of: {', '.join(CATEGORIES_FOR_TYPE[values['type']])}"
+            ),
         )
 
     goal_id = values.get("savings_goal_id")

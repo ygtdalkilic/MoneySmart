@@ -1,9 +1,5 @@
 import { useState } from 'react'
-import {
-  EXPENSE_CATEGORIES,
-  INCOME_CATEGORIES,
-  SAVINGS_CATEGORY,
-} from '../categories.js'
+import { CATEGORIES_FOR_TYPE, SAVINGS_CATEGORY } from '../categories.js'
 import { todayIso } from '../format.js'
 
 // Goals a new contribution can go toward. Achieved and cancelled goals are
@@ -94,9 +90,8 @@ export default function TransactionForm({
   }
 
   const isExpense = values.type === 'EXPENSE'
-  const suggestions = isExpense
-    ? [...EXPENSE_CATEGORIES, SAVINGS_CATEGORY]
-    : INCOME_CATEGORIES
+  // Only categories that fit the type; the backend refuses any other.
+  const suggestions = CATEGORIES_FOR_TYPE[values.type]
 
   return (
     <form className="goal-form" onSubmit={handleSubmit}>

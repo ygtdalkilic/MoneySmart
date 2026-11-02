@@ -12,6 +12,7 @@ import {
   IconTrash,
   IconUpload,
 } from './Icons.jsx'
+import { ALL_CATEGORIES, CATEGORIES_FOR_TYPE } from '../categories.js'
 import { formatDate, money } from '../format.js'
 import AsyncState from './AsyncState.jsx'
 import ImportPanel from './ImportPanel.jsx'
@@ -219,6 +220,23 @@ export default function TransactionsSection({ validUser }) {
   const setFilter = (field) => (e) =>
     setFilters((f) => ({ ...f, [field]: e.target.value }))
 
+  // The category dropdown offers what fits the chosen type, and changing the
+  // type drops a category that no longer fits, so the list never silently
+  // filters down to nothing.
+  const categoryOptions = filters.type
+    ? CATEGORIES_FOR_TYPE[filters.type]
+    : ALL_CATEGORIES
+
+  function setTypeFilter(e) {
+    const type = e.target.value
+    setFilters((f) => ({
+      ...f,
+      type,
+      category:
+        !type || CATEGORIES_FOR_TYPE[type].includes(f.category) ? f.category : '',
+    }))
+  }
+
   async function createTransaction(values) {
     await api.createTransaction(values)
     await loadTransactions()
@@ -356,7 +374,7 @@ export default function TransactionsSection({ validUser }) {
         <form className="filter-toolbar" onSubmit={(e) => e.preventDefault()}>
           <div className="filter-group">
             <span>Type</span>
-            <select value={filters.type} onChange={setFilter('type')}>
+            <select value={filters.type} onChange={setTypeFilter}>
               <option value="">All Types</option>
               <option value="INCOME">Income</option>
               <option value="EXPENSE">Expense</option>
@@ -364,11 +382,14 @@ export default function TransactionsSection({ validUser }) {
           </div>
           <div className="filter-group">
             <span>Category</span>
-            <input
-              value={filters.category}
-              onChange={setFilter('category')}
-              placeholder="Search category…"
-            />
+            <select value={filters.category} onChange={setFilter('category')}>
+              <option value="">All Categories</option>
+              {categoryOptions.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="filter-group">
             <span>From</span>

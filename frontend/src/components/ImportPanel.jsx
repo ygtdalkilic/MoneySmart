@@ -50,7 +50,8 @@ export default function ImportPanel({ validUser, onImported }) {
         <code>type</code>, <code>category</code> and <code>amount</code>, and
         optionally <code>payment_method</code>, <code>saving_goal</code> and{' '}
         <code>note</code>. Dates look like 2026-10-01. Rows that pass are saved;
-        rows that don&rsquo;t are listed below with the reason.
+        rows that don&rsquo;t are listed below with the reason. A category
+        that isn&rsquo;t on the category list is saved as <em>Other</em>.
       </p>
 
       <form className="import-form" onSubmit={upload}>
@@ -95,7 +96,25 @@ export default function ImportPanel({ validUser, onImported }) {
               </tbody>
             </table>
           )}
-          {result.errors.length > 0 && (
+          {result.changed?.length > 0 && (
+            <table className="import-table">
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Saved, with this change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.changed.map((c) => (
+                  <tr key={c.row}>
+                    <td>{c.row}</td>
+                    <td>{c.change}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {(result.errors.length > 0 || result.changed?.length > 0) && (
             <p className="muted small" style={{ marginTop: '8px' }}>
               Row 1 is the header, so the first transaction is row 2, the same
               as in a spreadsheet.

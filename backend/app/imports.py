@@ -14,6 +14,10 @@ Rows reuse the same rules as creating one transaction by hand
 (TransactionCreate and _check_rules in app/transactions.py), so an imported
 row can never be something the normal form would have refused.
 
+One difference from the form (MS-052): a category that is not on the fixed
+list for the row's type is saved as "Other" instead of refusing the row, and
+the reply lists those rows under "changed", so nothing is renamed silently.
+
 Libraries this file needs, both listed in requirements.txt:
   - openpyxl reads .xlsx files. CSV needs nothing: Python's csv module does it.
   - python-multipart lets FastAPI accept the uploaded file (UploadFile). It is
@@ -36,6 +40,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.categories import ALL_CATEGORIES, clean_category, imported_category
 from app.database import get_db
 from app.security import CurrentUser
 from app.transactions import TransactionCreate, _check_rules
@@ -186,7 +191,7 @@ def _check_row(
         transaction = TransactionCreate(
             type=cells["type"].upper(),
             amount=cells["amount"],
-            category=_unescape(cells["category"]),
+            category=imported_category(_unescape(cells["category"]), cells["type"].upper()),
             occurred_on=occurred_on,
             note=_unescape(cells["note"]) or None,
             payment_method=_unescape(cells["payment_method"]) or None,
@@ -268,6 +273,8 @@ def import_transactions(
 
     good: list[tuple[int, dict]] = []
     errors: list[dict] = []
+    # Row number -> the category as the file had it, for rows saved as Other.
+    renamed: dict[int, str] = {}
 
     for row_number, raw in enumerate(data_rows, start=2):
         # A spreadsheet often has blank rows at the bottom; skip them quietly.
@@ -286,6 +293,9 @@ def import_transactions(
 
         if reason is None:
             good.append((row_number, values))
+            typed = clean_category(_unescape(cells["category"]))
+            if typed != values["category"]:
+                renamed[row_number] = typed
         else:
             errors.append({"row": row_number, "reason": reason})
 
@@ -312,6 +322,7 @@ def import_transactions(
         }
 
     to_save: list[dict] = []
+    changed: list[dict] = []
     seen_in_file: dict[tuple, int] = {}
 
     for row_number, values in good:
@@ -330,6 +341,18 @@ def import_transactions(
         else:
             seen_in_file[key] = row_number
             to_save.append({**values, "user_id": user_id})
+
+            if row_number in renamed:
+                typed = renamed[row_number]
+                why = (
+                    f"is not an {values['type'].lower()} category"
+                    if typed in ALL_CATEGORIES
+                    else "is not on the category list"
+                )
+                changed.append({
+                    "row": row_number,
+                    "change": f'category "{typed}" {why}, saved as Other',
+                })
 
     # One database transaction: every good row is saved, or none are.
     if to_save:
@@ -372,4 +395,5 @@ def import_transactions(
         "saved": len(to_save),
         "rejected": len(errors),
         "errors": errors,
+        "changed": changed,
     }

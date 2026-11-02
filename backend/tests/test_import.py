@@ -52,7 +52,7 @@ def test_a_good_csv_saves_every_row(client, signed_in):
     )
 
     assert response.status_code == 200
-    assert response.json() == {"saved": 2, "rejected": 0, "errors": []}
+    assert response.json() == {"saved": 2, "rejected": 0, "errors": [], "changed": []}
     assert len(saved_rows(client, signed_in)) == 2
 
 
@@ -153,11 +153,11 @@ def test_blank_rows_are_skipped_and_a_header_only_file_saves_nothing(client, sig
         signed_in,
         HEADER + "\n2026-09-04,EXPENSE,Transport,9.50,,,\n,,,,,,\n",
     )
-    assert blanks.json() == {"saved": 1, "rejected": 0, "errors": []}
+    assert blanks.json() == {"saved": 1, "rejected": 0, "errors": [], "changed": []}
 
     header_only = upload(client, signed_in, HEADER)
     assert header_only.status_code == 200
-    assert header_only.json() == {"saved": 0, "rejected": 0, "errors": []}
+    assert header_only.json() == {"saved": 0, "rejected": 0, "errors": [], "changed": []}
 
 
 def test_a_csv_saved_by_excel_with_a_byte_order_mark_works(client, signed_in):
@@ -370,12 +370,12 @@ SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "import-samples"
 
 def test_sample_good_files_import_completely(client, signed_in, second_user):
     csv_result = upload(client, signed_in, (SAMPLES / "demo-good.csv").read_bytes())
-    assert csv_result.json() == {"saved": 8, "rejected": 0, "errors": []}
+    assert csv_result.json() == {"saved": 8, "rejected": 0, "errors": [], "changed": []}
 
     xlsx_result = upload(
         client, second_user, (SAMPLES / "demo-good.xlsx").read_bytes(), "demo-good.xlsx"
     )
-    assert xlsx_result.json() == {"saved": 5, "rejected": 0, "errors": []}
+    assert xlsx_result.json() == {"saved": 5, "rejected": 0, "errors": [], "changed": []}
 
 
 def test_sample_file_with_mistakes_reports_each_bad_row(client, signed_in):
@@ -401,7 +401,7 @@ def test_demo_story_imports_cleanly_and_a_second_import_saves_nothing(client, si
     story = (SAMPLES / "demo-story.csv").read_bytes()
 
     first = upload(client, signed_in, story).json()
-    assert first == {"saved": 39, "rejected": 0, "errors": []}
+    assert first == {"saved": 39, "rejected": 0, "errors": [], "changed": []}
 
     second = upload(client, signed_in, story).json()
     assert second["saved"] == 0

@@ -1,5 +1,5 @@
-import { useId, useState } from 'react'
-import { EXPENSE_CATEGORIES } from '../categories.js'
+import { useState } from 'react'
+import { BUDGET_CATEGORIES } from '../categories.js'
 import { currentMonthRange } from '../format.js'
 
 // Used both to create a budget and to edit one in place.
@@ -17,7 +17,6 @@ export default function BudgetForm({ initial, submitLabel, onSubmit, onCancel })
       note: initial?.note ?? '',
     }
   })
-  const categoriesId = useId()
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -51,20 +50,15 @@ export default function BudgetForm({ initial, submitLabel, onSubmit, onCancel })
     <form className="goal-form budget-form" onSubmit={handleSubmit}>
       <label>
         Category
-        <input
-          value={values.category}
-          onChange={set('category')}
-          maxLength={50}
-          list={categoriesId}
-          placeholder="Groceries"
-          required
-        />
+        <select value={values.category} onChange={set('category')} required>
+          <option value="">Select category</option>
+          {BUDGET_CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
       </label>
-      <datalist id={categoriesId}>
-        {EXPENSE_CATEGORIES.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
       <label>
         Limit
         <input

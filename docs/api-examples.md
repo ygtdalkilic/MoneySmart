@@ -8,7 +8,12 @@ Conventions that apply everywhere:
 - **Errors** look like `{"detail": "readable message"}`. Common codes: `400` rule broken, `401` not signed in or token expired, `404` not found (also used for another user's data), `409` conflict, `422` a field has the wrong shape (`detail` is then a list).
 - **Money** is a positive number with at most 2 decimals. `type` (`INCOME` or `EXPENSE`) says which way the money moved.
 - **Dates** are `YYYY-MM-DD`.
-- **Categories** are cleaned when saved: extra spaces removed, and a name on the shared list takes the list's spelling. `" dining "` is saved as `Dining`.
+- **Categories** come from a fixed list (MS-052), the same one the dropdowns show (`backend/app/categories.py`, `frontend/src/categories.js`):
+  - Expenses: `Groceries`, `Dining`, `Transport`, `Entertainment`, `Utilities`, `Rent`, `Shopping`, `Health`, `Savings` (money put toward a goal), `Other`.
+  - Income: `Salary`, `Freelance`, `Gift`, `Refund`, `Other`.
+  - Budgets: the expense list without `Savings`.
+
+  Spaces and capitals don't matter: `" dining "` is saved as `Dining`. Any other name is refused with `422` (`category must be one of: ...`), and a category from the other type's list with `400` (`Salary is not an expense category. Choose one of: ...`). Only the import is more forgiving: see below.
 
 ---
 
@@ -24,7 +29,7 @@ CSV (`.csv`, UTF-8) or Excel (`.xlsx`, first sheet). The first row is the header
 | --- | --- | --- |
 | `date` | yes | `YYYY-MM-DD` (an Excel date cell also works). Not in the future. |
 | `type` | yes | `INCOME` or `EXPENSE` (any capitals). |
-| `category` | yes | Up to 50 characters. Cleaned like any saved category. |
+| `category` | yes | A name on the category list for the row's type; spaces and capitals don't matter. Anything else is saved as `Other` and listed under `changed`. |
 | `amount` | yes | Greater than 0, up to 2 decimals, e.g. `12.50`. A minus sign is refused. |
 | `payment_method` | no | Up to 30 characters. |
 | `saving_goal` | no | The **name** of one of the user's own goals. Only on an `EXPENSE`. Unknown name: that row is refused. |
@@ -37,24 +42,30 @@ date,type,category,amount,payment_method,saving_goal,note
 2026-10-01,INCOME,Salary,2500.00,Bank Transfer,,October pay
 2026-10-02,EXPENSE,dining,18.40,Debit,,Lunch
 2026-10-03,EXPENSE,Savings,200.00,Bank Transfer,Emergency Fund,Monthly saving
+2026-10-03,EXPENSE,Coffee,4.50,Debit,,not on the list
 2026-13-45,EXPENSE,Groceries,60.00,Debit,,bad date
 2026-10-04,EXPENSE,Transport,,Debit,,missing amount
 ```
 
 ### Reply when the file could be read: `200`
 
-Good rows are saved. Bad rows are not, and each is listed with its row number and the reason. `row` is the row as the user sees it in a spreadsheet: the header is row 1, so the first transaction is row 2.
+Good rows are saved. Bad rows are not, and each is listed with its row number and the reason. Saved rows whose category was not on the list are listed under `changed`, so nothing is renamed without the user seeing it. `row` is the row as the user sees it in a spreadsheet: the header is row 1, so the first transaction is row 2.
 
 ```json
 {
-  "saved": 3,
+  "saved": 4,
   "rejected": 2,
   "errors": [
-    { "row": 5, "reason": "date: not a valid date, use YYYY-MM-DD" },
-    { "row": 6, "reason": "amount: is empty" }
+    { "row": 6, "reason": "date: not a valid date, use YYYY-MM-DD" },
+    { "row": 7, "reason": "amount: is empty" }
+  ],
+  "changed": [
+    { "row": 5, "change": "category \"Coffee\" is not on the category list, saved as Other" }
   ]
 }
 ```
+
+A category from the other type's list, such as `Salary` on an `EXPENSE` row, is also saved as `Other`, with the change `category "Salary" is not an expense category, saved as Other`. `changed` is `[]` when nothing was renamed.
 
 A file where every row is bad still answers `200`, with `"saved": 0`. The screen shows the table either way.
 

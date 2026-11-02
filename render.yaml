@@ -1,6 +1,6 @@
-# Render Blueprint for the online try-out (MS-039): the backend and the frontend
-# as two free Render services, using the Neon database.
-# Step-by-step instructions: docs/deployment-tryout.md
+# Render Blueprint for putting the app online (MS-039 try-out, MS-047 live):
+# the backend and the frontend as two free Render services, using the Neon
+# database. Step-by-step instructions: docs/deployment-tryout.md
 #
 # Values marked "sync: false" are secrets or addresses that Render asks for
 # when the Blueprint is first created. They are never stored in this file.
@@ -17,6 +17,10 @@ services:
     # "/" answers without touching the database, so health checks don't keep
     # Neon awake. /health/db is the check to open by hand.
     healthCheckPath: /
+    # Every commit on main deploys. Once the GitHub checks (MS-089) exist,
+    # change this to checksPass so a commit that fails them never goes live.
+    # Not before: with no checks on a commit, Render never deploys it.
+    autoDeployTrigger: commit
     envVars:
       # The version the team develops with. Render needs the full number.
       - key: PYTHON_VERSION
@@ -38,6 +42,21 @@ services:
     # Paths are from the top of the repository.
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
+    # Same as the backend: switch to checksPass once MS-089 is in.
+    autoDeployTrigger: commit
+    headers:
+      # Other sites may not show the app inside a frame (stops click-jacking).
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      # Browsers use the file type the site states, never a guessed one.
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      # Links to other sites don't reveal which page of the app they were on.
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
     routes:
       # The app has its own pages (/transactions, /budgets, ...). Send every
       # path to index.html so reloading one of them doesn't give a 404.

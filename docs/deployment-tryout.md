@@ -1,8 +1,9 @@
-# Online try-out (MS-039)
+# Putting the app online (MS-039 try-out, MS-047 live)
 
-A small online copy of MoneySmart, so hosting problems show up now instead of
-in week 7. It runs as two free services on [Render](https://render.com), using
-our Neon database:
+MoneySmart runs online as two free services on [Render](https://render.com),
+using our Neon database. The same setup serves the try-out (MS-039) and the
+real launch (MS-047); going live adds the checklist in
+[Going live](#going-live-ms-047).
 
 | Part | Render service | Address |
 |------|----------------|---------|
@@ -35,6 +36,52 @@ like one website. Online they are two websites, so:
 * A Render account. Sign up with GitHub so Render can see the repository.
 * Access to the Neon project, to copy the connection string (README, section 4).
 * `render.yaml` on the branch you deploy, so merge this work into `main` first.
+
+---
+
+## Going live (MS-047)
+
+Finished when anyone with the link can use the app. Do these in order; the
+team agreed nothing goes live without automatic checks (MS-089) and a safe way
+to change the live database (MS-090).
+
+1. **The GitHub checks (MS-089) are merged** and green on `main`.
+2. **The live database has every change.** From `backend/`, with the usual
+   `backend/.env` (see [`docs/database/changes/README.md`](database/changes/README.md)):
+
+   ```bash
+   python scripts/apply_db_changes.py            # lists what's "not yet"
+   python scripts/apply_db_changes.py --apply    # runs those
+   python scripts/apply_db_changes.py            # "Nothing to apply"
+   ```
+
+   The first time, this only creates the `schema_changes` table. Never run
+   `schema.sql` on Neon: it starts by dropping every table.
+3. **Create the two services** with [Steps](#steps) 1 and 2 below, if they
+   don't exist yet.
+4. **Deploy only what passes the checks.** In `render.yaml`, change
+   `autoDeployTrigger: commit` to `autoDeployTrigger: checksPass` for both
+   services and merge that (or, in Render: each service → Settings →
+   Auto-Deploy → *After CI checks pass*). Not before step 1: Render never
+   auto-deploys a commit that has no checks.
+5. **Check it as a stranger would.** Do [Step 3](#3-check-it-works) below, then,
+   in a private browser window, sign up with a new email, add a transaction
+   and export it. That is the "anyone with the link" test.
+6. **Walk the whole app once** against the live backend; every step should
+   say PASS:
+
+   ```bash
+   python scripts/click_through.py https://moneysmart-api.onrender.com
+   ```
+
+   It leaves one throwaway `clickthrough-...@example.com` account behind,
+   which is fine (see `docs/demo-runbook.md`).
+7. **Write the address down** in the README and the schedule, and close
+   MS-039 and MS-047.
+
+From then on, a change to the database is a new numbered file in
+`docs/database/changes/`, applied with step 2 **before** the code that needs
+it is deployed.
 
 ---
 
@@ -90,13 +137,18 @@ schedule's comment for MS-039.
   visits. The next request wakes it, which takes about a minute; the app shows
   "Backend unreachable" if it gives up first. Click **Recheck** in the status
   panel. Before a demo, open `/health/db` a minute early.
-* **It is our real database.** The try-out uses the same Neon data as everyone's
-  `.env`. Anyone with the link can sign up, so don't share it outside the team.
+* **It is our real database.** The app uses the same Neon data as everyone's
+  `.env`. Anyone with the link can sign up: before going live, don't share it
+  outside the team; after going live, that's the point.
 * **No secrets in the repo.** `DATABASE_URL` and `JWT_SECRET` live only in
   Render's Environment tab. Never put them in `render.yaml`.
 * **Changing `JWT_SECRET` signs everyone out**, because old login tokens no
   longer check out.
-* **New commits on `main` redeploy both services** automatically.
+* **New commits on `main` redeploy both services** automatically, or, after
+  step 4 of [Going live](#going-live-ms-047), only once their checks pass.
+* **Security headers.** The site tells browsers not to show it inside other
+  sites' frames, not to guess file types, and not to send its page addresses
+  to other sites (`headers` in `render.yaml`).
 
 ---
 

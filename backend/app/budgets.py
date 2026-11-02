@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.categories import clean_category
+from app.categories import BUDGET_CATEGORIES, check_category
 from app.database import get_db
 from app.security import CurrentUser
 
@@ -30,15 +30,13 @@ class BudgetCreate(BaseModel):
     alert_threshold_percent: int = Field(default=80, ge=1, le=100)
     note: str | None = Field(default=None, max_length=255)
 
-    # " dining " is saved as "Dining", the same way transactions save it, so
-    # the budget counts them. See app/categories.py.
+    # Only spending categories from the fixed list; " dining " is saved as
+    # "Dining", the same way transactions save it, so the budget counts them.
+    # See app/categories.py.
     @field_validator("category")
     @classmethod
     def tidy_category(cls, value: str):
-        value = clean_category(value)
-        if not value:
-            raise ValueError("category cannot be blank")
-        return value
+        return check_category(value, BUDGET_CATEGORIES)
 
     @model_validator(mode="after")
     def validate_period(self):
@@ -60,10 +58,7 @@ class BudgetUpdate(BaseModel):
     def tidy_category(cls, value: str | None):
         if value is None:
             return value
-        value = clean_category(value)
-        if not value:
-            raise ValueError("category cannot be blank")
-        return value
+        return check_category(value, BUDGET_CATEGORIES)
 
     # Only checkable here when both dates are sent; otherwise the
     # budgets_period_valid constraint catches it against the stored value.

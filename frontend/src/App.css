@@ -464,17 +464,18 @@
 }
 
 .bento-amount-large {
+  font-family: var(--mono);
   font-size: 48px;
   font-weight: 700;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.05em;
   line-height: 1.1;
   margin-top: 8px;
   font-variant-numeric: tabular-nums;
 }
 
 .bento-amount-decimals {
-  color: var(--ink-muted);
-  font-size: 0.7em;
+  color: inherit;
+  font-size: 1em;
 }
 
 .bento-ink-metrics {
@@ -522,15 +523,17 @@
 }
 
 .bento-lime-top {
+  font-family: var(--mono);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
 }
 
 .bento-lime-amount {
-  font-size: 40px;
+  font-size: 48px;
   font-weight: 700;
   letter-spacing: -0.05em;
+  line-height: 1.1;
   margin-top: 8px;
   font-variant-numeric: tabular-nums;
 }

@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.amounts import check_amount, check_not_ancient, reject_exponent
 from app.categories import (
     ALL_CATEGORIES,
     CATEGORIES_FOR_TYPE,
@@ -40,6 +41,10 @@ class TransactionCreate(BaseModel):
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     category: str = Field(min_length=1, max_length=50)
     occurred_on: date
+
+    _no_exponent = field_validator("amount", mode="before")(reject_exponent)
+    _amount_in_range = field_validator("amount")(check_amount)
+    _date_in_range = field_validator("occurred_on")(check_not_ancient)
     note: str | None = Field(default=None, max_length=255)
     payment_method: str | None = Field(default=None, max_length=30)
     # Set only when this money was put toward a savings goal.
@@ -59,6 +64,10 @@ class TransactionUpdate(BaseModel):
     amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     category: str | None = Field(default=None, min_length=1, max_length=50)
     occurred_on: date | None = None
+
+    _no_exponent = field_validator("amount", mode="before")(reject_exponent)
+    _amount_in_range = field_validator("amount")(check_amount)
+    _date_in_range = field_validator("occurred_on")(check_not_ancient)
     note: str | None = Field(default=None, max_length=255)
     payment_method: str | None = Field(default=None, max_length=30)
     savings_goal_id: UUID | None = None

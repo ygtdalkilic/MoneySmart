@@ -57,6 +57,42 @@ export function currentMonthRange() {
   }
 }
 
+// A budget covers a calendar month, named "2026-11" the way the API wants it.
+export function monthKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+export function currentMonthKey() {
+  return monthKey()
+}
+
+// "2026-11" -> "November 2026", for anything the reader sees.
+export function monthKeyLabel(key) {
+  const [year, month] = String(key).split('-').map(Number)
+  return new Date(year, month - 1, 1).toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+// The months a budget may be set for: a year back and a year forward, newest
+// first. A fixed list means a month can only ever be picked, never typed, so
+// a budget cannot be created for a half-month or a year in the wrong century.
+// `include` adds a month that falls outside the window, so editing an old
+// budget still shows its own month.
+export function selectableMonths(include) {
+  const now = new Date()
+  const keys = []
+  for (let offset = 12; offset >= -12; offset -= 1) {
+    keys.push(monthKey(new Date(now.getFullYear(), now.getMonth() - offset, 1)))
+  }
+  if (include && !keys.includes(include)) {
+    keys.push(include)
+    keys.sort().reverse()
+  }
+  return keys.map((key) => ({ key, label: monthKeyLabel(key) }))
+}
+
 // "September 2026" for a whole calendar month, otherwise "Sep 1 – Sep 14, 2026".
 export function periodLabel(start, end) {
   const s = localDate(start)

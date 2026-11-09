@@ -146,9 +146,20 @@ CREATE TABLE budgets (
     CONSTRAINT budgets_period_valid
         CHECK (period_end >= period_start),
 
-    -- One budget per category per period per user. Enforces the rule
-    -- against duplicate budgets in the same cycle, in the database rather
-    -- than trusting application code to check first.
+    -- A budget covers one whole calendar month, never a free range of dates
+    -- (change 002). Free ranges let two budgets for the same category
+    -- overlap, because the uniqueness rule below only looks at period_start:
+    -- both then counted as current, their limits were added together on
+    -- screen, and one expense was measured against each of them.
+    CONSTRAINT budgets_period_is_whole_month
+        CHECK (
+            EXTRACT(DAY FROM period_start) = 1
+            AND period_end = (period_start + INTERVAL '1 month - 1 day')::date
+        ),
+
+    -- One budget per category per month per user: period_start is always the
+    -- first of a month (see the rule above), so this is exactly that. Kept in
+    -- the database rather than trusting application code to check first.
     CONSTRAINT budgets_no_duplicate_category_per_period
         UNIQUE (user_id, category, period_start)
 );
@@ -370,4 +381,5 @@ CREATE TABLE schema_changes (
 );
 
 INSERT INTO schema_changes (number, name) VALUES
-    (1, '001_record_applied_changes.sql');
+    (1, '001_record_applied_changes.sql'),
+    (2, '002_budgets_cover_whole_months.sql');

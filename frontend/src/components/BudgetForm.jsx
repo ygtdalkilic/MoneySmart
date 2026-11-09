@@ -1,22 +1,28 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BUDGET_CATEGORIES } from '../categories.js'
-import { currentMonthRange } from '../format.js'
+import { currentMonthKey, selectableMonths } from '../format.js'
 
 // Used both to create a budget and to edit one in place.
 // `onSubmit` should throw on failure so the form can show the error and keep
-// the user's input. With no `initial`, the period defaults to this month.
+// the user's input. With no `initial`, the month defaults to this one.
+//
+// A budget covers a calendar month, so the form asks for a month and nothing
+// else. It used to ask for a period start and a period end, which let people
+// create "20 October - 18 November". Two of those for one category both
+// counted as current: the budgeted limit on screen was their total, and one
+// expense was measured against both.
 export default function BudgetForm({ initial, submitLabel, onSubmit, onCancel }) {
-  const [values, setValues] = useState(() => {
-    const month = currentMonthRange()
-    return {
-      category: initial?.category ?? '',
-      amount: initial?.amount ?? '',
-      period_start: initial?.period_start ?? month.start,
-      period_end: initial?.period_end ?? month.end,
-      alert_threshold_percent: initial?.alert_threshold_percent ?? 80,
-      note: initial?.note ?? '',
-    }
-  })
+  const [values, setValues] = useState(() => ({
+    category: initial?.category ?? '',
+    amount: initial?.amount ?? '',
+    month: initial?.month ?? currentMonthKey(),
+    alert_threshold_percent: initial?.alert_threshold_percent ?? 80,
+    note: initial?.note ?? '',
+  }))
+
+  // A year either side of today, plus this budget's own month when it is
+  // older than that, so editing never silently moves it.
+  const months = useMemo(() => selectableMonths(initial?.month), [initial?.month])
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -31,8 +37,7 @@ export default function BudgetForm({ initial, submitLabel, onSubmit, onCancel })
       await onSubmit({
         category: values.category.trim(),
         amount: values.amount,
-        period_start: values.period_start,
-        period_end: values.period_end,
+        month: values.month,
         alert_threshold_percent: Number(values.alert_threshold_percent),
         note: values.note.trim() || null,
       })
@@ -84,23 +89,14 @@ export default function BudgetForm({ initial, submitLabel, onSubmit, onCancel })
         />
       </label>
       <label>
-        Period start
-        <input
-          type="date"
-          value={values.period_start}
-          onChange={set('period_start')}
-          required
-        />
-      </label>
-      <label>
-        Period end
-        <input
-          type="date"
-          value={values.period_end}
-          onChange={set('period_end')}
-          min={values.period_start || undefined}
-          required
-        />
+        Month
+        <select value={values.month} onChange={set('month')} required>
+          {months.map((month) => (
+            <option key={month.key} value={month.key}>
+              {month.label}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         <span>

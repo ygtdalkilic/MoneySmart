@@ -24,10 +24,10 @@ from app.main import app
 
 TODAY = date.today()
 
-# A period that is open today, so today's expenses count toward it and
-# GET /budgets/warnings (which asks about today) can see it.
-PERIOD_START = TODAY - timedelta(days=5)
-PERIOD_END = TODAY + timedelta(days=25)
+# Budgets cover a calendar month (change 002). This month is the one open
+# today, so today's expenses count toward it and GET /budgets/warnings
+# (which asks about today) can see it.
+THIS_MONTH = f"{TODAY.year:04d}-{TODAY.month:02d}"
 
 # Every budget below is $100, so a dollar is a percent and the boundary
 # amounts read directly: $80.00 is 80%, $100.00 is 100%.
@@ -41,8 +41,7 @@ def make_budget(client, headers, category, *, threshold=80):
         json={
             "category": category,
             "amount": LIMIT,
-            "period_start": str(PERIOD_START),
-            "period_end": str(PERIOD_END),
+            "month": THIS_MONTH,
             "alert_threshold_percent": threshold,
         },
     )

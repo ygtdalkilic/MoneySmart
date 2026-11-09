@@ -115,7 +115,7 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
       </dl>
 
       {budget.note && (
-        <p className="muted small" style={{ background: 'var(--surface-alt)', padding: '6px 10px', borderRadius: '8px' }}>
+        <p className="card-note">
           {budget.note}
         </p>
       )}

@@ -70,6 +70,18 @@ export default function GoalsSection({ validUser }) {
 
   return (
     <>
+      {/* The first thing on the page is the way to add something. Someone who
+          opens this page usually came to record one, not to read the list. */}
+      <section className="panel" id="add-goal-section">
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">New Milestone</p>
+            <h2>Add saving goal</h2>
+          </div>
+        </div>
+        <GoalForm submitLabel="Add goal" onSubmit={createGoal} />
+      </section>
+
       <section className="panel">
         <div className="panel-head">
           <div className="panel-title-group">
@@ -77,12 +89,6 @@ export default function GoalsSection({ validUser }) {
             <h2>Saving goals</h2>
           </div>
           <div className="form-actions">
-            <a
-              href="#add-goal-section"
-              className="button ghost small"
-            >
-              + New goal
-            </a>
             <button
               type="button"
               className="ghost"
@@ -131,7 +137,7 @@ export default function GoalsSection({ validUser }) {
           isEmpty={goals.length === 0}
           what="saving goals"
           emptyMessage="No saving goals yet."
-          emptyHint="Add one below to start tracking what you are saving toward."
+          emptyHint="Use the form above to start tracking what you are saving toward."
           onRetry={loadGoals}
         >
           <div className="goal-grid">
@@ -147,15 +153,6 @@ export default function GoalsSection({ validUser }) {
         </AsyncState>
       </section>
 
-      <section className="panel" id="add-goal-section">
-        <div className="panel-head">
-          <div className="panel-title-group">
-            <p className="mono-tag">New Milestone</p>
-            <h2>Add saving goal</h2>
-          </div>
-        </div>
-        <GoalForm submitLabel="Add goal" onSubmit={createGoal} />
-      </section>
     </>
   )
 }

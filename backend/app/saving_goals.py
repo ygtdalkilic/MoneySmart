@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.amounts import check_amount, reject_exponent
 from app.database import get_db
 from app.security import CurrentUser
 
@@ -24,6 +25,9 @@ router = APIRouter(
 class SavingGoalCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     target_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+
+    _no_exponent = field_validator('target_amount', mode='before')(reject_exponent)
+    _amount_in_range = field_validator('target_amount')(check_amount)
     target_date: date
     note: str | None = Field(default=None, max_length=255)
 
@@ -38,6 +42,9 @@ class SavingGoalCreate(BaseModel):
 class SavingGoalUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     target_amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+
+    _no_exponent = field_validator('target_amount', mode='before')(reject_exponent)
+    _amount_in_range = field_validator('target_amount')(check_amount)
     target_date: date | None = None
     status: str | None = None
     note: str | None = Field(default=None, max_length=255)

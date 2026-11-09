@@ -1622,6 +1622,11 @@
   color: var(--text-h);
 }
 
+.report-filters input,
+.report-filters select {
+  min-width: 150px;
+}
+
 .report-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -1796,7 +1801,13 @@
 
   .report-filters label,
   .report-filters input,
+  .report-filters select,
   .report-filters button {
     width: 100%;
+  }
+
+  .report-filters input,
+  .report-filters select {
+    min-width: 150px;
   }
 }

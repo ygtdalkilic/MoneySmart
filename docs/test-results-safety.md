@@ -195,5 +195,6 @@ pytest tests/test_config.py tests/test_every_route_needs_login.py tests/test_two
   feature.
 * Starting the backend with `CORS_ORIGINS=*` stops it with
   `'*' is not a website address like https://moneysmart-web.onrender.com`.
-* The whole suite (it needs the local test database) is to be run before this
-  is merged. The total goes here.
+* Whole suite, against a local test database built from `schema.sql` and
+  `seed-data.sql`: **281 passed** (275 before, plus 5 CORS tests and the new
+  two-user test).

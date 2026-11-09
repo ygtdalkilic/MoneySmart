@@ -1,26 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { isCurrentPeriod, money, periodLabel } from '../format.js'
+import { currentMonthKey, money } from '../format.js'
 import AsyncState from './AsyncState.jsx'
 import BudgetCard from './BudgetCard.jsx'
 import BudgetForm from './BudgetForm.jsx'
 import BudgetWarnings from './BudgetWarnings.jsx'
 import Stat from './Stat.jsx'
 
-// The API returns budgets newest period first; keep that order per group.
-function groupByPeriod(budgets) {
+// A budget covers a calendar month, so budgets group by month. The API
+// returns them newest month first and names the month itself, so nothing
+// here has to work one out from a pair of dates.
+function groupByMonth(budgets, thisMonth) {
   const groups = new Map()
   for (const b of budgets) {
-    const key = `${b.period_start}|${b.period_end}`
-    if (!groups.has(key)) {
-      groups.set(key, {
-        key,
-        label: periodLabel(b.period_start, b.period_end),
-        current: isCurrentPeriod(b.period_start, b.period_end),
+    if (!groups.has(b.month)) {
+      groups.set(b.month, {
+        key: b.month,
+        label: b.month_label,
+        current: b.month === thisMonth,
         budgets: [],
       })
     }
-    groups.get(key).budgets.push(b)
+    groups.get(b.month).budgets.push(b)
   }
   return [...groups.values()]
 }
@@ -94,9 +95,8 @@ export default function BudgetsSection({ validUser }) {
     budgetsChanged()
   }
 
-  const current = budgets.filter((b) =>
-    isCurrentPeriod(b.period_start, b.period_end),
-  )
+  const thisMonth = currentMonthKey()
+  const current = budgets.filter((b) => b.month === thisMonth)
   const totals = current.reduce(
     (acc, b) => {
       acc.limit += Number(b.amount)
@@ -109,6 +109,18 @@ export default function BudgetsSection({ validUser }) {
 
   return (
     <>
+      {/* The first thing on the page is the way to add something. Someone who
+          opens Budgets usually came to set one, not to read the list. */}
+      <section className="panel" id="add-budget-section">
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">New Category Limit</p>
+            <h2>Add budget</h2>
+          </div>
+        </div>
+        <BudgetForm submitLabel="Add budget" onSubmit={createBudget} />
+      </section>
+
       <BudgetWarnings refreshKey={budgetsVersion} />
 
       <section className="panel">
@@ -118,12 +130,6 @@ export default function BudgetsSection({ validUser }) {
             <h2>Budgets</h2>
           </div>
           <div className="form-actions">
-            <a
-              href="#add-budget-section"
-              className="button ghost small"
-            >
-              + New budget
-            </a>
             <button
               type="button"
               className="ghost"
@@ -140,7 +146,7 @@ export default function BudgetsSection({ validUser }) {
             label="Budgeted limit"
             value={money(totals.limit)}
             tone="neutral"
-            subtext="Current active period"
+            subtext="This month"
           />
           <Stat
             label="Spent so far"
@@ -161,8 +167,8 @@ export default function BudgetsSection({ validUser }) {
           />
         </div>
         <p className="muted small">
-          Summary covers budgets whose period includes today. Spending is every
-          expense in the same category within the period.
+          Totals cover this month's budgets. A budget counts every expense in
+          the same category dated inside its month.
         </p>
 
         <AsyncState
@@ -171,10 +177,10 @@ export default function BudgetsSection({ validUser }) {
           isEmpty={budgets.length === 0}
           what="budgets"
           emptyMessage="No budgets yet."
-          emptyHint="Add one below to start tracking a category."
+          emptyHint="Use the form above to start tracking a category."
           onRetry={loadBudgets}
         >
-          {groupByPeriod(budgets).map((group) => (
+          {groupByMonth(budgets, thisMonth).map((group) => (
             <div key={group.key} className="period-group">
               <h3 className="period-heading">
                 {group.label}
@@ -195,15 +201,6 @@ export default function BudgetsSection({ validUser }) {
         </AsyncState>
       </section>
 
-      <section className="panel" id="add-budget-section">
-        <div className="panel-head">
-          <div className="panel-title-group">
-            <p className="mono-tag">New Category Limit</p>
-            <h2>Add budget</h2>
-          </div>
-        </div>
-        <BudgetForm submitLabel="Add budget" onSubmit={createBudget} />
-      </section>
     </>
   )
 }

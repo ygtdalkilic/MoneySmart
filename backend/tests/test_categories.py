@@ -59,8 +59,7 @@ def create_budget(client, headers, category):
         json={
             "category": category,
             "amount": "100.00",
-            "period_start": str(today - timedelta(days=5)),
-            "period_end": str(today + timedelta(days=25)),
+            "month": f"{today.year:04d}-{today.month:02d}",
         },
     )
 

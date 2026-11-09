@@ -36,8 +36,7 @@ def test_budget_alert_status_at_each_spending_level(client, fresh_email, spent, 
         json={
             "category": "Dining",
             "amount": "100.00",
-            "period_start": str(today),
-            "period_end": str(today + timedelta(days=30)),
+            "month": f"{today.year:04d}-{today.month:02d}",
             "alert_threshold_percent": 80,
         },
     )

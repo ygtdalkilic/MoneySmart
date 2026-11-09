@@ -12,6 +12,7 @@ from app.imports import router as imports_router
 from app.saving_goals import router as saving_goals_router
 from app.transactions import router as transactions_router
 from app.spending_summary import router as spending_summary_router
+from app.reports import router as reports_router
 
 app = FastAPI(title="MoneySmart API")
 
@@ -46,6 +47,8 @@ app.include_router(spending_summary_router)
 
 # Register the CSV/Excel import (POST /transactions/import)
 app.include_router(imports_router)
+
+app.include_router(reports_router)
 
 @app.get("/")
 def root():

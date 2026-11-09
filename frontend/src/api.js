@@ -168,6 +168,9 @@ export const api = {
   createBudget: (budget) => request('POST', '/budgets', budget),
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
+
+  getReport: (filters = {}) =>
+    request('GET', `/reports?${filterQuery(filters)}`),
   
   getSpendingSummary: () => request('GET', '/spending-summary'),
   getSpendingEstimate: () => request('GET', '/spending-summary/estimate'),

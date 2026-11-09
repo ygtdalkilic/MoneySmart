@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { api } from '../api.js'
 import PageHeader from '../components/PageHeader.jsx'
-import { currentMonthRange, money } from '../format.js'
+import { currentMonthRange, formatDate, money } from '../format.js'
 
 
 function csvValue(value) {
@@ -21,7 +21,16 @@ export default function ReportsPage() {
 
   const [startDate, setStartDate] = useState(currentMonth.start)
   const [endDate, setEndDate] = useState(currentMonth.end)
+  const [groupBy, setGroupBy] = useState('month')
+
   const [rows, setRows] = useState([])
+  const [trend, setTrend] = useState([])
+  const [totals, setTotals] = useState({
+    income: 0,
+    spending: 0,
+    net: 0,
+  })
+
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [hasRun, setHasRun] = useState(false)
@@ -39,46 +48,45 @@ export default function ReportsPage() {
     setError(null)
 
     try {
-      // Existing API already filters to the logged-in user's transactions.
-      const transactions = await api.listTransactions({
+      const report = await api.getReport({
         start_date: startDate,
         end_date: endDate,
+        group_by: groupBy,
       })
 
-      const categories = new Map()
-
-      // Add all transactions together by category.
-      for (const transaction of transactions) {
-        const category = transaction.category
-
-        if (!categories.has(category)) {
-          categories.set(category, {
-            category,
-            income: 0,
-            spending: 0,
-          })
-        }
-
-        const row = categories.get(category)
-
-        if (transaction.type === 'INCOME') {
-          row.income += Number(transaction.amount)
-        } else {
-          row.spending += Number(transaction.amount)
-        }
-      }
-
-      const result = [...categories.values()]
-        .map((row) => ({
+      setRows(
+        report.categories.map((row) => ({
           ...row,
-          net: row.income - row.spending,
-        }))
-        .sort((a, b) => b.spending - a.spending)
+          income: Number(row.income),
+          spending: Number(row.spending),
+          net: Number(row.net),
+        })),
+      )
 
-      setRows(result)
+      setTrend(
+        report.trend.map((row) => ({
+          ...row,
+          income: Number(row.income),
+          spending: Number(row.spending),
+          net: Number(row.net),
+        })),
+      )
+
+      setTotals({
+        income: Number(report.totals.income),
+        spending: Number(report.totals.spending),
+        net: Number(report.totals.net),
+      })
+
       setHasRun(true)
     } catch (err) {
       setRows([])
+      setTrend([])
+      setTotals({
+        income: 0,
+        spending: 0,
+        net: 0,
+      })
       setError(err.message)
     } finally {
       setLoading(false)
@@ -119,26 +127,15 @@ export default function ReportsPage() {
   }
 
 
-  const totalIncome = rows.reduce(
-    (sum, row) => sum + row.income,
-    0,
-  )
-
-  const totalSpending = rows.reduce(
-    (sum, row) => sum + row.spending,
-    0,
-  )
-
-
   return (
     <>
       <PageHeader
         title="Reports"
-        description="View income and spending totals by category."
+        description="View totals by category and spending trends over time."
       />
 
       <section className="panel">
-        <h2>Date range</h2>
+        <h2>Report options</h2>
 
         <form className="report-filters" onSubmit={runReport}>
           <label>
@@ -162,6 +159,18 @@ export default function ReportsPage() {
             />
           </label>
 
+          <label>
+            Group trend by
+            <select
+              value={groupBy}
+              onChange={(e) => setGroupBy(e.target.value)}
+            >
+              <option value="day">Day</option>
+              <option value="week">Week</option>
+              <option value="month">Month</option>
+            </select>
+          </label>
+
           <button type="submit" disabled={loading}>
             {loading ? 'Loading…' : 'View report'}
           </button>
@@ -171,49 +180,49 @@ export default function ReportsPage() {
       </section>
 
       {hasRun && (
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Totals by category</h2>
+        <>
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Totals by category</h2>
 
-            <button
-              type="button"
-              className="ghost"
-              onClick={downloadCsv}
-              disabled={rows.length === 0}
-            >
-              Download CSV
-            </button>
-          </div>
+              <button
+                type="button"
+                className="ghost"
+                onClick={downloadCsv}
+                disabled={rows.length === 0}
+              >
+                Download CSV
+              </button>
+            </div>
 
-          {rows.length === 0 ? (
-            <p className="empty">
-              No transactions found in this date range.
-            </p>
-          ) : (
-            <>
-              <div className="summary">
-                <div className="stat-card">
-                  <span className="stat-card-label">Income</span>
-                  <span className="stat-card-value">
-                    {money(totalIncome)}
-                  </span>
-                </div>
-
-                <div className="stat-card">
-                  <span className="stat-card-label">Spending</span>
-                  <span className="stat-card-value">
-                    {money(totalSpending)}
-                  </span>
-                </div>
-
-                <div className="stat-card">
-                  <span className="stat-card-label">Net</span>
-                  <span className="stat-card-value">
-                    {money(totalIncome - totalSpending)}
-                  </span>
-                </div>
+            <div className="summary">
+              <div className="stat-card">
+                <span className="stat-card-label">Income</span>
+                <span className="stat-card-value">
+                  {money(totals.income)}
+                </span>
               </div>
 
+              <div className="stat-card">
+                <span className="stat-card-label">Spending</span>
+                <span className="stat-card-value">
+                  {money(totals.spending)}
+                </span>
+              </div>
+
+              <div className="stat-card">
+                <span className="stat-card-label">Net</span>
+                <span className="stat-card-value">
+                  {money(totals.net)}
+                </span>
+              </div>
+            </div>
+
+            {rows.length === 0 ? (
+              <p className="empty">
+                No transactions found in this date range.
+              </p>
+            ) : (
               <div className="report-table-wrap">
                 <table className="report-table">
                   <thead>
@@ -237,9 +246,47 @@ export default function ReportsPage() {
                   </tbody>
                 </table>
               </div>
-            </>
-          )}
-        </section>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="panel-head">
+              <h2>
+                Trend by {groupBy}
+              </h2>
+            </div>
+
+            {trend.length === 0 ? (
+              <p className="empty">
+                No trend data found in this date range.
+              </p>
+            ) : (
+              <div className="report-table-wrap">
+                <table className="report-table">
+                  <thead>
+                    <tr>
+                      <th>Period</th>
+                      <th>Income</th>
+                      <th>Spending</th>
+                      <th>Net</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {trend.map((row) => (
+                      <tr key={row.period_start}>
+                        <td>{formatDate(row.period_start)}</td>
+                        <td>{money(row.income)}</td>
+                        <td>{money(row.spending)}</td>
+                        <td>{money(row.net)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
       )}
     </>
   )

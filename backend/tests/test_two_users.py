@@ -20,6 +20,9 @@ checks the dashboard.
 
 Importing with Priya's goal name is refused: see test_import.py.
 
+A feature added later (bills, reports, alerts, ...) fails the last test in this
+file until it has two-user tests here too (MS-063).
+
 Each user is a fresh account, not a seeded one, so a change to
 seed-data.sql cannot break these tests.
 """
@@ -32,6 +35,7 @@ import pytest
 from sqlalchemy import text
 
 from app.database import SessionLocal
+from app.main import app
 
 TODAY = date.today()
 
@@ -238,3 +242,25 @@ def test_auth_me_is_always_the_signed_in_user(client, alex, priya):
 
     assert alex_me["id"] != priya_me["id"]
     assert alex_me["email"] != priya_me["email"]
+
+
+# --- Every feature is in this file -----------------------------------------
+
+# The first part of the path of every feature checked above (the import,
+# /transactions/import, is checked in test_import.py). "/" and "/health" hold
+# nobody's data.
+COVERED = {"/auth", "/transactions", "/budgets", "/saving-goals", "/spending-summary"}
+NO_USER_DATA = {"/", "/health"}
+
+
+def test_every_feature_has_two_user_tests():
+    # MS-063: a new feature (bills, reports, alerts, ...) fails here until this
+    # file shows Alex can't see or change Priya's data in it too.
+    features = {"/" + path.split("/")[1] for path in app.openapi()["paths"]}
+
+    missing = sorted(features - COVERED - NO_USER_DATA)
+
+    assert not missing, (
+        f"No two-user tests for {missing}. Add tests to this file showing Alex "
+        f"can't see or change Priya's data there, then add the path to COVERED."
+    )

@@ -296,6 +296,22 @@ export default function TransactionsSection({ validUser }) {
 
   return (
     <>
+      {/* The first thing on the page is the way to add something. Someone who
+          opens Transactions usually came to record one, not to read the list. */}
+      <section className="panel" id="add-transaction-section">
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">New Entry</p>
+            <h2>Add transaction</h2>
+          </div>
+        </div>
+        <TransactionForm
+          goals={goals}
+          submitLabel="Add transaction"
+          onSubmit={createTransaction}
+        />
+      </section>
+
       {showImport && (
         <ImportPanel
           validUser={validUser}
@@ -462,7 +478,7 @@ export default function TransactionsSection({ validUser }) {
           emptyHint={
             filtered
               ? 'Clear the filters above to see everything.'
-              : 'Add one below, or import a CSV or Excel file.'
+              : 'Use the form above, or import a CSV or Excel file.'
           }
           onRetry={loadTransactions}
         >
@@ -525,19 +541,6 @@ export default function TransactionsSection({ validUser }) {
         </AsyncState>
       </section>
 
-      <section className="panel" id="add-transaction-section">
-        <div className="panel-head">
-          <div className="panel-title-group">
-            <p className="mono-tag">New Entry</p>
-            <h2>Add transaction</h2>
-          </div>
-        </div>
-        <TransactionForm
-          goals={goals}
-          submitLabel="Add transaction"
-          onSubmit={createTransaction}
-        />
-      </section>
     </>
   )
 }

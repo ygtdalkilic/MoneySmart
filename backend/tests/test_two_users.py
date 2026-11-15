@@ -170,6 +170,26 @@ def test_priyas_nearly_used_up_budget_is_not_in_alexs_warnings(client, alex, pri
     assert client.get("/budgets/warnings", headers=alex).json() == []
 
 
+def test_copying_last_months_budgets_never_copies_priyas(client, alex, priya):
+    # MS-105. Priya has a budget in last month and in this month; Alex has
+    # none. His copy must find nothing to copy, and must not touch hers.
+    last_month = (TODAY.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    client.post(
+        "/budgets",
+        headers=priya["headers"],
+        json={"category": "Groceries", "amount": "300.00", "month": last_month},
+    )
+    hers_before = client.get("/budgets", headers=priya["headers"]).json()
+
+    response = client.post("/budgets/copy", headers=alex, json={})
+
+    assert response.status_code == 200
+    assert response.json()["created"] == []
+    assert response.json()["skipped"] == []
+    assert client.get("/budgets", headers=alex).json() == []
+    assert client.get("/budgets", headers=priya["headers"]).json() == hers_before
+
+
 def test_alexs_spending_summary_does_not_count_priyas_spending(client, alex, priya):
     hers = client.get("/spending-summary", headers=priya["headers"]).json()
     assert hers["current_month"] > 0

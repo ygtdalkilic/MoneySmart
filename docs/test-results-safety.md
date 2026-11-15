@@ -4,7 +4,9 @@ Before the app is online for anyone with the link, two questions had to have a
 clear answer: **can one person reach another person's data**, and **is any
 password or key on GitHub**. This is what was checked, how, and what was found.
 
-Checked on `main` at `5aa48e2` (2026-11-08), plus the two guards added with
+Checked on `main` at `5aa48e2` (2026-11-08), and again at `8146fe4`
+(2026-11-15) after the reports API (#138) and the week 9 hardening (#139)
+were merged, plus the two guards added with
 this write-up (sections 3 and 7).
 
 ---
@@ -15,7 +17,7 @@ this write-up (sections 3 and 7).
 |------------------|--------|
 | Every router takes `user: CurrentUser`; `test_every_route_needs_login.py` passes | pass |
 | No route reads a `user_id` from the request | pass |
-| `test_two_users.py` covers every feature | pass for every feature on `main`. Bills, reports and alerts aren't merged yet; a new test fails until they are covered too |
+| `test_two_users.py` covers every feature | pass for every feature on `main`, including reports (test added here). Bills and alerts aren't merged yet; a new test fails until they are covered too |
 | No real database string or `JWT_SECRET` anywhere in the git history | pass |
 | `render.yaml` has no secret values | pass |
 | Passwords hashed with bcrypt; login gives the same answer for a wrong email and a wrong password | pass |
@@ -35,6 +37,7 @@ These are all the routes on `main`. Only the first four answer without a login.
 | Budgets | `GET`/`POST /budgets`, `GET /budgets/warnings`, `GET`/`PATCH`/`DELETE /budgets/{id}` |
 | Saving goals | `GET`/`POST /saving-goals`, `GET`/`PATCH`/`DELETE /saving-goals/{id}` |
 | Spending summary | `GET /spending-summary`, `GET /spending-summary/estimate` |
+| Reports | `GET /reports` |
 
 * Every protected route takes `user: CurrentUser`, which reads the user from
   the signed login token (`app/security.py`). A missing, made-up, expired or
@@ -70,9 +73,16 @@ the CSV export and `/auth/me`.
 
 **New:** `test_every_feature_has_two_user_tests`. It lists the features the
 app has (the first part of every route's path) and fails if one isn't in the
-file's `COVERED` list. Bills, reports and alerts will therefore fail it until
-their two-user tests are added. This turns "test_two_users.py covers bills,
-reports and alerts" from something to remember into something the tests check.
+file's `COVERED` list. This turns "test_two_users.py covers bills, reports and
+alerts" from something to remember into something the tests check.
+
+It caught the first one straight away: the reports API (#138) was merged
+without two-user tests. **New:** `test_alexs_report_counts_none_of_priyas_money`
+asks for Alex's report by day, week and month while Priya has spending in the
+same week: no categories, no trend rows, totals all 0. `app/reports.py` takes
+`user: CurrentUser`, filters every query on `user_id`, and picks its only
+SQL fragment (the grouping) from a fixed dictionary, so no request text
+reaches the SQL. Bills and alerts will fail the test until theirs are added.
 
 ## 4. No passwords or keys on GitHub
 
@@ -85,7 +95,7 @@ current files:
 | `postgresql://` | Only placeholders (`PASSWORD`, `password`, `ep-xxxx-pooler`, `...dev-branch...`) and `localhost` test databases |
 | The real Neon password, host and `JWT_SECRET` from a local `backend/.env`, searched for as exact text | Not found, in the history or the current files |
 | `jwt_secret` assignments | Only `change-me`, `change-me-with-your-own-secret`, `paste-the-generated-value-here`, the settings field, and the test-only value |
-| Key formats: `sk-`, `sk-ant-`, `AKIA`, `ghp_`, `github_pat_`, `AIza`, `xox?-`, `rnd_`, `npg_`, private-key blocks | None |
+| Key formats: `sk-`, `sk-ant-`, `AKIA`, `ghp_`, `github_pat_`, `AIza`, `xox?-`, `rnd_`, `npg_`, private-key blocks | None (the only match is this list itself) |
 | Any `api_key` / `secret` / `token` / `password` with a long quoted value | None |
 
 The spending summary is worked out by our own SQL. It never called an outside
@@ -120,6 +130,12 @@ nobody has to copy anywhere.
   (`test_login_with_an_unknown_email_gives_the_same_message`) Checked against a
   running backend too: both answers were exactly
   `{"detail":"Incorrect email or password"}`.
+* **Repeated wrong passwords** (re-check of #139): the throttle added there
+  counted per email *and* the first address in `X-Forwarded-For`. The caller
+  writes that header, so a new made-up address with every guess gave a fresh
+  counter and the throttle never fired: 8 wrong passwords, 8 × 401.
+  Fixed in MS-091 (#140): counted per email only, five in a minute, then 429
+  for a minute, as decided in #105.
 
 ## 7. CORS: only our site
 
@@ -167,15 +183,17 @@ for the slides (MS-071) and later work.
 | What | Why it's acceptable for now |
 |------|-----------------------------|
 | Sign-up answers "An account with this email already exists", so unlike login it shows whether an email has an account | Usual for sign-up forms. Hiding it would need email confirmation, which is out of scope |
-| No limit on repeated wrong passwords | Planned: MS-091 (#105), v0.10 |
+| Anyone can create any number of accounts (no limit on sign-ups) | Listed in `docs/review-week9.md`. A limit per caller has the same forged-header problem as login had, so it needs a decision, not a quick patch |
 | The login token is kept in the browser's `localStorage`, where a script injected into the page could read it | React escapes everything it shows, and the frontend never inserts raw HTML (no `dangerouslySetInnerHTML`, `innerHTML` or `eval`). Tokens expire after 60 minutes |
 | Logging out only forgets the token in that browser; a copied token keeps working until it expires | The server keeps no sessions by design (README, "Authentication"). At most 60 minutes |
 
 ## Still to check
 
-* **Bills, reports, alerts:** when MS-097, MS-099 and MS-101 are merged,
+* **Bills, alerts:** when MS-097 and MS-101 are merged,
   `test_every_route_needs_login.py` checks their routes automatically, and
   `test_every_feature_has_two_user_tests` fails until each has two-user tests.
+  Copying budgets (`POST /budgets/copy`, MS-105, #141) brings its own
+  two-user test.
 * **Live app (MS-047):** repeat the CORS check in section 7 against the real
   addresses, and confirm `DATABASE_URL` and `JWT_SECRET` appear only in the
   backend's Environment tab on Render.
@@ -196,5 +214,7 @@ pytest tests/test_config.py tests/test_every_route_needs_login.py tests/test_two
 * Starting the backend with `CORS_ORIGINS=*` stops it with
   `'*' is not a website address like https://moneysmart-web.onrender.com`.
 * Whole suite, against a local test database built from `schema.sql` and
-  `seed-data.sql`: **281 passed** (275 before, plus 5 CORS tests and the new
-  two-user test).
+  `seed-data.sql`: **281 passed** on 2026-11-08 (275 before, plus 5 CORS tests
+  and the new two-user test). Again on 2026-11-15 with `main` merged in:
+  **337 passed** (330 on `main`, plus the 5 CORS tests, the guard and the
+  reports two-user test).

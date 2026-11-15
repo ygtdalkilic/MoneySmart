@@ -29,7 +29,7 @@ seed-data.sql cannot break these tests.
 
 import csv
 import io
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import text
@@ -197,6 +197,22 @@ def test_alexs_estimate_does_not_use_priyas_history(client, alex, priya):
     assert his == {"available": False, "months": [], "categories": []}
 
 
+def test_alexs_report_counts_none_of_priyas_money(client, alex, priya):
+    # MS-063: the reports API (MS-099) answers by category and over time.
+    week = {"start_date": str(TODAY - timedelta(days=7)), "end_date": str(TODAY)}
+    hers = client.get("/reports", headers=priya["headers"], params=week).json()
+    assert hers["categories"], "sanity check: Priya's spending is in her report"
+
+    for group_by in ("day", "week", "month"):
+        his = client.get("/reports", headers=alex, params={**week, "group_by": group_by})
+
+        assert his.status_code == 200
+        body = his.json()
+        assert body["categories"] == []
+        assert body["trend"] == []
+        assert all(body["totals"][field] == 0 for field in ("income", "spending", "net"))
+
+
 def test_alexs_export_has_none_of_priyas_rows(client, alex, priya):
     hers = client.get("/transactions/export", headers=priya["headers"])
     assert "priya-dinner" in hers.content.decode("utf-8-sig")
@@ -249,7 +265,9 @@ def test_auth_me_is_always_the_signed_in_user(client, alex, priya):
 # The first part of the path of every feature checked above (the import,
 # /transactions/import, is checked in test_import.py). "/" and "/health" hold
 # nobody's data.
-COVERED = {"/auth", "/transactions", "/budgets", "/saving-goals", "/spending-summary"}
+COVERED = {
+    "/auth", "/transactions", "/budgets", "/saving-goals", "/spending-summary", "/reports",
+}
 NO_USER_DATA = {"/", "/health"}
 
 

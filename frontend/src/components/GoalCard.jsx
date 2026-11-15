@@ -125,7 +125,7 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
       </p>
 
       {goal.note && (
-        <p className="muted small" style={{ background: 'var(--surface-alt)', padding: '6px 10px', borderRadius: '8px' }}>
+        <p className="card-note">
           {goal.note}
         </p>
       )}
@@ -133,15 +133,18 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
       {error && <ErrorNote message={error} />}
 
       <footer className="goal-actions">
-        <label className="inline-select">
-          Status
-          <select value={goal.status} onChange={changeStatus} disabled={busy}>
-            {STATUSES.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <div className="spacer" />
+        <select
+          className="status-select"
+          value={goal.status}
+          onChange={changeStatus}
+          disabled={busy}
+          aria-label={`Status of ${goal.name}`}
+          title="Change this goal's status"
+        >
+          {STATUSES.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
         <button
           type="button"
           className="ghost"

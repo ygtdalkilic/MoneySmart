@@ -8,12 +8,18 @@ from app.auth import router as auth_router
 from app.budgets import router as budgets_router
 from app.config import get_settings
 from app.database import get_db
+from app.http_security import SecurityHeadersMiddleware
 from app.imports import router as imports_router
 from app.saving_goals import router as saving_goals_router
 from app.transactions import router as transactions_router
 from app.spending_summary import router as spending_summary_router
+from app.reports import router as reports_router
 
 app = FastAPI(title="MoneySmart API")
+
+# Security headers on every response. Added before CORS so it wraps outside
+# it and the headers are present on preflight replies too.
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Lets the hosted frontend call the hosted backend from the browser (see
 # docs/deployment-tryout.md). Off unless CORS_ORIGINS is set. The login token
@@ -46,6 +52,8 @@ app.include_router(spending_summary_router)
 
 # Register the CSV/Excel import (POST /transactions/import)
 app.include_router(imports_router)
+
+app.include_router(reports_router)
 
 @app.get("/")
 def root():

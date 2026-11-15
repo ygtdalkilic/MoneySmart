@@ -6,6 +6,7 @@ up (WARNING, from the budget's own threshold, 80% by default) or over
 a fresh account, so the seeded data cannot change the result.
 """
 
+import calendar
 from datetime import date, timedelta
 
 import pytest
@@ -13,6 +14,20 @@ import pytest
 PASSWORD = "Password123!"
 
 TODAY = date.today()
+
+# Budgets cover a calendar month (change 002), so tests name a month rather
+# than a pair of dates.
+def month_of(day):
+    return f"{day.year:04d}-{day.month:02d}"
+
+
+def months_back(count):
+    """The month `count` months before this one, as "YYYY-MM"."""
+    index = TODAY.year * 12 + (TODAY.month - 1) - count
+    return f"{index // 12:04d}-{index % 12 + 1:02d}"
+
+
+THIS_MONTH = month_of(TODAY)
 
 
 def sign_up(client, email):
@@ -23,6 +38,12 @@ def sign_up(client, email):
     return {"Authorization": f"Bearer {token}"}
 
 
+def last_day_of(month):
+    """The last day of "YYYY-MM"."""
+    year, number = (int(part) for part in month.split("-"))
+    return date(year, number, calendar.monthrange(year, number)[1])
+
+
 def budget_with_spending(
     client,
     headers,
@@ -30,18 +51,17 @@ def budget_with_spending(
     spent,
     *,
     threshold=80,
-    start=TODAY - timedelta(days=5),
-    end=TODAY + timedelta(days=25),
+    month=None,
 ):
-    """A $100 budget with `spent` dollars of expenses inside its period."""
+    """A $100 budget with `spent` dollars of expenses inside its month."""
+    month = month or THIS_MONTH
     budget = client.post(
         "/budgets",
         headers=headers,
         json={
             "category": category,
             "amount": "100.00",
-            "period_start": str(start),
-            "period_end": str(end),
+            "month": month,
             "alert_threshold_percent": threshold,
         },
     )
@@ -56,7 +76,8 @@ def budget_with_spending(
                 "type": "EXPENSE",
                 "amount": spent,
                 "category": category,
-                "occurred_on": str(min(end, TODAY)),
+                # Inside the budget's month, and never in the future.
+                "occurred_on": str(min(last_day_of(month), TODAY)),
             },
         )
 
@@ -123,16 +144,15 @@ def test_the_budgets_own_threshold_decides_when_it_warns(client, headers):
 
 
 def test_a_budget_from_an_earlier_period_is_not_a_warning_today(client, headers):
-    last_period = {
-        "start": TODAY - timedelta(days=40),
-        "end": TODAY - timedelta(days=10),
-    }
-    budget_with_spending(client, headers, "Dining", "150.00", **last_period)
+    last_month = months_back(1)
+    budget_with_spending(client, headers, "Dining", "150.00", month=last_month)
 
     assert warnings(client, headers) == []
 
-    # Asking about a day inside that period still finds it.
-    on_that_day = warnings(client, headers, active_on=str(TODAY - timedelta(days=20)))
+    # Asking about a day inside that month still finds it.
+    on_that_day = warnings(
+        client, headers, active_on=str(last_day_of(last_month))
+    )
 
     assert [b["category"] for b in on_that_day] == ["Dining"]
 

@@ -69,8 +69,7 @@ def priya(client, second_user):
     budget = post("/budgets", {
         "category": "Dining",
         "amount": "100.00",
-        "period_start": str(TODAY.replace(day=1)),
-        "period_end": str(TODAY.replace(year=TODAY.year + 1)),
+        "month": f"{TODAY.year:04d}-{TODAY.month:02d}",
     })
     # $90 of a $100 budget: 90% used, so it is a WARNING for Priya.
     transaction = post("/transactions", {

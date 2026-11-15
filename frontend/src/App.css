@@ -530,6 +530,10 @@
 }
 
 .bento-lime-amount {
+  /* Same face as .bento-amount-large. Without this the two hero figures sat
+     at the same font-size in different typefaces, so they read as two
+     different sizes. */
+  font-family: var(--mono);
   font-size: 48px;
   font-weight: 700;
   letter-spacing: -0.05em;
@@ -800,6 +804,38 @@
    Budgets & Goals Cards Grid
    -------------------------------------------------- */
 
+/* Each month's budgets, under a heading. The heading had no styling at all,
+   so it sat tight against the sentence above it. */
+.period-group {
+  margin-top: 26px;
+}
+
+.period-group:first-of-type {
+  margin-top: 18px;
+}
+
+.period-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+/* A note the user typed, shown back to them. It used to be a filled box the
+   same shape as a text input, which read as an empty editable field. */
+.card-note {
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .goal-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -814,6 +850,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* Fill the grid row, so cards with a note and cards without still end at
+     the same line and their footers sit level across the row. */
+  height: 100%;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -985,19 +1024,24 @@
 .goal-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
+  gap: 10px 16px;
   margin: 0;
 }
 
+/* Label above value, not beside it. Side by side with space-between, a long
+   amount ran right up to the edge of its cell and collided with the next
+   label: "Remaining $3,500.00Timeline 270d left". Stacking cannot collide
+   however long the number is. */
 .goal-stats div {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .goal-stats dt {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 11.5px;
 }
 
 .goal-stats dd {
@@ -1007,19 +1051,43 @@
   font-family: var(--mono);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
+/* A grid, not a wrapping flex row: the first cell takes the slack and the
+   buttons keep their size, so Edit and Delete stay on the line instead of
+   dropping onto a second one when a card is narrow. */
 .goal-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
+  /* Pushed to the bottom of the card, so Edit and Delete are in the same
+     place on every card instead of wherever the content happens to end. */
+  margin-top: auto;
 }
 
+/* One height for everything in a card footer, so a select and two buttons
+   do not sit at three different sizes. */
+.goal-actions button,
+.goal-actions select {
+  height: 32px;
+  padding-block: 0;
+}
+
+
+/* Cards with no status control still push their buttons to the right. */
 .goal-actions .spacer {
-  flex: 1;
+  grid-column: 1;
+}
+
+.status-select {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
 }
 
 /* --------------------------------------------------
@@ -1622,6 +1690,11 @@
   color: var(--text-h);
 }
 
+.report-filters input,
+.report-filters select {
+  min-width: 150px;
+}
+
 .report-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -1796,7 +1869,13 @@
 
   .report-filters label,
   .report-filters input,
+  .report-filters select,
   .report-filters button {
     width: 100%;
+  }
+
+  .report-filters input,
+  .report-filters select {
+    min-width: 150px;
   }
 }

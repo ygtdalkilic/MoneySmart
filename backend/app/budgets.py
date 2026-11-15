@@ -8,8 +8,17 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.amounts import check_amount, reject_exponent
 from app.categories import BUDGET_CATEGORIES, check_category
 from app.database import get_db
+from app.months import (
+    MONTH_FORMAT_HELP,
+    is_whole_month,
+    month_bounds,
+    month_end,
+    month_key,
+    month_label,
+)
 from app.security import CurrentUser
 
 
@@ -22,11 +31,68 @@ router = APIRouter(
 )
 
 
-class BudgetCreate(BaseModel):
+# A budget covers one calendar month. `month` ("2026-11") is the field the
+# app sends; period_start and period_end are still accepted so older callers
+# keep working, but only when they spell out exactly one whole month.
+#
+# This is what stops a budget being created for, say, 20 October to 18
+# November. Two such budgets for one category both covered today, so the
+# screen counted both as current, added their limits together, and measured
+# the same expense against each of them.
+MONTH_REQUIRED = 'A month is required: send month, for example "2026-11"'
+MONTH_AND_PERIOD = (
+    "Send either month, or period_start and period_end - not both"
+)
+
+
+def _whole_month_help(start: date, end: date) -> str:
+    whole_start = start.replace(day=1)
+    return (
+        f"A budget covers one whole calendar month, but {start} to {end} does "
+        f"not. For {month_label(start)} send month="
+        f'"{month_key(start)}", or period_start={whole_start} and '
+        f"period_end={month_end(whole_start)}."
+    )
+
+
+class BudgetMonthFields(BaseModel):
+    """The month handling shared by creating and updating a budget."""
+
+    def _resolve_month(self, *, month_required: bool):
+        has_period = self.period_start is not None or self.period_end is not None
+
+        if self.month is not None:
+            if has_period:
+                raise ValueError(MONTH_AND_PERIOD)
+            # month_bounds raises ValueError for anything that is not YYYY-MM.
+            self.period_start, self.period_end = month_bounds(self.month)
+            # Mark them as supplied, so an update writes the derived columns.
+            self.__pydantic_fields_set__.update({"period_start", "period_end"})
+            return self
+
+        if self.period_start is not None and self.period_end is not None:
+            if not is_whole_month(self.period_start, self.period_end):
+                raise ValueError(_whole_month_help(self.period_start, self.period_end))
+            return self
+
+        if has_period:
+            # One half of a period says nothing about which month is meant.
+            raise ValueError(
+                "period_start and period_end must be sent together, or send "
+                'month instead, for example "2026-11"'
+            )
+
+        if month_required:
+            raise ValueError(MONTH_REQUIRED)
+        return self
+
+
+class BudgetCreate(BudgetMonthFields):
     category: str = Field(min_length=1, max_length=50)
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
-    period_start: date
-    period_end: date
+    month: str | None = Field(default=None, max_length=7, description=MONTH_FORMAT_HELP)
+    period_start: date | None = None
+    period_end: date | None = None
     alert_threshold_percent: int = Field(default=80, ge=1, le=100)
     note: str | None = Field(default=None, max_length=255)
 
@@ -38,16 +104,23 @@ class BudgetCreate(BaseModel):
     def tidy_category(cls, value: str):
         return check_category(value, BUDGET_CATEGORIES)
 
+    @field_validator("note")
+    @classmethod
+    def blank_note_is_none(cls, value: str | None):
+        return None if value is None else (value.strip() or None)
+
+    _no_exponent = field_validator("amount", mode="before")(reject_exponent)
+    _amount_in_range = field_validator("amount")(check_amount)
+
     @model_validator(mode="after")
     def validate_period(self):
-        if self.period_end < self.period_start:
-            raise ValueError("period_end cannot be before period_start")
-        return self
+        return self._resolve_month(month_required=True)
 
 
-class BudgetUpdate(BaseModel):
+class BudgetUpdate(BudgetMonthFields):
     category: str | None = Field(default=None, min_length=1, max_length=50)
     amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    month: str | None = Field(default=None, max_length=7, description=MONTH_FORMAT_HELP)
     period_start: date | None = None
     period_end: date | None = None
     alert_threshold_percent: int | None = Field(default=None, ge=1, le=100)
@@ -60,17 +133,18 @@ class BudgetUpdate(BaseModel):
             return value
         return check_category(value, BUDGET_CATEGORIES)
 
-    # Only checkable here when both dates are sent; otherwise the
-    # budgets_period_valid constraint catches it against the stored value.
+    @field_validator("note")
+    @classmethod
+    def blank_note_is_none(cls, value: str | None):
+        return None if value is None else (value.strip() or None)
+
+    _no_exponent = field_validator("amount", mode="before")(reject_exponent)
+    _amount_in_range = field_validator("amount")(check_amount)
+
+    # A month is optional here: an update may change only the amount.
     @model_validator(mode="after")
     def validate_period(self):
-        if (
-            self.period_start is not None
-            and self.period_end is not None
-            and self.period_end < self.period_start
-        ):
-            raise ValueError("period_end cannot be before period_start")
-        return self
+        return self._resolve_month(month_required=False)
 
 
 # Budget row plus its spending, taken from the budget_progress view.
@@ -98,15 +172,31 @@ BUDGET_WITH_PROGRESS = """
 """
 
 
+# Every budget the API returns carries the month it covers, spelled both for
+# machines ("2026-11") and for people ("November 2026"), so no screen has to
+# work it out from the two dates.
+def _with_month(row):
+    if row is None:
+        return None
+    budget = dict(row)
+    budget["month"] = month_key(budget["period_start"])
+    budget["month_label"] = month_label(budget["period_start"])
+    return budget
+
+
+def _with_months(rows):
+    return [_with_month(row) for row in rows]
+
+
 # Filters by owner as well as id, so another user's budget is "not found".
 def _fetch_budget(db: Session, budget_id: UUID, user_id: UUID):
-    return db.execute(
+    return _with_month(db.execute(
         text(BUDGET_WITH_PROGRESS + " WHERE b.id = :budget_id AND b.user_id = :user_id"),
         {
             "budget_id": budget_id,
             "user_id": user_id
         },
-    ).mappings().first()
+    ).mappings().first())
 
 
 # Turns a constraint violation into a message the user can act on.
@@ -116,7 +206,16 @@ def _integrity_error(exc: IntegrityError, fallback: str) -> HTTPException:
     if constraint == "budgets_no_duplicate_category_per_period":
         return HTTPException(
             status_code=409,
-            detail="A budget for this category already starts on that date"
+            detail=(
+                "There is already a budget for this category in that month. "
+                "Edit that one instead of adding a second."
+            ),
+        )
+
+    if constraint == "budgets_period_is_whole_month":
+        return HTTPException(
+            status_code=400,
+            detail="A budget must cover one whole calendar month",
         )
 
     if constraint == "budgets_period_valid":
@@ -164,7 +263,10 @@ def create_budget(
                     )
                 RETURNING id
             """),
-            {**budget.model_dump(), "user_id": user["id"]},
+            {
+                **budget.model_dump(exclude={"month"}),
+                "user_id": user["id"],
+            },
         ).scalar_one()
 
         # Expenses already recorded in this category and period count
@@ -201,7 +303,7 @@ def get_budgets(
 
     query += " ORDER BY b.period_start DESC, b.category"
 
-    return db.execute(text(query), params).mappings().all()
+    return _with_months(db.execute(text(query), params).mappings().all())
 
 
 # WARNINGS
@@ -218,7 +320,7 @@ def get_budget_warnings(
     active_on: date | None = None,
     db: Session = Depends(get_db),
 ):
-    return db.execute(
+    return _with_months(db.execute(
         text(f"""
             SELECT *
             FROM ({BUDGET_WITH_PROGRESS}
@@ -235,7 +337,7 @@ def get_budget_warnings(
             "user_id": user["id"],
             "active_on": active_on or date.today(),
         },
-    ).mappings().all()
+    ).mappings().all())
 
 
 # READ ONE
@@ -266,7 +368,9 @@ def update_budget(
     user: CurrentUser,
     db: Session = Depends(get_db),
 ):
-    changes = budget.model_dump(exclude_unset=True)
+    # `month` is how the caller names the period; the columns are
+    # period_start and period_end, which _resolve_month has already filled in.
+    changes = budget.model_dump(exclude_unset=True, exclude={"month"})
 
     if not changes:
         raise HTTPException(

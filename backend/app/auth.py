@@ -1,13 +1,14 @@
 import re
 from collections.abc import Mapping
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app import rate_limit
 from app.security import (
     DUMMY_HASH,
     MAX_PASSWORD_BYTES,
@@ -28,6 +29,43 @@ router = APIRouter(
 # Loose on purpose: one @ and a dot after it. Strict patterns reject real
 # addresses; a confirmation email is the only true check.
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+# Passwords are checked for being guessable, not for having a symbol in them.
+# Composition rules ("one capital, one digit") push people toward Passw0rd!
+# and buy very little; what actually helps is length and refusing the
+# passwords that get tried first. This is the short list of those, which is
+# what a script guessing against one account would start with.
+COMMON_PASSWORDS = {
+    "password", "password1", "password123", "passw0rd", "12345678",
+    "123456789", "1234567890", "qwertyui", "qwerty123", "letmein",
+    "welcome1", "iloveyou", "admin123", "abc12345", "football",
+    "baseball", "sunshine", "princess", "trustno1", "dragon123",
+    "monkey123", "moneysmart", "changeme",
+}
+
+
+def password_problem(password: str) -> str | None:
+    """Why this password is refused, or None when it is fine."""
+    lowered = password.lower()
+
+    if lowered in COMMON_PASSWORDS:
+        return "That password is one of the first a stranger would try"
+
+    # "aaaaaaaa", "11111111".
+    if len(set(password)) < 4:
+        return "Use a password with more variety in it"
+
+    # "12345678", "abcdefgh" and the same backwards.
+    runs = sum(
+        1
+        for before, after in zip(lowered, lowered[1:])
+        if ord(after) - ord(before) in (1, -1)
+    )
+    if runs >= len(password) - 2:
+        return "Use a password that is not a simple run of characters"
+
+    return None
 
 
 # Emails are stored lowercase so Alex@x.com and alex@x.com are one account.
@@ -53,6 +91,9 @@ class RegisterRequest(BaseModel):
     def password_fits_bcrypt(cls, value: str):
         if len(value.encode()) > MAX_PASSWORD_BYTES:
             raise ValueError("Password is too long (72 bytes maximum)")
+        problem = password_problem(value)
+        if problem:
+            raise ValueError(problem)
         return value
 
     @field_validator("display_name")
@@ -107,6 +148,20 @@ def _session(user: Mapping):
         "token_type": "bearer",
         "user": user,
     }
+
+
+def _caller(request: Request) -> str:
+    """Who is asking, as well as we can tell.
+
+    Behind Render the real address is in X-Forwarded-For; its first entry is
+    the client. It can be spoofed, which is why the email is half the key:
+    the worst a forged header achieves is a fresh counter for that one email,
+    while a real attacker on one address still gets throttled per account.
+    """
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 
 def _invalid_credentials():
@@ -175,8 +230,24 @@ def register(
 @router.post("/login")
 def login(
     body: LoginRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ):
+    # Counted per email and caller together, so one person guessing cannot
+    # lock a stranger out of their own account by failing on their behalf.
+    attempt_key = f"{body.email}|{_caller(request)}"
+
+    wait = rate_limit.seconds_until_allowed(attempt_key)
+    if wait:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                "Too many sign-in attempts. Please wait a few minutes and "
+                "try again."
+            ),
+            headers={"Retry-After": str(wait)},
+        )
+
     row = db.execute(
         text(f"""
             SELECT {USER_COLUMNS}, password_hash
@@ -190,10 +261,16 @@ def login(
 
     if row is None:
         verify_password(body.password, DUMMY_HASH)
+        rate_limit.record_failure(attempt_key)
         raise _invalid_credentials()
 
     if not verify_password(body.password, row["password_hash"]):
+        rate_limit.record_failure(attempt_key)
         raise _invalid_credentials()
+
+    # A good password clears the slate, so an earlier mistyped one costs
+    # nothing the next time they sign in.
+    rate_limit.clear(attempt_key)
 
     user = {key: value for key, value in row.items() if key != "password_hash"}
 

@@ -168,6 +168,9 @@ export const api = {
   createBudget: (budget) => request('POST', '/budgets', budget),
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
+  // MS-105: { from_month, to_month } as "2026-11". Pass the browser's months,
+  // for the same reason as listBudgetWarnings.
+  copyBudgets: (months) => request('POST', '/budgets/copy', months),
 
   getReport: (filters = {}) =>
     request('GET', `/reports?${filterQuery(filters)}`),

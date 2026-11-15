@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { currentMonthKey, money } from '../format.js'
-import AsyncState from './AsyncState.jsx'
+import { currentMonthKey, money, monthKeyLabel, previousMonthKey } from '../format.js'
+import AsyncState, { ErrorNote } from './AsyncState.jsx'
 import BudgetCard from './BudgetCard.jsx'
 import BudgetForm from './BudgetForm.jsx'
 import BudgetWarnings from './BudgetWarnings.jsx'
@@ -96,7 +96,43 @@ export default function BudgetsSection({ validUser }) {
   }
 
   const thisMonth = currentMonthKey()
+  const lastMonth = previousMonthKey()
+
+  // MS-105: copy last month's budgets into this month.
+  const [copying, setCopying] = useState(false)
+  const [copyResult, setCopyResult] = useState(null)
+  const [copyError, setCopyError] = useState(null)
+
+  async function copyLastMonth() {
+    setCopying(true)
+    setCopyError(null)
+    setCopyResult(null)
+    try {
+      const result = await api.copyBudgets({ from_month: lastMonth, to_month: thisMonth })
+      const count = result.created.length
+      setCopyResult(
+        count === 0
+          ? `Nothing to copy: ${monthKeyLabel(thisMonth)} already has these budgets.`
+          : `Copied ${count} budget${count === 1 ? '' : 's'} from ${monthKeyLabel(lastMonth)}.`,
+      )
+      await loadBudgets()
+      budgetsChanged()
+    } catch (err) {
+      setCopyError(err.message)
+    } finally {
+      setCopying(false)
+    }
+  }
+
   const current = budgets.filter((b) => b.month === thisMonth)
+  // Offered only on an empty month that has something to copy, so the button
+  // goes away as soon as it has done its job.
+  const canCopy =
+    validUser &&
+    !loading &&
+    !error &&
+    current.length === 0 &&
+    budgets.some((b) => b.month === lastMonth)
   const totals = current.reduce(
     (acc, b) => {
       acc.limit += Number(b.amount)
@@ -117,7 +153,23 @@ export default function BudgetsSection({ validUser }) {
             <p className="mono-tag">New Category Limit</p>
             <h2>Add budget</h2>
           </div>
+          {canCopy && (
+            <div className="form-actions">
+              <button type="button" onClick={copyLastMonth} disabled={copying}>
+                {copying ? 'Copying…' : 'Copy from last month'}
+              </button>
+            </div>
+          )}
         </div>
+        {canCopy && (
+          <p className="muted small">
+            {monthKeyLabel(thisMonth)} has no budgets yet. Copy
+            {' '}{monthKeyLabel(lastMonth)}&apos;s categories and limits, then
+            adjust any that should change.
+          </p>
+        )}
+        {copyResult && <p className="muted small" role="status">{copyResult}</p>}
+        {copyError && <ErrorNote message={copyError} />}
         <BudgetForm submitLabel="Add budget" onSubmit={createBudget} />
       </section>
 

@@ -1,8 +1,8 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +18,7 @@ from app.months import (
     month_end,
     month_key,
     month_label,
+    parse_month,
 )
 from app.security import CurrentUser
 
@@ -145,6 +146,23 @@ class BudgetUpdate(BudgetMonthFields):
     @model_validator(mode="after")
     def validate_period(self):
         return self._resolve_month(month_required=False)
+
+
+class BudgetCopy(BaseModel):
+    """Which month to copy from and to, both "2026-11". Both may be left out:
+    to_month defaults to this month, from_month to the month before it."""
+
+    from_month: str | None = Field(default=None, max_length=7, description=MONTH_FORMAT_HELP)
+    to_month: str | None = Field(default=None, max_length=7, description=MONTH_FORMAT_HELP)
+
+    @field_validator("from_month", "to_month")
+    @classmethod
+    def month_shape(cls, value: str | None):
+        if value is None:
+            return value
+        # parse_month raises ValueError (a 422) for anything not YYYY-MM.
+        parse_month(value)
+        return value.strip()
 
 
 # Budget row plus its spending, taken from the budget_progress view.
@@ -338,6 +356,119 @@ def get_budget_warnings(
             "active_on": active_on or date.today(),
         },
     ).mappings().all())
+
+
+# COPY (MS-105)
+# On the 1st of the month: one button, and this month gets the same budgets
+# as last month. For every category budgeted in from_month that has no budget
+# in to_month, a budget is created with the same limit and warning threshold.
+# Categories that already have one are left alone and listed as skipped.
+# Notes are not copied; they usually describe the month they were written in.
+# 201 when anything was created, 200 when there was nothing to copy.
+# Declared before /{budget_id}, like /warnings.
+@router.post("/copy")
+def copy_budgets(
+    response: Response,
+    user: CurrentUser,
+    months: BudgetCopy | None = None,
+    db: Session = Depends(get_db),
+):
+    months = months or BudgetCopy()
+
+    to_start = (
+        parse_month(months.to_month) if months.to_month else date.today().replace(day=1)
+    )
+    # The month before to_month: step back one day from its 1st.
+    from_start = (
+        parse_month(months.from_month)
+        if months.from_month
+        else (to_start - timedelta(days=1)).replace(day=1)
+    )
+
+    if from_start == to_start:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose two different months to copy between",
+        )
+
+    params = {
+        "user_id": user["id"],
+        "from_start": from_start,
+        "to_start": to_start,
+        "to_end": month_end(to_start),
+    }
+
+    source = db.execute(
+        text("""
+            SELECT category
+            FROM budgets
+            WHERE user_id = :user_id
+              AND period_start = :from_start
+            ORDER BY category
+        """),
+        params,
+    ).scalars().all()
+
+    try:
+        # One budget per category per month is a database rule, so a category
+        # that already has one is skipped by the database itself, even if two
+        # copies run at once (a double click).
+        created_ids = db.execute(
+            text("""
+                INSERT INTO budgets
+                    (
+                        user_id,
+                        category,
+                        amount,
+                        period_start,
+                        period_end,
+                        alert_threshold_percent
+                    )
+                SELECT
+                    user_id,
+                    category,
+                    amount,
+                    :to_start,
+                    :to_end,
+                    alert_threshold_percent
+                FROM budgets
+                WHERE user_id = :user_id
+                  AND period_start = :from_start
+                ON CONFLICT (user_id, category, period_start) DO NOTHING
+                RETURNING id
+            """),
+            params,
+        ).scalars().all()
+
+        # Read them back through the view, so expenses already recorded this
+        # month count straight away.
+        created = _with_months(db.execute(
+            text(
+                BUDGET_WITH_PROGRESS
+                + " WHERE b.user_id = :user_id AND b.id = ANY(:ids) ORDER BY b.category"
+            ),
+            {"user_id": user["id"], "ids": list(created_ids)},
+        ).mappings().all()) if created_ids else []
+
+        db.commit()
+
+    except IntegrityError as exc:
+        db.rollback()
+
+        raise _integrity_error(exc, "Could not copy budgets") from exc
+
+    copied = {budget["category"] for budget in created}
+
+    response.status_code = (
+        status.HTTP_201_CREATED if created else status.HTTP_200_OK
+    )
+
+    return {
+        "from_month": month_key(from_start),
+        "to_month": month_key(to_start),
+        "created": created,
+        "skipped": [category for category in source if category not in copied],
+    }
 
 
 # READ ONE

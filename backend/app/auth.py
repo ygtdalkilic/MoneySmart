@@ -1,7 +1,7 @@
 import re
 from collections.abc import Mapping
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -150,20 +150,6 @@ def _session(user: Mapping):
     }
 
 
-def _caller(request: Request) -> str:
-    """Who is asking, as well as we can tell.
-
-    Behind Render the real address is in X-Forwarded-For; its first entry is
-    the client. It can be spoofed, which is why the email is half the key:
-    the worst a forged header achieves is a fresh counter for that one email,
-    while a real attacker on one address still gets throttled per account.
-    """
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
-
-
 def _invalid_credentials():
     # Same message for an unknown email and a wrong password, so the login
     # form can't be used to find out who has an account.
@@ -230,21 +216,19 @@ def register(
 @router.post("/login")
 def login(
     body: LoginRequest,
-    request: Request,
     db: Session = Depends(get_db),
 ):
-    # Counted per email and caller together, so one person guessing cannot
-    # lock a stranger out of their own account by failing on their behalf.
-    attempt_key = f"{body.email}|{_caller(request)}"
+    # MS-091: counted per email (already lowercased), and checked before the
+    # password, so while an email is locked even the right password waits.
+    # Unknown emails are counted too, so a 429 never reveals that an account
+    # exists. See app/rate_limit.py for why nothing else is in the key.
+    attempt_key = body.email
 
     wait = rate_limit.seconds_until_allowed(attempt_key)
     if wait:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=(
-                "Too many sign-in attempts. Please wait a few minutes and "
-                "try again."
-            ),
+            detail="Too many attempts. Try again in a minute.",
             headers={"Retry-After": str(wait)},
         )
 

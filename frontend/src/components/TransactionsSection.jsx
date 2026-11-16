@@ -15,7 +15,7 @@ import {
 import { ALL_CATEGORIES, CATEGORIES_FOR_TYPE } from '../categories.js'
 import { formatDate, money } from '../format.js'
 import { groupByCategory } from '../transactionGroups.js'
-import AsyncState from './AsyncState.jsx'
+import AsyncState, { ErrorNote } from './AsyncState.jsx'
 import ImportPanel from './ImportPanel.jsx'
 import Stat from './Stat.jsx'
 import TransactionCard from './TransactionCard.jsx'
@@ -67,6 +67,9 @@ function saveFile({ blob, filename }) {
 
 function CategoryGroupItem({ group, totalExpenses, onDelete }) {
   const [expanded, setExpanded] = useState(false)
+  // A failed delete is shown here, as the List and Cards views already do;
+  // before, the error was swallowed and nothing happened on screen.
+  const [deleteError, setDeleteError] = useState(null)
   const isIncome = group.type === 'INCOME'
   const share = totalExpenses > 0 && !isIncome
     ? Math.min(100, Math.round((group.total / totalExpenses) * 100))
@@ -164,7 +167,8 @@ function CategoryGroupItem({ group, totalExpenses, onDelete }) {
                         `Delete ${money(t.amount)} ${t.category}?`,
                       )
                     ) {
-                      onDelete(t.id)
+                      setDeleteError(null)
+                      onDelete(t.id).catch((err) => setDeleteError(err.message))
                     }
                   }}
                   title="Delete transaction"
@@ -176,6 +180,8 @@ function CategoryGroupItem({ group, totalExpenses, onDelete }) {
           ))}
         </div>
       )}
+
+      {deleteError && <ErrorNote message={deleteError} />}
     </div>
   )
 }

@@ -81,21 +81,27 @@ def get_spending_summary(
             },
         ).mappings().one()
 
-    current = float(result["current_month"])
-    previous = float(result["previous_month"])
+    # Postgres sums NUMERIC exactly and hands back a Decimal. Keep it a
+    # Decimal for the arithmetic below, like the rest of the app: float cannot
+    # hold most cent values exactly (202.10 is really 202.09999...), so the
+    # percentage could round the wrong way. Only the reply turns into numbers.
+    current = Decimal(result["current_month"])
+    previous = Decimal(result["previous_month"])
 
     # Not enough previous-month data for comparison
     if previous == 0:
         return {
             "available": False,
-            "current_month": current,
-            "previous_month": previous,
+            "current_month": float(current),
+            "previous_month": float(previous),
             "percent_change": None,
             "summary": None,
         }
 
     difference = current - previous
-    percent_change = abs(difference / previous) * 100
+    percent_change = (abs(difference / previous) * 100).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
 
     # This month is only partly over, so "X% less than last month" would be
     # misleading (on day 3 almost everyone has "spent less"). Say what has
@@ -110,9 +116,9 @@ def get_spending_summary(
 
     return {
         "available": True,
-        "current_month": current,
-        "previous_month": previous,
-        "percent_change": round(percent_change, 1),
+        "current_month": float(current),
+        "previous_month": float(previous),
+        "percent_change": float(percent_change),
         "summary": message,
     }
 

@@ -1,0 +1,1201 @@
+date,type,category,amount,payment_method,saving_goal,note
+2025-11-01,EXPENSE,Groceries,45.00,Debit,,Groceries
+2025-11-02,EXPENSE,Dining,14.01,Credit Card,,Lunch
+2025-11-03,EXPENSE,Transport,20.02,Cash,,Bus pass top-up
+2025-11-04,EXPENSE,Entertainment,16.03,Bank Transfer,,Movie
+2025-11-05,EXPENSE,Shopping,35.04,Debit,,Clothes
+2025-11-06,EXPENSE,Health,12.05,Credit Card,,Pharmacy
+2025-11-07,EXPENSE,Dining,5.06,Cash,,Coffee
+2025-11-08,EXPENSE,Groceries,9.07,Bank Transfer,,Snacks
+2025-11-09,EXPENSE,Utilities,40.08,Debit,,Phone bill
+2025-11-10,INCOME,Freelance,60.09,Credit Card,,Tutoring
+2025-11-11,EXPENSE,Groceries,45.10,Cash,,Groceries
+2025-11-12,EXPENSE,Dining,14.11,Bank Transfer,,Lunch
+2025-11-13,EXPENSE,Transport,20.12,Debit,,Bus pass top-up
+2025-11-14,EXPENSE,Entertainment,16.13,Credit Card,,Movie
+2025-11-15,EXPENSE,Shopping,35.14,Cash,,Clothes
+2025-11-16,EXPENSE,Health,12.15,Bank Transfer,,Pharmacy
+2025-11-17,EXPENSE,Dining,5.16,Debit,,Coffee
+2025-11-18,EXPENSE,Groceries,9.17,Credit Card,,Snacks
+2025-11-19,EXPENSE,Utilities,40.18,Cash,,Phone bill
+2025-11-20,INCOME,Freelance,60.19,Bank Transfer,,Tutoring
+2025-11-21,EXPENSE,Groceries,45.20,Debit,,Groceries
+2025-11-22,EXPENSE,Dining,14.21,Credit Card,,Lunch
+2025-11-23,EXPENSE,Transport,20.22,Cash,,Bus pass top-up
+2025-11-24,EXPENSE,Entertainment,16.23,Bank Transfer,,Movie
+2025-11-25,EXPENSE,Shopping,35.24,Debit,,Clothes
+2025-11-26,EXPENSE,Health,12.25,Credit Card,,Pharmacy
+2025-11-27,EXPENSE,Dining,5.26,Cash,,Coffee
+2025-11-28,EXPENSE,Groceries,9.27,Bank Transfer,,Snacks
+2025-11-01,EXPENSE,Utilities,40.28,Debit,,Phone bill
+2025-11-02,INCOME,Freelance,60.29,Credit Card,,Tutoring
+2025-11-03,EXPENSE,Groceries,45.30,Cash,,Groceries
+2025-11-04,EXPENSE,Dining,14.31,Bank Transfer,,Lunch
+2025-11-05,EXPENSE,Transport,20.32,Debit,,Bus pass top-up
+2025-11-06,EXPENSE,Entertainment,16.33,Credit Card,,Movie
+2025-11-07,EXPENSE,Shopping,35.34,Cash,,Clothes
+2025-11-08,EXPENSE,Health,12.35,Bank Transfer,,Pharmacy
+2025-11-09,EXPENSE,Dining,5.36,Debit,,Coffee
+2025-11-10,EXPENSE,Groceries,9.37,Credit Card,,Snacks
+2025-11-11,EXPENSE,Utilities,40.38,Cash,,Phone bill
+2025-11-12,INCOME,Freelance,60.39,Bank Transfer,,Tutoring
+2025-11-13,EXPENSE,Groceries,45.40,Debit,,Groceries
+2025-11-14,EXPENSE,Dining,14.41,Credit Card,,Lunch
+2025-11-15,EXPENSE,Transport,20.42,Cash,,Bus pass top-up
+2025-11-16,EXPENSE,Entertainment,16.43,Bank Transfer,,Movie
+2025-11-17,EXPENSE,Shopping,35.44,Debit,,Clothes
+2025-11-18,EXPENSE,Health,12.45,Credit Card,,Pharmacy
+2025-11-19,EXPENSE,Dining,5.46,Cash,,Coffee
+2025-11-20,EXPENSE,Groceries,9.47,Bank Transfer,,Snacks
+2025-11-21,EXPENSE,Utilities,40.48,Debit,,Phone bill
+2025-11-22,INCOME,Freelance,60.49,Credit Card,,Tutoring
+2025-11-23,EXPENSE,Groceries,45.50,Cash,,Groceries
+2025-11-24,EXPENSE,Dining,14.51,Bank Transfer,,Lunch
+2025-11-25,EXPENSE,Transport,20.52,Debit,,Bus pass top-up
+2025-11-26,EXPENSE,Entertainment,16.53,Credit Card,,Movie
+2025-11-27,EXPENSE,Shopping,35.54,Cash,,Clothes
+2026-02-30,EXPENSE,Health,12.55,Bank Transfer,,Pharmacy
+2025-11-01,EXPENSE,Dining,5.56,Debit,,Coffee
+2025-11-02,EXPENSE,Groceries,9.57,Credit Card,,Snacks
+2025-11-03,EXPENSE,Utilities,40.58,Cash,,Phone bill
+2025-11-04,INCOME,Freelance,60.59,Bank Transfer,,Tutoring
+2025-11-05,EXPENSE,Groceries,45.60,Debit,,Groceries
+2025-11-06,EXPENSE,Dining,14.61,Credit Card,,Lunch
+2025-11-07,EXPENSE,Transport,20.62,Cash,,Bus pass top-up
+2025-11-08,EXPENSE,Entertainment,16.63,Bank Transfer,,Movie
+2025-11-09,EXPENSE,Shopping,35.64,Debit,,Clothes
+2025-11-10,EXPENSE,Health,12.65,Credit Card,,Pharmacy
+2025-11-11,EXPENSE,Dining,5.66,Cash,,Coffee
+2025-11-12,EXPENSE,Groceries,9.67,Bank Transfer,,Snacks
+2025-11-13,EXPENSE,Utilities,40.68,Debit,,Phone bill
+2025-11-14,INCOME,Freelance,60.69,Credit Card,,Tutoring
+2025-11-15,EXPENSE,Groceries,45.70,Cash,,Groceries
+2025-11-16,EXPENSE,Dining,14.71,Bank Transfer,,Lunch
+2025-11-17,EXPENSE,Transport,20.72,Debit,,Bus pass top-up
+2025-11-18,EXPENSE,Entertainment,16.73,Credit Card,,Movie
+2025-11-19,EXPENSE,Shopping,35.74,Cash,,Clothes
+2025-11-20,EXPENSE,Health,12.75,Bank Transfer,,Pharmacy
+2025-11-21,EXPENSE,Dining,5.76,Debit,,Coffee
+2025-11-22,EXPENSE,Groceries,9.77,Credit Card,,Snacks
+2025-11-23,EXPENSE,Utilities,40.78,Cash,,Phone bill
+2025-11-24,INCOME,Freelance,60.79,Bank Transfer,,Tutoring
+2025-11-25,EXPENSE,Groceries,45.80,Debit,,Groceries
+2025-11-26,EXPENSE,Dining,14.81,Credit Card,,Lunch
+2025-11-27,EXPENSE,Transport,20.82,Cash,,Bus pass top-up
+2025-11-28,EXPENSE,Entertainment,16.83,Bank Transfer,,Movie
+2025-11-01,EXPENSE,Shopping,35.84,Debit,,Clothes
+2025-11-02,EXPENSE,Health,12.85,Credit Card,,Pharmacy
+2025-11-03,EXPENSE,Dining,,Cash,,Coffee
+2025-11-04,EXPENSE,Groceries,9.87,Bank Transfer,,Snacks
+2025-11-05,EXPENSE,Utilities,40.88,Debit,,Phone bill
+2025-11-06,INCOME,Freelance,60.89,Credit Card,,Tutoring
+2025-11-07,EXPENSE,Groceries,45.90,Cash,,Groceries
+2025-11-08,EXPENSE,Dining,14.91,Bank Transfer,,Lunch
+2025-11-09,EXPENSE,Transport,20.92,Debit,,Bus pass top-up
+2025-11-10,EXPENSE,Entertainment,16.93,Credit Card,,Movie
+2025-11-11,EXPENSE,Shopping,35.94,Cash,,Clothes
+2025-11-12,EXPENSE,Health,12.95,Bank Transfer,,Pharmacy
+2025-11-13,EXPENSE,Dining,5.96,Debit,,Coffee
+2025-11-14,EXPENSE,Groceries,9.97,Credit Card,,Snacks
+2025-11-15,EXPENSE,Utilities,40.98,Cash,,Phone bill
+2025-11-16,INCOME,Freelance,60.99,Bank Transfer,,Tutoring
+2025-12-17,EXPENSE,Groceries,46.00,Debit,,Groceries
+2025-12-18,EXPENSE,Dining,15.01,Credit Card,,Lunch
+2025-12-19,EXPENSE,Transport,21.02,Cash,,Bus pass top-up
+2025-12-20,EXPENSE,Entertainment,17.03,Bank Transfer,,Movie
+2025-12-21,EXPENSE,Shopping,36.04,Debit,,Clothes
+2025-12-22,EXPENSE,Health,13.05,Credit Card,,Pharmacy
+2025-12-23,EXPENSE,Dining,6.06,Cash,,Coffee
+2025-12-24,EXPENSE,Groceries,10.07,Bank Transfer,,Snacks
+2025-12-25,EXPENSE,Utilities,41.08,Debit,,Phone bill
+2025-12-26,INCOME,Freelance,61.09,Credit Card,,Tutoring
+2025-12-27,EXPENSE,Groceries,46.10,Cash,,Groceries
+2025-12-28,EXPENSE,Dining,15.11,Bank Transfer,,Lunch
+2025-12-01,EXPENSE,Transport,21.12,Debit,,Bus pass top-up
+2025-12-02,EXPENSE,Entertainment,17.13,Credit Card,,Movie
+2025-12-03,EXPENSE,Shopping,36.14,Cash,,Clothes
+2025-12-04,EXPENSE,Health,13.15,Bank Transfer,,Pharmacy
+2025-12-05,EXPENSE,Dining,6.16,Debit,,Coffee
+2025-12-06,EXPENSE,Groceries,10.17,Credit Card,,Snacks
+2025-12-07,EXPENSE,Utilities,-41.18,Cash,,Phone bill
+2025-12-08,INCOME,Freelance,61.19,Bank Transfer,,Tutoring
+2025-12-09,EXPENSE,Groceries,46.20,Debit,,Groceries
+2025-12-10,EXPENSE,Dining,15.21,Credit Card,,Lunch
+2025-12-11,EXPENSE,Transport,21.22,Cash,,Bus pass top-up
+2025-12-12,EXPENSE,Entertainment,17.23,Bank Transfer,,Movie
+2025-12-13,EXPENSE,Shopping,36.24,Debit,,Clothes
+2025-12-14,EXPENSE,Health,13.25,Credit Card,,Pharmacy
+2025-12-15,EXPENSE,Dining,6.26,Cash,,Coffee
+2025-12-16,EXPENSE,Groceries,10.27,Bank Transfer,,Snacks
+2025-12-17,EXPENSE,Utilities,41.28,Debit,,Phone bill
+2025-12-18,INCOME,Freelance,61.29,Credit Card,,Tutoring
+2025-12-19,EXPENSE,Groceries,46.30,Cash,,Groceries
+2025-12-20,EXPENSE,Dining,15.31,Bank Transfer,,Lunch
+2025-12-21,EXPENSE,Transport,21.32,Debit,,Bus pass top-up
+2025-12-22,EXPENSE,Entertainment,17.33,Credit Card,,Movie
+2025-12-23,EXPENSE,Shopping,36.34,Cash,,Clothes
+2025-12-24,EXPENSE,Health,13.35,Bank Transfer,,Pharmacy
+2025-12-25,EXPENSE,Dining,6.36,Debit,,Coffee
+2025-12-26,EXPENSE,Groceries,10.37,Credit Card,,Snacks
+2025-12-27,EXPENSE,Utilities,41.38,Cash,,Phone bill
+2025-12-28,INCOME,Freelance,61.39,Bank Transfer,,Tutoring
+2025-12-01,EXPENSE,Groceries,46.40,Debit,,Groceries
+2025-12-02,EXPENSE,Dining,15.41,Credit Card,,Lunch
+2025-12-03,EXPENSE,Transport,21.42,Cash,,Bus pass top-up
+2025-12-04,EXPENSE,Entertainment,17.43,Bank Transfer,,Movie
+2025-12-05,EXPENSE,Shopping,36.44,Debit,,Clothes
+2025-12-06,EXPENSE,Health,13.45,Credit Card,,Pharmacy
+2025-12-07,EXPENSE,Dining,6.46,Cash,,Coffee
+2025-12-08,EXPENSE,Groceries,10.47,Bank Transfer,,Snacks
+2025-12-09,EXPENSE,Utilities,41.48,Debit,,Phone bill
+2025-12-10,INCOME,Freelance,61.49,Credit Card,,Tutoring
+2025-12-11,EXPENSE,Groceries,46.50,Cash,,Groceries
+2025-12-12,EXPENSE,Dining,15.51,Bank Transfer,,Lunch
+2025-12-13,EXPENSE,Transport,21.52,Debit,,Bus pass top-up
+2025-12-14,EXPENSE,Entertainment,17.53,Credit Card,,Movie
+2025-12-15,EXPENSE,Shopping,36.54,Cash,,Clothes
+2025-12-16,EXPENSE,Health,13.55,Bank Transfer,,Pharmacy
+2025-12-17,EXPENSE,Dining,6.56,Debit,,Coffee
+2025-12-18,EXPENSE,Groceries,10.57,Credit Card,,Snacks
+2025-12-19,EXPENSE,Utilities,41.58,Cash,,Phone bill
+2025-12-20,INCOME,Freelance,61.59,Bank Transfer,,Tutoring
+2025-12-21,EXPENSE,Groceries,46.60,Debit,,Groceries
+2025-12-22,EXPENSE,Dining,15.61,Credit Card,,Lunch
+2025-12-23,EXPENSE,Transport,21.62,Cash,,Bus pass top-up
+2025-12-24,EXPENSE,Entertainment,17.63,Bank Transfer,,Movie
+2025-12-25,EXPENSE,Shopping,36.64,Debit,,Clothes
+2025-12-26,EXPENSE,Health,13.65,Credit Card,,Pharmacy
+2025-12-27,EXPENSE,Dining,6.66,Cash,,Coffee
+2025-12-28,EXPENSE,Groceries,10.67,Bank Transfer,,Snacks
+2025-12-01,EXPENSE,Utilities,41.68,Debit,,Phone bill
+2025-12-02,INCOME,Freelance,61.69,Credit Card,,Tutoring
+2025-12-03,EXPENSE,Groceries,46.70,Cash,,Groceries
+2025-12-04,EXPENSE,Dining,15.71,Bank Transfer,,Lunch
+2025-12-05,EXPENSE,Transport,21.72,Debit,,Bus pass top-up
+2025-12-06,EXPENSE,Entertainment,17.73,Credit Card,,Movie
+2025-12-07,EXPENSE,Shopping,36.74,Cash,,Clothes
+2025-12-08,EXPENSE,Health,13.75,Bank Transfer,,Pharmacy
+2025-12-09,EXPENSE,Dining,6.76,Debit,,Coffee
+2025-12-10,EXPENSE,Groceries,10.77,Credit Card,,Snacks
+2025-12-11,EXPENSE,Utilities,41.78,Cash,,Phone bill
+2025-12-12,INCOME,Freelance,61.79,Bank Transfer,,Tutoring
+2025-12-13,EXPENSE,Groceries,46.80,Debit,,Groceries
+2025-12-14,EXPENSE,Dining,15.81,Credit Card,,Lunch
+2025-12-15,EXPENSE,Transport,21.82,Cash,,Bus pass top-up
+2025-12-16,EXPENSE,Entertainment,17.83,Bank Transfer,,Movie
+2025-12-17,EXPENSE,Shopping,36.84,Debit,,Clothes
+2025-12-18,EXPENSE,Health,13.85,Credit Card,,Pharmacy
+2025-12-19,EXPENSE,Dining,6.86,Cash,,Coffee
+2025-12-20,EXPENSE,Groceries,10.87,Bank Transfer,,Snacks
+2025-12-21,EXPENSE,Utilities,41.88,Debit,,Phone bill
+2025-12-22,INCOME,Freelance,61.89,Credit Card,,Tutoring
+2025-12-23,EXPENSE,Groceries,46.90,Cash,,Groceries
+2025-12-24,EXPENSE,Dining,15.91,Bank Transfer,,Lunch
+2025-12-25,EXPENSE,Transport,21.92,Debit,,Bus pass top-up
+2025-12-26,EXPENSE,Entertainment,17.93,Credit Card,,Movie
+2025-12-27,EXPENSE,Shopping,36.94,Cash,,Clothes
+2025-12-28,EXPENSE,Health,13.95,Bank Transfer,,Pharmacy
+2025-12-01,EXPENSE,Dining,6.96,Debit,,Coffee
+2025-12-02,EXPENSE,Groceries,10.97,Credit Card,,Snacks
+2025-12-02,EXPENSE,Groceries,10.97,Credit Card,,Snacks
+2025-12-04,INCOME,Freelance,61.99,Bank Transfer,,Tutoring
+2026-01-05,EXPENSE,Groceries,47.00,Debit,,Groceries
+2026-01-06,EXPENSE,Dining,16.01,Credit Card,,Lunch
+2026-01-07,EXPENSE,Transport,22.02,Cash,,Bus pass top-up
+2026-01-08,EXPENSE,Entertainment,18.03,Bank Transfer,,Movie
+2026-01-09,EXPENSE,Shopping,37.04,Debit,,Clothes
+2026-01-10,EXPENSE,Health,14.05,Credit Card,,Pharmacy
+2026-01-11,EXPENSE,Dining,7.06,Cash,,Coffee
+2026-01-12,EXPENSE,Groceries,11.07,Bank Transfer,,Snacks
+2026-01-13,EXPENSE,Utilities,42.08,Debit,,Phone bill
+2026-01-14,INCOME,Freelance,62.09,Credit Card,,Tutoring
+2026-01-15,EXPENSE,Groceries,47.10,Cash,,Groceries
+2026-01-16,EXPENSE,Dining,16.11,Bank Transfer,,Lunch
+2026-01-17,EXPENSE,Transport,22.12,Debit,,Bus pass top-up
+2026-01-18,EXPENSE,Entertainment,18.13,Credit Card,,Movie
+2026-01-19,EXPENSE,Shopping,37.14,Cash,,Clothes
+2026-01-20,EXPENSE,Health,14.15,Bank Transfer,,Pharmacy
+2026-01-21,EXPENSE,Dining,7.16,Debit,,Coffee
+2026-01-22,EXPENSE,Groceries,11.17,Credit Card,,Snacks
+2026-01-23,EXPENSE,Utilities,42.18,Cash,,Phone bill
+2026-01-24,INCOME,Freelance,62.19,Bank Transfer,,Tutoring
+2026-01-25,EXPENSE,Groceries,47.20,Debit,,Groceries
+2026-01-26,EXPENSE,Dining,16.21,Credit Card,,Lunch
+2026-01-27,EXPENSE,Transport,22.22,Cash,,Bus pass top-up
+2026-01-28,EXPENSE,Entertainment,18.23,Bank Transfer,,Movie
+2026-01-01,EXPENSE,Shopping,37.24,Debit,,Clothes
+2026-01-02,EXPENSE,Health,14.25,Credit Card,,Pharmacy
+2026-01-03,EXPENSE,Dining,7.26,Cash,,Coffee
+2026-01-04,EXPENSE,Groceries,11.27,Bank Transfer,,Snacks
+2026-01-05,EXPENSE,Utilities,42.28,Debit,,Phone bill
+2026-01-06,INCOME,Freelance,62.29,Credit Card,,Tutoring
+2026-01-07,EXPENSE,Groceries,47.30,Cash,,Groceries
+2026-01-08,EXPENSE,Dining,16.31,Bank Transfer,,Lunch
+2026-01-09,EXPENSE,Transport,22.32,Debit,,Bus pass top-up
+2026-01-10,EXPENSE,Entertainment,18.33,Credit Card,,Movie
+2026-01-11,EXPENSE,Shopping,37.34,Cash,,Clothes
+2026-01-12,EXPENSE,Health,14.35,Bank Transfer,,Pharmacy
+2026-01-13,EXPENSE,Dining,7.36,Debit,,Coffee
+2026-01-14,EXPENSE,Groceries,11.37,Credit Card,,Snacks
+2026-01-15,EXPENSE,Utilities,42.38,Cash,,Phone bill
+2026-01-16,INCOME,Freelance,62.39,Bank Transfer,,Tutoring
+2026-01-17,EXPENSE,Groceries,47.40,Debit,,Groceries
+2026-01-18,EXPENSE,Dining,16.41,Credit Card,,Lunch
+2026-01-19,EXPENSE,Transport,22.42,Cash,,Bus pass top-up
+2026-01-20,EXPENSE,Entertainment,18.43,Bank Transfer,,Movie
+2026-01-21,EXPENSE,Shopping,37.44,Debit,,Clothes
+2026-01-22,EXPENSE,Health,14.45,Credit Card,,Pharmacy
+2026-01-23,EXPENSE,Dining,7.46,Cash,,Coffee
+2026-01-24,EXPENSE,Groceries,11.47,Bank Transfer,,Snacks
+2026-01-25,EXPENSE,Pet Food,42.48,Debit,,Pet food
+2026-01-26,INCOME,Freelance,62.49,Credit Card,,Tutoring
+2026-01-27,EXPENSE,Groceries,47.50,Cash,,Groceries
+2026-01-28,EXPENSE,Dining,16.51,Bank Transfer,,Lunch
+2026-01-01,EXPENSE,Transport,22.52,Debit,,Bus pass top-up
+2026-01-02,EXPENSE,Entertainment,18.53,Credit Card,,Movie
+2026-01-03,EXPENSE,Shopping,37.54,Cash,,Clothes
+2026-01-04,EXPENSE,Health,14.55,Bank Transfer,,Pharmacy
+2026-01-05,EXPENSE,Dining,7.56,Debit,,Coffee
+2026-01-06,EXPENSE,Groceries,11.57,Credit Card,,Snacks
+2026-01-07,EXPENSE,Utilities,42.58,Cash,,Phone bill
+2026-01-08,INCOME,Freelance,62.59,Bank Transfer,,Tutoring
+2026-01-09,EXPENSE,Groceries,47.60,Debit,,Groceries
+2026-01-10,EXPENSE,Dining,16.61,Credit Card,,Lunch
+2026-01-11,EXPENSE,Transport,22.62,Cash,,Bus pass top-up
+2026-01-12,EXPENSE,Entertainment,18.63,Bank Transfer,,Movie
+2026-01-13,EXPENSE,Shopping,37.64,Debit,,Clothes
+2026-01-14,EXPENSE,Health,14.65,Credit Card,,Pharmacy
+2026-01-15,EXPENSE,Dining,7.66,Cash,,Coffee
+2026-01-16,EXPENSE,Groceries,11.67,Bank Transfer,,Snacks
+2026-01-17,EXPENSE,Utilities,42.68,Debit,,Phone bill
+2026-01-18,INCOME,Freelance,62.69,Credit Card,,Tutoring
+2026-01-19,EXPENSE,Groceries,47.70,Cash,,Groceries
+2026-01-20,EXPENSE,Dining,16.71,Bank Transfer,,Lunch
+2026-01-21,EXPENSE,Transport,22.72,Debit,,Bus pass top-up
+2026-01-22,EXPENSE,Entertainment,18.73,Credit Card,,Movie
+2026-01-23,EXPENSE,Shopping,37.74,Cash,,Clothes
+2026-01-24,EXPENSE,Health,14.75,Bank Transfer,,Pharmacy
+2026-01-25,EXPENSE,Dining,7.76,Debit,,Coffee
+2026-01-26,EXPENSE,Groceries,11.77,Credit Card,,Snacks
+2026-01-27,EXPENSE,Utilities,42.78,Cash,,Phone bill
+2026-01-28,INCOME,Freelance,62.79,Bank Transfer,,Tutoring
+2026-01-01,EXPENSE,Groceries,47.80,Debit,,Groceries
+2026-01-02,EXPENSE,Dining,16.81,Credit Card,,Lunch
+2026-01-03,EXPENSE,Transport,22.82,Cash,,Bus pass top-up
+2026-01-04,EXPENSE,Entertainment,18.83,Bank Transfer,,Movie
+2026-01-05,EXPENSE,Shopping,37.84,Debit,,Clothes
+2026-01-06,EXPENSE,Health,14.85,Credit Card,,Pharmacy
+2026-01-07,EXPENSE,Dining,7.86,Cash,,Coffee
+2026-01-08,EXPENSE,Groceries,11.87,Bank Transfer,,Snacks
+2026-01-09,EXPENSE,Utilities,42.88,Debit,,Phone bill
+2026-01-10,INCOME,Freelance,62.89,Credit Card,,Tutoring
+2026-01-11,EXPENSE,Groceries,47.90,Cash,,Groceries
+2026-01-12,EXPENSE,Dining,16.91,Bank Transfer,,Lunch
+2026-01-13,EXPENSE,Transport,22.92,Debit,,Bus pass top-up
+2026-01-14,EXPENSE,Entertainment,18.93,Credit Card,,Movie
+2026-01-15,EXPENSE,Shopping,37.94,Cash,,Clothes
+2026-01-16,EXPENSE,Health,14.95,Bank Transfer,,Pharmacy
+2026-01-17,EXPENSE,Dining,7.96,Debit,,Coffee
+2026-01-18,EXPENSE,Groceries,11.97,Credit Card,,Snacks
+2026-01-19,EXPENSE,Utilities,42.98,Cash,,Phone bill
+2026-01-20,INCOME,Freelance,62.99,Bank Transfer,,Tutoring
+2026-02-21,EXPENSE,Groceries,48.00,Debit,,Groceries
+2026-02-22,EXPENSE,Dining,17.01,Credit Card,,Lunch
+2026-02-23,EXPENSE,Transport,23.02,Cash,,Bus pass top-up
+2026-02-24,EXPENSE,Entertainment,19.03,Bank Transfer,,Movie
+2026-02-25,EXPENSE,Shopping,38.04,Debit,,Clothes
+2026-02-26,EXPENSE,Health,15.05,Credit Card,,Pharmacy
+2026-02-27,EXPENSE,Dining,8.06,Cash,,Coffee
+2026-02-28,EXPENSE,Groceries,12.07,Bank Transfer,,Snacks
+2026-02-01,EXPENSE,Utilities,43.08,Debit,,Phone bill
+2026-02-02,INCOME,Freelance,63.09,Credit Card,,Tutoring
+2026-02-03,EXPENSE,Groceries,48.10,Cash,,Groceries
+2026-02-04,EXPENSE,Dining,17.11,Bank Transfer,,Lunch
+2026-02-05,EXPENSE,Transport,23.12,Debit,,Bus pass top-up
+2026-02-06,EXPENSE,Entertainment,19.13,Credit Card,,Movie
+2026-02-07,EXPENSE,Shopping,38.14,Cash,,Clothes
+2026-02-08,EXPENSE,Health,15.15,Bank Transfer,,Pharmacy
+2026-02-09,EXPENSE,Dining,8.16,Debit,,Coffee
+2026-02-10,EXPENSE,Groceries,12.17,Credit Card,,Snacks
+2026-02-11,EXPENSE,Utilities,43.18,Cash,,Phone bill
+2026-02-12,INCOME,Freelance,63.19,Bank Transfer,,Tutoring
+2026-02-13,EXPENSE,Groceries,48.20,Debit,,Groceries
+2026-02-14,EXPENSE,Dining,17.21,Credit Card,,Lunch
+2026-02-15,EXPENSE,Transport,23.22,Cash,,Bus pass top-up
+2026-02-16,EXPENSE,Entertainment,19.23,Bank Transfer,,Movie
+2026-02-17,EXPENSE,Shopping,38.24,Debit,,Clothes
+2026-02-18,EXPENSE,Health,15.25,Credit Card,,Pharmacy
+2026-02-19,EXPENSE,Dining,8.26,Cash,,Coffee
+2026-02-20,EXPENSE,Groceries,12.27,Bank Transfer,,Snacks
+2026-02-21,EXPENSE,Utilities,43.28,Debit,,Phone bill
+2026-02-22,INCOME,Freelance,63.29,Credit Card,,Tutoring
+2026-02-23,EXPENSE,Groceries,48.30,Cash,,Groceries
+2026-02-30,EXPENSE,Dining,17.31,Bank Transfer,,Lunch
+2026-02-25,EXPENSE,Transport,23.32,Debit,,Bus pass top-up
+2026-02-26,EXPENSE,Entertainment,19.33,Credit Card,,Movie
+2026-02-27,EXPENSE,Shopping,38.34,Cash,,Clothes
+2026-02-28,EXPENSE,Health,15.35,Bank Transfer,,Pharmacy
+2026-02-01,EXPENSE,Dining,8.36,Debit,,Coffee
+2026-02-02,EXPENSE,Groceries,12.37,Credit Card,,Snacks
+2026-02-03,EXPENSE,Utilities,43.38,Cash,,Phone bill
+2026-02-04,INCOME,Freelance,63.39,Bank Transfer,,Tutoring
+2026-02-05,EXPENSE,Groceries,48.40,Debit,,Groceries
+2026-02-06,EXPENSE,Dining,17.41,Credit Card,,Lunch
+2026-02-07,EXPENSE,Transport,23.42,Cash,,Bus pass top-up
+2026-02-08,EXPENSE,Entertainment,19.43,Bank Transfer,,Movie
+2026-02-09,EXPENSE,Shopping,38.44,Debit,,Clothes
+2026-02-10,EXPENSE,Health,15.45,Credit Card,,Pharmacy
+2026-02-11,EXPENSE,Dining,8.46,Cash,,Coffee
+2026-02-12,EXPENSE,Groceries,12.47,Bank Transfer,,Snacks
+2026-02-13,EXPENSE,Utilities,43.48,Debit,,Phone bill
+2026-02-14,INCOME,Freelance,63.49,Credit Card,,Tutoring
+2026-02-15,EXPENSE,Groceries,48.50,Cash,,Groceries
+2026-02-16,EXPENSE,Dining,17.51,Bank Transfer,,Lunch
+2026-02-17,EXPENSE,Transport,23.52,Debit,,Bus pass top-up
+2026-02-18,EXPENSE,Entertainment,19.53,Credit Card,,Movie
+2026-02-19,EXPENSE,Shopping,38.54,Cash,,Clothes
+2026-02-20,EXPENSE,Health,15.55,Bank Transfer,,Pharmacy
+2026-02-21,EXPENSE,Dining,8.56,Debit,,Coffee
+2026-02-22,EXPENSE,Groceries,12.57,Credit Card,,Snacks
+2026-02-23,EXPENSE,Utilities,43.58,Cash,,Phone bill
+2026-02-24,INCOME,Freelance,63.59,Bank Transfer,,Tutoring
+2026-02-25,EXPENSE,Groceries,48.60,Debit,,Groceries
+2026-02-26,EXPENSE,Dining,17.61,Credit Card,,Lunch
+2026-02-27,EXPENSE,Transport,23.62,Cash,,Bus pass top-up
+2026-02-28,EXPENSE,Entertainment,19.63,Bank Transfer,,Movie
+2026-02-01,EXPENSE,Shopping,38.64,Debit,,Clothes
+2026-02-02,EXPENSE,Health,15.65,Credit Card,,Pharmacy
+2026-02-03,EXPENSE,Dining,8.66,Cash,,Coffee
+2026-02-04,EXPENSE,Groceries,12.67,Bank Transfer,,Snacks
+2026-02-05,EXPENSE,Utilities,43.68,Debit,,Phone bill
+2026-02-06,INCOME,Freelance,63.69,Credit Card,,Tutoring
+2026-02-07,EXPENSE,Groceries,48.70,Cash,,Groceries
+2026-02-08,EXPENSE,Dining,17.71,Bank Transfer,,Lunch
+2026-02-09,EXPENSE,Transport,23.72,Debit,,Bus pass top-up
+2026-02-10,EXPENSE,Entertainment,19.73,Credit Card,,Movie
+2026-02-11,EXPENSE,Shopping,38.74,Cash,,Clothes
+2026-02-12,EXPENSE,Health,15.75,Bank Transfer,,Pharmacy
+2026-02-13,EXPENSE,Dining,8.76,Debit,,Coffee
+2026-02-14,EXPENSE,Groceries,12.77,Credit Card,,Snacks
+2026-02-15,EXPENSE,Utilities,43.78,Cash,,Phone bill
+2026-02-16,INCOME,Freelance,63.79,Bank Transfer,,Tutoring
+2026-02-17,EXPENSE,Groceries,48.80,Debit,,Groceries
+2026-02-18,EXPENSE,Dining,17.81,Credit Card,,Lunch
+2026-02-19,EXPENSE,Transport,23.82,Cash,,Bus pass top-up
+2026-02-20,EXPENSE,Entertainment,19.83,Bank Transfer,,Movie
+2026-02-21,EXPENSE,Shopping,38.84,Debit,,Clothes
+2026-02-22,EXPENSE,Health,15.85,Credit Card,,Pharmacy
+2026-02-23,EXPENSE,Dining,8.86,Cash,,Coffee
+2026-02-24,EXPENSE,Groceries,12.87,Bank Transfer,,Snacks
+2026-02-25,EXPENSE,Utilities,43.88,Debit,,Phone bill
+2026-02-26,INCOME,Freelance,63.89,Credit Card,,Tutoring
+2026-02-27,EXPENSE,Groceries,48.90,Cash,,Groceries
+2026-02-28,EXPENSE,Dining,17.91,Bank Transfer,,Lunch
+2026-02-01,EXPENSE,Transport,23.92,Debit,,Bus pass top-up
+2026-02-02,EXPENSE,Entertainment,19.93,Credit Card,,Movie
+2026-02-03,EXPENSE,Shopping,38.94,Cash,,Clothes
+2026-02-04,EXPENSE,Health,15.95,Bank Transfer,,Pharmacy
+2026-02-05,EXPENSE,Dining,8.96,Debit,,Coffee
+2026-02-06,EXPENSE,Groceries,12.97,Credit Card,,Snacks
+2026-02-07,EXPENSE,Utilities,43.98,Cash,,Phone bill
+2026-02-08,INCOME,Freelance,63.99,Bank Transfer,,Tutoring
+2026-03-09,EXPENSE,Groceries,49.00,Debit,,Groceries
+2026-03-10,EXPENSE,Dining,18.01,Credit Card,,Lunch
+2026-03-11,EXPENSE,Transport,24.02,Cash,,Bus pass top-up
+2026-03-12,EXPENSE,Entertainment,20.03,Bank Transfer,,Movie
+2026-03-13,EXPENSE,Shopping,39.04,Debit,,Clothes
+2026-03-14,EXPENSE,Health,16.05,Credit Card,,Pharmacy
+2026-03-15,EXPENSE,Dining,9.06,Cash,,Coffee
+2026-03-16,EXPENSE,Groceries,13.07,Bank Transfer,,Snacks
+2026-03-17,EXPENSE,Utilities,,Debit,,Phone bill
+2026-03-18,INCOME,Freelance,64.09,Credit Card,,Tutoring
+2026-03-19,EXPENSE,Groceries,49.10,Cash,,Groceries
+2026-03-20,EXPENSE,Dining,18.11,Bank Transfer,,Lunch
+2026-03-21,EXPENSE,Transport,24.12,Debit,,Bus pass top-up
+2026-03-22,EXPENSE,Entertainment,20.13,Credit Card,,Movie
+2026-03-23,EXPENSE,Shopping,39.14,Cash,,Clothes
+2026-03-24,EXPENSE,Health,16.15,Bank Transfer,,Pharmacy
+2026-03-25,EXPENSE,Dining,9.16,Debit,,Coffee
+2026-03-26,EXPENSE,Groceries,13.17,Credit Card,,Snacks
+2026-03-27,EXPENSE,Utilities,44.18,Cash,,Phone bill
+2026-03-28,INCOME,Freelance,64.19,Bank Transfer,,Tutoring
+2026-03-01,EXPENSE,Groceries,49.20,Debit,,Groceries
+2026-03-02,EXPENSE,Dining,18.21,Credit Card,,Lunch
+2026-03-03,EXPENSE,Transport,24.22,Cash,,Bus pass top-up
+2026-03-04,EXPENSE,Entertainment,20.23,Bank Transfer,,Movie
+2026-03-05,EXPENSE,Shopping,39.24,Debit,,Clothes
+2026-03-06,EXPENSE,Health,16.25,Credit Card,,Pharmacy
+2026-03-07,EXPENSE,Dining,9.26,Cash,,Coffee
+2026-03-08,EXPENSE,Groceries,13.27,Bank Transfer,,Snacks
+2026-03-09,EXPENSE,Utilities,44.28,Debit,,Phone bill
+2026-03-10,INCOME,Freelance,64.29,Credit Card,,Tutoring
+2026-03-11,EXPENSE,Groceries,49.30,Cash,,Groceries
+2026-03-12,EXPENSE,Dining,18.31,Bank Transfer,,Lunch
+2026-03-13,EXPENSE,Transport,24.32,Debit,,Bus pass top-up
+2026-03-14,EXPENSE,Entertainment,20.33,Credit Card,,Movie
+2026-03-15,EXPENSE,Shopping,39.34,Cash,,Clothes
+2026-03-16,EXPENSE,Health,16.35,Bank Transfer,,Pharmacy
+2026-03-17,EXPENSE,Dining,9.36,Debit,,Coffee
+2026-03-18,EXPENSE,Groceries,13.37,Credit Card,,Snacks
+2026-03-19,EXPENSE,Utilities,44.38,Cash,,Phone bill
+2026-03-20,INCOME,Freelance,64.39,Bank Transfer,,Tutoring
+2026-03-21,EXPENSE,Groceries,49.40,Debit,,Groceries
+2026-03-22,EXPENSE,Dining,18.41,Credit Card,,Lunch
+2026-03-23,EXPENSE,Transport,24.42,Cash,,Bus pass top-up
+2026-03-24,EXPENSE,Entertainment,20.43,Bank Transfer,,Movie
+2026-03-25,EXPENSE,Shopping,39.44,Debit,,Clothes
+2026-03-26,EXPENSE,Health,16.45,Credit Card,,Pharmacy
+2026-03-27,EXPENSE,Dining,9.46,Cash,,Coffee
+2026-03-28,EXPENSE,Groceries,13.47,Bank Transfer,,Snacks
+2026-03-01,EXPENSE,Utilities,44.48,Debit,,Phone bill
+2026-03-02,INCOME,Freelance,64.49,Credit Card,,Tutoring
+2026-03-03,EXPENSE,Groceries,49.50,Cash,,Groceries
+2026-03-04,EXPENSE,Dining,18.51,Bank Transfer,,Lunch
+2026-03-05,EXPENSE,Transport,24.52,Debit,,Bus pass top-up
+2026-03-06,EXPENSE,Entertainment,20.53,Credit Card,,Movie
+2026-03-07,EXPENSE,Shopping,39.54,Cash,,Clothes
+2026-03-08,EXPENSE,Health,16.55,Bank Transfer,,Pharmacy
+2026-03-09,EXPENSE,Dining,9.56,Debit,,Coffee
+2026-03-10,EXPENSE,Groceries,13.57,Credit Card,,Snacks
+2026-03-11,EXPENSE,Utilities,44.58,Cash,,Phone bill
+2026-03-12,INCOME,Freelance,64.59,Bank Transfer,,Tutoring
+2026-03-13,EXPENSE,Groceries,49.60,Debit,,Groceries
+2026-03-14,EXPENSE,Dining,18.61,Credit Card,,Lunch
+2026-03-15,EXPENSE,Transport,24.62,Cash,,Bus pass top-up
+2026-03-16,EXPENSE,Entertainment,20.63,Bank Transfer,,Movie
+2026-03-17,EXPENSE,Shopping,39.64,Debit,,Clothes
+2026-03-18,EXPENSE,Health,16.65,Credit Card,,Pharmacy
+2026-03-19,EXPENSE,Dining,9.66,Cash,,Coffee
+2026-03-20,EXPENSE,Groceries,13.67,Bank Transfer,,Snacks
+2026-03-21,EXPENSE,Utilities,44.68,Debit,,Phone bill
+2026-03-22,INCOME,Freelance,64.69,Credit Card,,Tutoring
+2026-03-23,EXPENSE,Groceries,49.70,Cash,,Groceries
+2026-03-24,EXPENSE,Dining,18.71,Bank Transfer,,Lunch
+2026-03-25,EXPENSE,Transport,24.72,Debit,,Bus pass top-up
+2026-03-26,EXPENSE,Entertainment,20.73,Credit Card,,Movie
+2026-03-27,EXPENSE,Shopping,39.74,Cash,,Clothes
+2026-03-28,EXPENSE,Health,16.75,Bank Transfer,,Pharmacy
+2026-03-01,EXPENSE,Dining,9.76,Debit,,Coffee
+2026-03-02,EXPENSE,Groceries,13.77,Credit Card,,Snacks
+2026-03-03,EXPENSE,Utilities,44.78,Cash,,Phone bill
+2026-03-04,INCOME,Freelance,64.79,Bank Transfer,,Tutoring
+2026-03-05,EXPENSE,Groceries,49.80,Debit,,Groceries
+2026-03-06,EXPENSE,Dining,18.81,Credit Card,,Lunch
+2026-03-07,EXPENSE,Transport,24.82,Cash,,Bus pass top-up
+2026-03-08,EXPENSE,Entertainment,20.83,Bank Transfer,,Movie
+2026-03-09,EXPENSE,Shopping,39.84,Debit,,Clothes
+2026-03-10,EXPENSE,Health,16.85,Credit Card,,Pharmacy
+2026-03-11,EXPENSE,Dining,9.86,Cash,,Coffee
+2026-03-12,EXPENSE,Groceries,13.87,Bank Transfer,,Snacks
+2026-03-13,EXPENSE,Utilities,44.88,Debit,,Phone bill
+2026-03-14,INCOME,Freelance,64.89,Credit Card,,Tutoring
+2026-03-15,EXPENSE,Groceries,49.90,Cash,,Groceries
+2026-03-16,EXPENSE,Dining,18.91,Bank Transfer,,Lunch
+2026-03-17,EXPENSE,Transport,24.92,Debit,,Bus pass top-up
+2026-03-18,EXPENSE,Entertainment,20.93,Credit Card,,Movie
+2026-03-19,EXPENSE,Shopping,39.94,Cash,,Clothes
+2026-03-20,EXPENSE,Health,16.95,Bank Transfer,,Pharmacy
+2026-03-21,EXPENSE,Dining,9.96,Debit,,Coffee
+2026-03-22,EXPENSE,Groceries,13.97,Credit Card,,Snacks
+2026-03-23,EXPENSE,Utilities,44.98,Cash,,Phone bill
+2026-03-24,INCOME,Freelance,64.99,Bank Transfer,,Tutoring
+2026-04-25,EXPENSE,Groceries,50.00,Debit,,Groceries
+2026-04-26,EXPENSE,Dining,19.01,Credit Card,,Lunch
+2026-04-27,EXPENSE,Transport,25.02,Cash,,Bus pass top-up
+2026-04-28,EXPENSE,Entertainment,-21.03,Bank Transfer,,Movie
+2026-04-01,EXPENSE,Shopping,40.04,Debit,,Clothes
+2026-04-02,EXPENSE,Health,17.05,Credit Card,,Pharmacy
+2026-04-03,EXPENSE,Dining,10.06,Cash,,Coffee
+2026-04-04,EXPENSE,Groceries,14.07,Bank Transfer,,Snacks
+2026-04-05,EXPENSE,Utilities,45.08,Debit,,Phone bill
+2026-04-06,INCOME,Freelance,65.09,Credit Card,,Tutoring
+2026-04-07,EXPENSE,Groceries,50.10,Cash,,Groceries
+2026-04-08,EXPENSE,Dining,19.11,Bank Transfer,,Lunch
+2026-04-09,EXPENSE,Transport,25.12,Debit,,Bus pass top-up
+2026-04-10,EXPENSE,Entertainment,21.13,Credit Card,,Movie
+2026-04-11,EXPENSE,Shopping,40.14,Cash,,Clothes
+2026-04-12,EXPENSE,Health,17.15,Bank Transfer,,Pharmacy
+2026-04-13,EXPENSE,Dining,10.16,Debit,,Coffee
+2026-04-14,EXPENSE,Groceries,14.17,Credit Card,,Snacks
+2026-04-15,EXPENSE,Utilities,45.18,Cash,,Phone bill
+2026-04-16,INCOME,Freelance,65.19,Bank Transfer,,Tutoring
+2026-04-17,EXPENSE,Groceries,50.20,Debit,,Groceries
+2026-04-18,EXPENSE,Dining,19.21,Credit Card,,Lunch
+2026-04-19,EXPENSE,Transport,25.22,Cash,,Bus pass top-up
+2026-04-20,EXPENSE,Entertainment,21.23,Bank Transfer,,Movie
+2026-04-21,EXPENSE,Shopping,40.24,Debit,,Clothes
+2026-04-22,EXPENSE,Health,17.25,Credit Card,,Pharmacy
+2026-04-23,EXPENSE,Dining,10.26,Cash,,Coffee
+2026-04-24,EXPENSE,Groceries,14.27,Bank Transfer,,Snacks
+2026-04-25,EXPENSE,Utilities,45.28,Debit,,Phone bill
+2026-04-26,INCOME,Freelance,65.29,Credit Card,,Tutoring
+2026-04-27,EXPENSE,Groceries,50.30,Cash,,Groceries
+2026-04-28,EXPENSE,Dining,19.31,Bank Transfer,,Lunch
+2026-04-01,EXPENSE,Transport,25.32,Debit,,Bus pass top-up
+2026-04-02,EXPENSE,Entertainment,21.33,Credit Card,,Movie
+2026-04-03,EXPENSE,Shopping,40.34,Cash,,Clothes
+2026-04-04,EXPENSE,Health,17.35,Bank Transfer,,Pharmacy
+2026-04-05,EXPENSE,Dining,10.36,Debit,,Coffee
+2026-04-06,EXPENSE,Groceries,14.37,Credit Card,,Snacks
+2026-04-07,EXPENSE,Utilities,45.38,Cash,,Phone bill
+2026-04-08,INCOME,Freelance,65.39,Bank Transfer,,Tutoring
+2026-04-09,EXPENSE,Groceries,50.40,Debit,,Groceries
+2026-04-10,EXPENSE,Dining,19.41,Credit Card,,Lunch
+2026-04-11,EXPENSE,Transport,25.42,Cash,,Bus pass top-up
+2026-04-12,EXPENSE,Entertainment,21.43,Bank Transfer,,Movie
+2026-04-13,EXPENSE,Shopping,40.44,Debit,,Clothes
+2026-04-14,EXPENSE,Health,17.45,Credit Card,,Pharmacy
+2026-04-15,EXPENSE,Dining,10.46,Cash,,Coffee
+2026-04-16,EXPENSE,Groceries,14.47,Bank Transfer,,Snacks
+2026-04-17,EXPENSE,Utilities,45.48,Debit,,Phone bill
+2026-04-18,INCOME,Freelance,65.49,Credit Card,,Tutoring
+2026-04-19,EXPENSE,Groceries,50.50,Cash,,Groceries
+2026-04-20,EXPENSE,Dining,19.51,Bank Transfer,,Lunch
+2026-04-21,EXPENSE,Transport,25.52,Debit,,Bus pass top-up
+2026-04-22,EXPENSE,Entertainment,21.53,Credit Card,,Movie
+2026-04-23,EXPENSE,Shopping,40.54,Cash,,Clothes
+2026-04-24,EXPENSE,Health,17.55,Bank Transfer,,Pharmacy
+2026-04-25,EXPENSE,Dining,10.56,Debit,,Coffee
+2026-04-26,EXPENSE,Groceries,14.57,Credit Card,,Snacks
+2026-04-27,EXPENSE,Utilities,45.58,Cash,,Phone bill
+2026-04-28,INCOME,Freelance,65.59,Bank Transfer,,Tutoring
+2026-04-01,EXPENSE,Groceries,50.60,Debit,,Groceries
+2026-04-02,EXPENSE,Dining,19.61,Credit Card,,Lunch
+2026-04-03,EXPENSE,Transport,25.62,Cash,,Bus pass top-up
+2026-04-04,EXPENSE,Entertainment,21.63,Bank Transfer,,Movie
+2026-04-05,EXPENSE,Shopping,40.64,Debit,,Clothes
+2026-04-06,EXPENSE,Health,17.65,Credit Card,,Pharmacy
+2026-04-07,EXPENSE,Dining,10.66,Cash,,Coffee
+2026-04-08,EXPENSE,Groceries,14.67,Bank Transfer,,Snacks
+2026-04-09,EXPENSE,Utilities,45.68,Debit,,Phone bill
+2026-04-10,INCOME,Freelance,65.69,Credit Card,,Tutoring
+2026-04-11,EXPENSE,Groceries,50.70,Cash,,Groceries
+2026-04-12,EXPENSE,Dining,19.71,Bank Transfer,,Lunch
+2026-04-13,EXPENSE,Transport,25.72,Debit,,Bus pass top-up
+2026-04-14,EXPENSE,Entertainment,21.73,Credit Card,,Movie
+2026-04-15,EXPENSE,Shopping,40.74,Cash,,Clothes
+2026-04-16,EXPENSE,Health,17.75,Bank Transfer,,Pharmacy
+2026-04-17,EXPENSE,Dining,10.76,Debit,,Coffee
+2026-04-18,EXPENSE,Groceries,14.77,Credit Card,,Snacks
+2026-04-19,EXPENSE,Utilities,45.78,Cash,,Phone bill
+2026-04-20,INCOME,Freelance,65.79,Bank Transfer,,Tutoring
+2026-04-21,EXPENSE,Groceries,50.80,Debit,,Groceries
+2026-04-22,EXPENSE,Dining,19.81,Credit Card,,Lunch
+2026-04-23,EXPENSE,Transport,25.82,Cash,,Bus pass top-up
+2026-04-24,EXPENSE,Entertainment,21.83,Bank Transfer,,Movie
+2026-04-25,EXPENSE,Shopping,40.84,Debit,,Clothes
+2026-04-26,EXPENSE,Health,17.85,Credit Card,,Pharmacy
+2026-04-27,EXPENSE,Dining,10.86,Cash,,Coffee
+2026-04-28,EXPENSE,Groceries,14.87,Bank Transfer,,Snacks
+2026-04-01,EXPENSE,Utilities,45.88,Debit,,Phone bill
+2026-04-02,INCOME,Freelance,65.89,Credit Card,,Tutoring
+2026-04-03,EXPENSE,Groceries,50.90,Cash,,Groceries
+2026-04-04,EXPENSE,Dining,19.91,Bank Transfer,,Lunch
+2026-04-05,EXPENSE,Transport,25.92,Debit,,Bus pass top-up
+2026-04-06,EXPENSE,Entertainment,21.93,Credit Card,,Movie
+2026-04-07,EXPENSE,Shopping,40.94,Cash,,Clothes
+2026-04-08,EXPENSE,Health,17.95,Bank Transfer,,Pharmacy
+2026-04-09,EXPENSE,Dining,10.96,Debit,,Coffee
+2026-04-10,EXPENSE,Groceries,14.97,Credit Card,,Snacks
+2026-04-10,EXPENSE,Groceries,14.97,Credit Card,,Snacks
+2026-04-12,INCOME,Freelance,65.99,Bank Transfer,,Tutoring
+2026-05-13,EXPENSE,Groceries,51.00,Debit,,Groceries
+2026-05-14,EXPENSE,Dining,20.01,Credit Card,,Lunch
+2026-05-15,EXPENSE,Transport,26.02,Cash,,Bus pass top-up
+2026-05-16,EXPENSE,Entertainment,22.03,Bank Transfer,,Movie
+2026-05-17,EXPENSE,Shopping,41.04,Debit,,Clothes
+2026-05-18,EXPENSE,Health,18.05,Credit Card,,Pharmacy
+2026-05-19,EXPENSE,Dining,11.06,Cash,,Coffee
+2026-05-20,EXPENSE,Groceries,15.07,Bank Transfer,,Snacks
+2026-05-21,EXPENSE,Utilities,46.08,Debit,,Phone bill
+2026-05-22,INCOME,Freelance,66.09,Credit Card,,Tutoring
+2026-05-23,EXPENSE,Groceries,51.10,Cash,,Groceries
+2026-05-24,EXPENSE,Dining,20.11,Bank Transfer,,Lunch
+2026-05-25,EXPENSE,Transport,26.12,Debit,,Bus pass top-up
+2026-05-26,EXPENSE,Entertainment,22.13,Credit Card,,Movie
+2026-05-27,EXPENSE,Shopping,41.14,Cash,,Clothes
+2026-05-28,EXPENSE,Health,18.15,Bank Transfer,,Pharmacy
+2026-05-01,EXPENSE,Dining,11.16,Debit,,Coffee
+2026-05-02,EXPENSE,Groceries,15.17,Credit Card,,Snacks
+2026-05-03,EXPENSE,Utilities,46.18,Cash,,Phone bill
+2026-05-04,INCOME,Freelance,66.19,Bank Transfer,,Tutoring
+2026-05-05,EXPENSE,Groceries,51.20,Debit,,Groceries
+2026-05-06,EXPENSE,Dining,20.21,Credit Card,,Lunch
+2026-05-07,EXPENSE,Transport,26.22,Cash,,Bus pass top-up
+2026-05-08,EXPENSE,Entertainment,22.23,Bank Transfer,,Movie
+2026-05-09,EXPENSE,Shopping,41.24,Debit,,Clothes
+2026-05-10,EXPENSE,Health,18.25,Credit Card,,Pharmacy
+2026-05-11,EXPENSE,Dining,11.26,Cash,,Coffee
+2026-05-12,EXPENSE,Groceries,15.27,Bank Transfer,,Snacks
+2026-05-13,EXPENSE,Utilities,46.28,Debit,,Phone bill
+2026-05-14,INCOME,Freelance,66.29,Credit Card,,Tutoring
+2026-05-15,EXPENSE,Groceries,51.30,Cash,,Groceries
+2026-05-16,EXPENSE,Dining,20.31,Bank Transfer,,Lunch
+2026-05-17,EXPENSE,Transport,26.32,Debit,,Bus pass top-up
+2026-05-18,EXPENSE,Entertainment,22.33,Credit Card,,Movie
+2026-05-19,EXPENSE,Shopping,41.34,Cash,,Clothes
+2026-05-20,EXPENSE,Health,18.35,Bank Transfer,,Pharmacy
+2026-05-21,EXPENSE,Dining,11.36,Debit,,Coffee
+2026-05-22,EXPENSE,Groceries,15.37,Credit Card,,Snacks
+2026-05-23,EXPENSE,Utilities,46.38,Cash,,Phone bill
+2026-05-24,INCOME,Freelance,66.39,Bank Transfer,,Tutoring
+2026-05-25,EXPENSE,Groceries,51.40,Debit,,Groceries
+2026-05-26,EXPENSE,Dining,20.41,Credit Card,,Lunch
+2026-05-27,EXPENSE,Transport,26.42,Cash,,Bus pass top-up
+2026-05-28,EXPENSE,Entertainment,22.43,Bank Transfer,,Movie
+2026-05-01,EXPENSE,Shopping,41.44,Debit,,Clothes
+2026-05-02,EXPENSE,Health,18.45,Credit Card,,Pharmacy
+2026-05-03,EXPENSE,Dining,11.46,Cash,,Coffee
+2026-05-04,EXPENSE,Groceries,15.47,Bank Transfer,,Snacks
+2026-05-05,EXPENSE,Pet Food,46.48,Debit,,Pet food
+2026-05-06,INCOME,Freelance,66.49,Credit Card,,Tutoring
+2026-05-07,EXPENSE,Groceries,51.50,Cash,,Groceries
+2026-05-08,EXPENSE,Dining,20.51,Bank Transfer,,Lunch
+2026-05-09,EXPENSE,Transport,26.52,Debit,,Bus pass top-up
+2026-05-10,EXPENSE,Entertainment,22.53,Credit Card,,Movie
+2026-05-11,EXPENSE,Shopping,41.54,Cash,,Clothes
+2026-05-12,EXPENSE,Health,18.55,Bank Transfer,,Pharmacy
+2026-05-13,EXPENSE,Dining,11.56,Debit,,Coffee
+2026-05-14,EXPENSE,Groceries,15.57,Credit Card,,Snacks
+2026-05-15,EXPENSE,Utilities,46.58,Cash,,Phone bill
+2026-05-16,INCOME,Freelance,66.59,Bank Transfer,,Tutoring
+2026-05-17,EXPENSE,Groceries,51.60,Debit,,Groceries
+2026-05-18,EXPENSE,Dining,20.61,Credit Card,,Lunch
+2026-05-19,EXPENSE,Transport,26.62,Cash,,Bus pass top-up
+2026-05-20,EXPENSE,Entertainment,22.63,Bank Transfer,,Movie
+2026-05-21,EXPENSE,Shopping,41.64,Debit,,Clothes
+2026-05-22,EXPENSE,Health,18.65,Credit Card,,Pharmacy
+2026-05-23,EXPENSE,Dining,11.66,Cash,,Coffee
+2026-05-24,EXPENSE,Groceries,15.67,Bank Transfer,,Snacks
+2026-05-25,EXPENSE,Utilities,46.68,Debit,,Phone bill
+2026-05-26,INCOME,Freelance,66.69,Credit Card,,Tutoring
+2026-05-27,EXPENSE,Groceries,51.70,Cash,,Groceries
+2026-05-28,EXPENSE,Dining,20.71,Bank Transfer,,Lunch
+2026-05-01,EXPENSE,Transport,26.72,Debit,,Bus pass top-up
+2026-05-02,EXPENSE,Entertainment,22.73,Credit Card,,Movie
+2026-05-03,EXPENSE,Shopping,41.74,Cash,,Clothes
+2026-05-04,EXPENSE,Health,18.75,Bank Transfer,,Pharmacy
+2026-05-05,EXPENSE,Dining,11.76,Debit,,Coffee
+2026-05-06,EXPENSE,Groceries,15.77,Credit Card,,Snacks
+2026-05-07,EXPENSE,Utilities,46.78,Cash,,Phone bill
+2026-05-08,INCOME,Freelance,66.79,Bank Transfer,,Tutoring
+2026-05-09,EXPENSE,Groceries,51.80,Debit,,Groceries
+2026-05-10,EXPENSE,Dining,20.81,Credit Card,,Lunch
+2026-05-11,EXPENSE,Transport,26.82,Cash,,Bus pass top-up
+2026-05-12,EXPENSE,Entertainment,22.83,Bank Transfer,,Movie
+2026-05-13,EXPENSE,Shopping,41.84,Debit,,Clothes
+2026-05-14,EXPENSE,Health,18.85,Credit Card,,Pharmacy
+2026-05-15,EXPENSE,Dining,11.86,Cash,,Coffee
+2026-05-16,EXPENSE,Groceries,15.87,Bank Transfer,,Snacks
+2026-05-17,EXPENSE,Utilities,46.88,Debit,,Phone bill
+2026-05-18,INCOME,Freelance,66.89,Credit Card,,Tutoring
+2026-05-19,EXPENSE,Groceries,51.90,Cash,,Groceries
+2026-05-20,EXPENSE,Dining,20.91,Bank Transfer,,Lunch
+2026-05-21,EXPENSE,Transport,26.92,Debit,,Bus pass top-up
+2026-05-22,EXPENSE,Entertainment,22.93,Credit Card,,Movie
+2026-05-23,EXPENSE,Shopping,41.94,Cash,,Clothes
+2026-05-24,EXPENSE,Health,18.95,Bank Transfer,,Pharmacy
+2026-05-25,EXPENSE,Dining,11.96,Debit,,Coffee
+2026-05-26,EXPENSE,Groceries,15.97,Credit Card,,Snacks
+2026-05-27,EXPENSE,Utilities,46.98,Cash,,Phone bill
+2026-05-28,INCOME,Freelance,66.99,Bank Transfer,,Tutoring
+2026-02-30,EXPENSE,Groceries,52.00,Debit,,Groceries
+2026-06-02,EXPENSE,Dining,21.01,Credit Card,,Lunch
+2026-06-03,EXPENSE,Transport,27.02,Cash,,Bus pass top-up
+2026-06-04,EXPENSE,Entertainment,23.03,Bank Transfer,,Movie
+2026-06-05,EXPENSE,Shopping,42.04,Debit,,Clothes
+2026-06-06,EXPENSE,Health,19.05,Credit Card,,Pharmacy
+2026-06-07,EXPENSE,Dining,12.06,Cash,,Coffee
+2026-06-08,EXPENSE,Groceries,16.07,Bank Transfer,,Snacks
+2026-06-09,EXPENSE,Utilities,47.08,Debit,,Phone bill
+2026-06-10,INCOME,Freelance,67.09,Credit Card,,Tutoring
+2026-06-11,EXPENSE,Groceries,52.10,Cash,,Groceries
+2026-06-12,EXPENSE,Dining,21.11,Bank Transfer,,Lunch
+2026-06-13,EXPENSE,Transport,27.12,Debit,,Bus pass top-up
+2026-06-14,EXPENSE,Entertainment,23.13,Credit Card,,Movie
+2026-06-15,EXPENSE,Shopping,42.14,Cash,,Clothes
+2026-06-16,EXPENSE,Health,19.15,Bank Transfer,,Pharmacy
+2026-06-17,EXPENSE,Dining,12.16,Debit,,Coffee
+2026-06-18,EXPENSE,Groceries,16.17,Credit Card,,Snacks
+2026-06-19,EXPENSE,Utilities,47.18,Cash,,Phone bill
+2026-06-20,INCOME,Freelance,67.19,Bank Transfer,,Tutoring
+2026-06-21,EXPENSE,Groceries,52.20,Debit,,Groceries
+2026-06-22,EXPENSE,Dining,21.21,Credit Card,,Lunch
+2026-06-23,EXPENSE,Transport,27.22,Cash,,Bus pass top-up
+2026-06-24,EXPENSE,Entertainment,23.23,Bank Transfer,,Movie
+2026-06-25,EXPENSE,Shopping,42.24,Debit,,Clothes
+2026-06-26,EXPENSE,Health,19.25,Credit Card,,Pharmacy
+2026-06-27,EXPENSE,Dining,12.26,Cash,,Coffee
+2026-06-28,EXPENSE,Groceries,16.27,Bank Transfer,,Snacks
+2026-06-01,EXPENSE,Utilities,47.28,Debit,,Phone bill
+2026-06-02,INCOME,Freelance,67.29,Credit Card,,Tutoring
+2026-06-03,EXPENSE,Groceries,52.30,Cash,,Groceries
+2026-06-04,EXPENSE,Dining,21.31,Bank Transfer,,Lunch
+2026-06-05,EXPENSE,Transport,27.32,Debit,,Bus pass top-up
+2026-06-06,EXPENSE,Entertainment,23.33,Credit Card,,Movie
+2026-06-07,EXPENSE,Shopping,42.34,Cash,,Clothes
+2026-06-08,EXPENSE,Health,19.35,Bank Transfer,,Pharmacy
+2026-06-09,EXPENSE,Dining,12.36,Debit,,Coffee
+2026-06-10,EXPENSE,Groceries,16.37,Credit Card,,Snacks
+2026-06-11,EXPENSE,Utilities,47.38,Cash,,Phone bill
+2026-06-12,INCOME,Freelance,67.39,Bank Transfer,,Tutoring
+2026-06-13,EXPENSE,Groceries,52.40,Debit,,Groceries
+2026-06-14,EXPENSE,Dining,21.41,Credit Card,,Lunch
+2026-06-15,EXPENSE,Transport,27.42,Cash,,Bus pass top-up
+2026-06-16,EXPENSE,Entertainment,23.43,Bank Transfer,,Movie
+2026-06-17,EXPENSE,Shopping,42.44,Debit,,Clothes
+2026-06-18,EXPENSE,Health,19.45,Credit Card,,Pharmacy
+2026-06-19,EXPENSE,Dining,12.46,Cash,,Coffee
+2026-06-20,EXPENSE,Groceries,16.47,Bank Transfer,,Snacks
+2026-06-21,EXPENSE,Utilities,47.48,Debit,,Phone bill
+2026-06-22,INCOME,Freelance,67.49,Credit Card,,Tutoring
+2026-06-23,EXPENSE,Groceries,52.50,Cash,,Groceries
+2026-06-24,EXPENSE,Dining,21.51,Bank Transfer,,Lunch
+2026-06-25,EXPENSE,Transport,27.52,Debit,,Bus pass top-up
+2026-06-26,EXPENSE,Entertainment,23.53,Credit Card,,Movie
+2026-06-27,EXPENSE,Shopping,42.54,Cash,,Clothes
+2026-06-28,EXPENSE,Health,19.55,Bank Transfer,,Pharmacy
+2026-06-01,EXPENSE,Dining,12.56,Debit,,Coffee
+2026-06-02,EXPENSE,Groceries,16.57,Credit Card,,Snacks
+2026-06-03,EXPENSE,Utilities,47.58,Cash,,Phone bill
+2026-06-04,INCOME,Freelance,67.59,Bank Transfer,,Tutoring
+2026-06-05,EXPENSE,Groceries,52.60,Debit,,Groceries
+2026-06-06,EXPENSE,Dining,21.61,Credit Card,,Lunch
+2026-06-07,EXPENSE,Transport,27.62,Cash,,Bus pass top-up
+2026-06-08,EXPENSE,Entertainment,23.63,Bank Transfer,,Movie
+2026-06-09,EXPENSE,Shopping,42.64,Debit,,Clothes
+2026-06-10,EXPENSE,Health,19.65,Credit Card,,Pharmacy
+2026-06-11,EXPENSE,Dining,12.66,Cash,,Coffee
+2026-06-12,EXPENSE,Groceries,16.67,Bank Transfer,,Snacks
+2026-06-13,EXPENSE,Utilities,47.68,Debit,,Phone bill
+2026-06-14,INCOME,Freelance,67.69,Credit Card,,Tutoring
+2026-06-15,EXPENSE,Groceries,52.70,Cash,,Groceries
+2026-06-16,EXPENSE,Dining,21.71,Bank Transfer,,Lunch
+2026-06-17,EXPENSE,Transport,27.72,Debit,,Bus pass top-up
+2026-06-18,EXPENSE,Entertainment,23.73,Credit Card,,Movie
+2026-06-19,EXPENSE,Shopping,42.74,Cash,,Clothes
+2026-06-20,EXPENSE,Health,19.75,Bank Transfer,,Pharmacy
+2026-06-21,EXPENSE,Dining,12.76,Debit,,Coffee
+2026-06-22,EXPENSE,Groceries,16.77,Credit Card,,Snacks
+2026-06-23,EXPENSE,Utilities,47.78,Cash,,Phone bill
+2026-06-24,INCOME,Freelance,67.79,Bank Transfer,,Tutoring
+2026-06-25,EXPENSE,Groceries,52.80,Debit,,Groceries
+2026-06-26,EXPENSE,Dining,21.81,Credit Card,,Lunch
+2026-06-27,EXPENSE,Transport,27.82,Cash,,Bus pass top-up
+2026-06-28,EXPENSE,Entertainment,23.83,Bank Transfer,,Movie
+2026-06-01,EXPENSE,Shopping,42.84,Debit,,Clothes
+2026-06-02,EXPENSE,Health,19.85,Credit Card,,Pharmacy
+2026-06-03,EXPENSE,Dining,12.86,Cash,,Coffee
+2026-06-04,EXPENSE,Groceries,16.87,Bank Transfer,,Snacks
+2026-06-05,EXPENSE,Utilities,47.88,Debit,,Phone bill
+2026-06-06,INCOME,Freelance,67.89,Credit Card,,Tutoring
+2026-06-07,EXPENSE,Groceries,52.90,Cash,,Groceries
+2026-06-08,EXPENSE,Dining,21.91,Bank Transfer,,Lunch
+2026-06-09,EXPENSE,Transport,27.92,Debit,,Bus pass top-up
+2026-06-10,EXPENSE,Entertainment,23.93,Credit Card,,Movie
+2026-06-11,EXPENSE,Shopping,42.94,Cash,,Clothes
+2026-06-12,EXPENSE,Health,19.95,Bank Transfer,,Pharmacy
+2026-06-13,EXPENSE,Dining,12.96,Debit,,Coffee
+2026-06-14,EXPENSE,Groceries,16.97,Credit Card,,Snacks
+2026-06-15,EXPENSE,Utilities,47.98,Cash,,Phone bill
+2026-06-16,INCOME,Freelance,67.99,Bank Transfer,,Tutoring
+2026-07-17,EXPENSE,Groceries,53.00,Debit,,Groceries
+2026-07-18,EXPENSE,Dining,22.01,Credit Card,,Lunch
+2026-07-19,EXPENSE,Transport,28.02,Cash,,Bus pass top-up
+2026-07-20,EXPENSE,Entertainment,24.03,Bank Transfer,,Movie
+2026-07-21,EXPENSE,Shopping,43.04,Debit,,Clothes
+2026-07-22,EXPENSE,Health,20.05,Credit Card,,Pharmacy
+2026-07-23,EXPENSE,Dining,13.06,Cash,,Coffee
+2026-07-24,EXPENSE,Groceries,,Bank Transfer,,Snacks
+2026-07-25,EXPENSE,Utilities,48.08,Debit,,Phone bill
+2026-07-26,INCOME,Freelance,68.09,Credit Card,,Tutoring
+2026-07-27,EXPENSE,Groceries,53.10,Cash,,Groceries
+2026-07-28,EXPENSE,Dining,22.11,Bank Transfer,,Lunch
+2026-07-01,EXPENSE,Transport,28.12,Debit,,Bus pass top-up
+2026-07-02,EXPENSE,Entertainment,24.13,Credit Card,,Movie
+2026-07-03,EXPENSE,Shopping,43.14,Cash,,Clothes
+2026-07-04,EXPENSE,Health,20.15,Bank Transfer,,Pharmacy
+2026-07-05,EXPENSE,Dining,13.16,Debit,,Coffee
+2026-07-06,EXPENSE,Groceries,17.17,Credit Card,,Snacks
+2026-07-07,EXPENSE,Utilities,48.18,Cash,,Phone bill
+2026-07-08,INCOME,Freelance,68.19,Bank Transfer,,Tutoring
+2026-07-09,EXPENSE,Groceries,53.20,Debit,,Groceries
+2026-07-10,EXPENSE,Dining,22.21,Credit Card,,Lunch
+2026-07-11,EXPENSE,Transport,28.22,Cash,,Bus pass top-up
+2026-07-12,EXPENSE,Entertainment,24.23,Bank Transfer,,Movie
+2026-07-13,EXPENSE,Shopping,43.24,Debit,,Clothes
+2026-07-14,EXPENSE,Health,20.25,Credit Card,,Pharmacy
+2026-07-15,EXPENSE,Dining,13.26,Cash,,Coffee
+2026-07-16,EXPENSE,Groceries,17.27,Bank Transfer,,Snacks
+2026-07-17,EXPENSE,Utilities,48.28,Debit,,Phone bill
+2026-07-18,INCOME,Freelance,68.29,Credit Card,,Tutoring
+2026-07-19,EXPENSE,Groceries,53.30,Cash,,Groceries
+2026-07-20,EXPENSE,Dining,22.31,Bank Transfer,,Lunch
+2026-07-21,EXPENSE,Transport,28.32,Debit,,Bus pass top-up
+2026-07-22,EXPENSE,Entertainment,24.33,Credit Card,,Movie
+2026-07-23,EXPENSE,Shopping,43.34,Cash,,Clothes
+2026-07-24,EXPENSE,Health,20.35,Bank Transfer,,Pharmacy
+2026-07-25,EXPENSE,Dining,13.36,Debit,,Coffee
+2026-07-26,EXPENSE,Groceries,17.37,Credit Card,,Snacks
+2026-07-27,EXPENSE,Utilities,48.38,Cash,,Phone bill
+2026-07-28,INCOME,Freelance,68.39,Bank Transfer,,Tutoring
+2026-07-01,EXPENSE,Groceries,53.40,Debit,,Groceries
+2026-07-02,EXPENSE,Dining,22.41,Credit Card,,Lunch
+2026-07-03,EXPENSE,Transport,28.42,Cash,,Bus pass top-up
+2026-07-04,EXPENSE,Entertainment,24.43,Bank Transfer,,Movie
+2026-07-05,EXPENSE,Shopping,43.44,Debit,,Clothes
+2026-07-06,EXPENSE,Health,20.45,Credit Card,,Pharmacy
+2026-07-07,EXPENSE,Dining,13.46,Cash,,Coffee
+2026-07-08,EXPENSE,Groceries,17.47,Bank Transfer,,Snacks
+2026-07-09,EXPENSE,Utilities,48.48,Debit,,Phone bill
+2026-07-10,INCOME,Freelance,68.49,Credit Card,,Tutoring
+2026-07-11,EXPENSE,Groceries,53.50,Cash,,Groceries
+2026-07-12,EXPENSE,Dining,22.51,Bank Transfer,,Lunch
+2026-07-13,EXPENSE,Transport,28.52,Debit,,Bus pass top-up
+2026-07-14,EXPENSE,Entertainment,24.53,Credit Card,,Movie
+2026-07-15,EXPENSE,Shopping,43.54,Cash,,Clothes
+2026-07-16,EXPENSE,Health,20.55,Bank Transfer,,Pharmacy
+2026-07-17,EXPENSE,Dining,13.56,Debit,,Coffee
+2026-07-18,EXPENSE,Groceries,17.57,Credit Card,,Snacks
+2026-07-19,EXPENSE,Utilities,48.58,Cash,,Phone bill
+2026-07-20,INCOME,Freelance,68.59,Bank Transfer,,Tutoring
+2026-07-21,EXPENSE,Groceries,53.60,Debit,,Groceries
+2026-07-22,EXPENSE,Dining,22.61,Credit Card,,Lunch
+2026-07-23,EXPENSE,Transport,28.62,Cash,,Bus pass top-up
+2026-07-24,EXPENSE,Entertainment,24.63,Bank Transfer,,Movie
+2026-07-25,EXPENSE,Shopping,43.64,Debit,,Clothes
+2026-07-26,EXPENSE,Health,20.65,Credit Card,,Pharmacy
+2026-07-27,EXPENSE,Dining,13.66,Cash,,Coffee
+2026-07-28,EXPENSE,Groceries,17.67,Bank Transfer,,Snacks
+2026-07-01,EXPENSE,Utilities,48.68,Debit,,Phone bill
+2026-07-02,INCOME,Freelance,68.69,Credit Card,,Tutoring
+2026-07-03,EXPENSE,Groceries,53.70,Cash,,Groceries
+2026-07-04,EXPENSE,Dining,22.71,Bank Transfer,,Lunch
+2026-07-05,EXPENSE,Transport,28.72,Debit,,Bus pass top-up
+2026-07-06,EXPENSE,Entertainment,24.73,Credit Card,,Movie
+2026-07-07,EXPENSE,Shopping,43.74,Cash,,Clothes
+2026-07-08,EXPENSE,Health,20.75,Bank Transfer,,Pharmacy
+2026-07-09,EXPENSE,Dining,13.76,Debit,,Coffee
+2026-07-10,EXPENSE,Groceries,17.77,Credit Card,,Snacks
+2026-07-11,EXPENSE,Utilities,48.78,Cash,,Phone bill
+2026-07-12,INCOME,Freelance,68.79,Bank Transfer,,Tutoring
+2026-07-13,EXPENSE,Groceries,53.80,Debit,,Groceries
+2026-07-14,EXPENSE,Dining,22.81,Credit Card,,Lunch
+2026-07-15,EXPENSE,Transport,28.82,Cash,,Bus pass top-up
+2026-07-16,EXPENSE,Entertainment,24.83,Bank Transfer,,Movie
+2026-07-17,EXPENSE,Shopping,43.84,Debit,,Clothes
+2026-07-18,EXPENSE,Health,20.85,Credit Card,,Pharmacy
+2026-07-19,EXPENSE,Dining,13.86,Cash,,Coffee
+2026-07-20,EXPENSE,Groceries,17.87,Bank Transfer,,Snacks
+2026-07-21,EXPENSE,Utilities,48.88,Debit,,Phone bill
+2026-07-22,INCOME,Freelance,68.89,Credit Card,,Tutoring
+2026-07-23,EXPENSE,Groceries,53.90,Cash,,Groceries
+2026-07-24,EXPENSE,Dining,22.91,Bank Transfer,,Lunch
+2026-07-25,EXPENSE,Transport,28.92,Debit,,Bus pass top-up
+2026-07-26,EXPENSE,Entertainment,24.93,Credit Card,,Movie
+2026-07-27,EXPENSE,Shopping,43.94,Cash,,Clothes
+2026-07-28,EXPENSE,Health,20.95,Bank Transfer,,Pharmacy
+2026-07-01,EXPENSE,Dining,13.96,Debit,,Coffee
+2026-07-02,EXPENSE,Groceries,17.97,Credit Card,,Snacks
+2026-07-03,EXPENSE,Utilities,-48.98,Cash,,Phone bill
+2026-07-04,INCOME,Freelance,68.99,Bank Transfer,,Tutoring
+2026-08-05,EXPENSE,Groceries,54.00,Debit,,Groceries
+2026-08-06,EXPENSE,Dining,23.01,Credit Card,,Lunch
+2026-08-07,EXPENSE,Transport,29.02,Cash,,Bus pass top-up
+2026-08-08,EXPENSE,Entertainment,25.03,Bank Transfer,,Movie
+2026-08-09,EXPENSE,Shopping,44.04,Debit,,Clothes
+2026-08-10,EXPENSE,Health,21.05,Credit Card,,Pharmacy
+2026-08-11,EXPENSE,Dining,14.06,Cash,,Coffee
+2026-08-12,EXPENSE,Groceries,18.07,Bank Transfer,,Snacks
+2026-08-13,EXPENSE,Utilities,49.08,Debit,,Phone bill
+2026-08-14,INCOME,Freelance,69.09,Credit Card,,Tutoring
+2026-08-15,EXPENSE,Groceries,54.10,Cash,,Groceries
+2026-08-16,EXPENSE,Dining,23.11,Bank Transfer,,Lunch
+2026-08-17,EXPENSE,Transport,29.12,Debit,,Bus pass top-up
+2026-08-18,EXPENSE,Entertainment,25.13,Credit Card,,Movie
+2026-08-19,EXPENSE,Shopping,44.14,Cash,,Clothes
+2026-08-20,EXPENSE,Health,21.15,Bank Transfer,,Pharmacy
+2026-08-21,EXPENSE,Dining,14.16,Debit,,Coffee
+2026-08-22,EXPENSE,Groceries,18.17,Credit Card,,Snacks
+2026-08-23,EXPENSE,Utilities,49.18,Cash,,Phone bill
+2026-08-24,INCOME,Freelance,69.19,Bank Transfer,,Tutoring
+2026-08-25,EXPENSE,Groceries,54.20,Debit,,Groceries
+2026-08-26,EXPENSE,Dining,23.21,Credit Card,,Lunch
+2026-08-27,EXPENSE,Transport,29.22,Cash,,Bus pass top-up
+2026-08-28,EXPENSE,Entertainment,25.23,Bank Transfer,,Movie
+2026-08-01,EXPENSE,Shopping,44.24,Debit,,Clothes
+2026-08-02,EXPENSE,Health,21.25,Credit Card,,Pharmacy
+2026-08-03,EXPENSE,Dining,14.26,Cash,,Coffee
+2026-08-04,EXPENSE,Groceries,18.27,Bank Transfer,,Snacks
+2026-08-05,EXPENSE,Utilities,49.28,Debit,,Phone bill
+2026-08-06,INCOME,Freelance,69.29,Credit Card,,Tutoring
+2026-08-07,EXPENSE,Groceries,54.30,Cash,,Groceries
+2026-08-08,EXPENSE,Dining,23.31,Bank Transfer,,Lunch
+2026-08-09,EXPENSE,Transport,29.32,Debit,,Bus pass top-up
+2026-08-10,EXPENSE,Entertainment,25.33,Credit Card,,Movie
+2026-08-11,EXPENSE,Shopping,44.34,Cash,,Clothes
+2026-08-12,EXPENSE,Health,21.35,Bank Transfer,,Pharmacy
+2026-08-13,EXPENSE,Dining,14.36,Debit,,Coffee
+2026-08-14,EXPENSE,Groceries,18.37,Credit Card,,Snacks
+2026-08-15,EXPENSE,Utilities,49.38,Cash,,Phone bill
+2026-08-16,INCOME,Freelance,69.39,Bank Transfer,,Tutoring
+2026-08-17,EXPENSE,Groceries,54.40,Debit,,Groceries
+2026-08-18,EXPENSE,Dining,23.41,Credit Card,,Lunch
+2026-08-19,EXPENSE,Transport,29.42,Cash,,Bus pass top-up
+2026-08-20,EXPENSE,Entertainment,25.43,Bank Transfer,,Movie
+2026-08-21,EXPENSE,Shopping,44.44,Debit,,Clothes
+2026-08-22,EXPENSE,Health,21.45,Credit Card,,Pharmacy
+2026-08-23,EXPENSE,Dining,14.46,Cash,,Coffee
+2026-08-24,EXPENSE,Groceries,18.47,Bank Transfer,,Snacks
+2026-08-25,EXPENSE,Pet Food,49.48,Debit,,Pet food
+2026-08-26,INCOME,Freelance,69.49,Credit Card,,Tutoring
+2026-08-27,EXPENSE,Groceries,54.50,Cash,,Groceries
+2026-08-28,EXPENSE,Dining,23.51,Bank Transfer,,Lunch
+2026-08-01,EXPENSE,Transport,29.52,Debit,,Bus pass top-up
+2026-08-02,EXPENSE,Entertainment,25.53,Credit Card,,Movie
+2026-08-03,EXPENSE,Shopping,44.54,Cash,,Clothes
+2026-08-04,EXPENSE,Health,21.55,Bank Transfer,,Pharmacy
+2026-08-05,EXPENSE,Dining,14.56,Debit,,Coffee
+2026-08-06,EXPENSE,Groceries,18.57,Credit Card,,Snacks
+2026-08-07,EXPENSE,Utilities,49.58,Cash,,Phone bill
+2026-08-08,INCOME,Freelance,69.59,Bank Transfer,,Tutoring
+2026-08-09,EXPENSE,Groceries,54.60,Debit,,Groceries
+2026-08-10,EXPENSE,Dining,23.61,Credit Card,,Lunch
+2026-08-11,EXPENSE,Transport,29.62,Cash,,Bus pass top-up
+2026-08-12,EXPENSE,Entertainment,25.63,Bank Transfer,,Movie
+2026-08-13,EXPENSE,Shopping,44.64,Debit,,Clothes
+2026-08-14,EXPENSE,Health,21.65,Credit Card,,Pharmacy
+2026-08-15,EXPENSE,Dining,14.66,Cash,,Coffee
+2026-08-16,EXPENSE,Groceries,18.67,Bank Transfer,,Snacks
+2026-08-17,EXPENSE,Utilities,49.68,Debit,,Phone bill
+2026-08-18,INCOME,Freelance,69.69,Credit Card,,Tutoring
+2026-08-19,EXPENSE,Groceries,54.70,Cash,,Groceries
+2026-08-20,EXPENSE,Dining,23.71,Bank Transfer,,Lunch
+2026-08-21,EXPENSE,Transport,29.72,Debit,,Bus pass top-up
+2026-08-22,EXPENSE,Entertainment,25.73,Credit Card,,Movie
+2026-08-23,EXPENSE,Shopping,44.74,Cash,,Clothes
+2026-08-24,EXPENSE,Health,21.75,Bank Transfer,,Pharmacy
+2026-08-25,EXPENSE,Dining,14.76,Debit,,Coffee
+2026-08-26,EXPENSE,Groceries,18.77,Credit Card,,Snacks
+2026-08-27,EXPENSE,Utilities,49.78,Cash,,Phone bill
+2026-08-28,INCOME,Freelance,69.79,Bank Transfer,,Tutoring
+2026-08-01,EXPENSE,Groceries,54.80,Debit,,Groceries
+2026-08-02,EXPENSE,Dining,23.81,Credit Card,,Lunch
+2026-08-03,EXPENSE,Transport,29.82,Cash,,Bus pass top-up
+2026-08-04,EXPENSE,Entertainment,25.83,Bank Transfer,,Movie
+2026-08-05,EXPENSE,Shopping,44.84,Debit,,Clothes
+2026-08-06,EXPENSE,Health,21.85,Credit Card,,Pharmacy
+2026-08-07,EXPENSE,Dining,14.86,Cash,,Coffee
+2026-08-08,EXPENSE,Groceries,18.87,Bank Transfer,,Snacks
+2026-08-09,EXPENSE,Utilities,49.88,Debit,,Phone bill
+2026-08-10,INCOME,Freelance,69.89,Credit Card,,Tutoring
+2026-08-11,EXPENSE,Groceries,54.90,Cash,,Groceries
+2026-08-12,EXPENSE,Dining,23.91,Bank Transfer,,Lunch
+2026-08-13,EXPENSE,Transport,29.92,Debit,,Bus pass top-up
+2026-08-14,EXPENSE,Entertainment,25.93,Credit Card,,Movie
+2026-08-15,EXPENSE,Shopping,44.94,Cash,,Clothes
+2026-08-16,EXPENSE,Health,21.95,Bank Transfer,,Pharmacy
+2026-08-17,EXPENSE,Dining,14.96,Debit,,Coffee
+2026-08-18,EXPENSE,Groceries,18.97,Credit Card,,Snacks
+2026-08-18,EXPENSE,Groceries,18.97,Credit Card,,Snacks
+2026-08-20,INCOME,Freelance,69.99,Bank Transfer,,Tutoring
+2026-09-21,EXPENSE,Groceries,55.00,Debit,,Groceries
+2026-09-22,EXPENSE,Dining,24.01,Credit Card,,Lunch
+2026-09-23,EXPENSE,Transport,30.02,Cash,,Bus pass top-up
+2026-09-24,EXPENSE,Entertainment,26.03,Bank Transfer,,Movie
+2026-09-25,EXPENSE,Shopping,45.04,Debit,,Clothes
+2026-09-26,EXPENSE,Health,22.05,Credit Card,,Pharmacy
+2026-09-27,EXPENSE,Dining,15.06,Cash,,Coffee
+2026-09-28,EXPENSE,Groceries,19.07,Bank Transfer,,Snacks
+2026-09-01,EXPENSE,Utilities,50.08,Debit,,Phone bill
+2026-09-02,INCOME,Freelance,70.09,Credit Card,,Tutoring
+2026-09-03,EXPENSE,Groceries,55.10,Cash,,Groceries
+2026-09-04,EXPENSE,Dining,24.11,Bank Transfer,,Lunch
+2026-09-05,EXPENSE,Transport,30.12,Debit,,Bus pass top-up
+2026-09-06,EXPENSE,Entertainment,26.13,Credit Card,,Movie
+2026-09-07,EXPENSE,Shopping,45.14,Cash,,Clothes
+2026-09-08,EXPENSE,Health,22.15,Bank Transfer,,Pharmacy
+2026-09-09,EXPENSE,Dining,15.16,Debit,,Coffee
+2026-09-10,EXPENSE,Groceries,19.17,Credit Card,,Snacks
+2026-09-11,EXPENSE,Utilities,50.18,Cash,,Phone bill
+2026-09-12,INCOME,Freelance,70.19,Bank Transfer,,Tutoring
+2026-09-13,EXPENSE,Groceries,55.20,Debit,,Groceries
+2026-09-14,EXPENSE,Dining,24.21,Credit Card,,Lunch
+2026-09-15,EXPENSE,Transport,30.22,Cash,,Bus pass top-up
+2026-09-16,EXPENSE,Entertainment,26.23,Bank Transfer,,Movie
+2026-09-17,EXPENSE,Shopping,45.24,Debit,,Clothes
+2026-09-18,EXPENSE,Health,22.25,Credit Card,,Pharmacy
+2026-09-19,EXPENSE,Dining,15.26,Cash,,Coffee
+2026-09-20,EXPENSE,Groceries,19.27,Bank Transfer,,Snacks
+2026-09-21,EXPENSE,Utilities,50.28,Debit,,Phone bill
+2026-09-22,INCOME,Freelance,70.29,Credit Card,,Tutoring
+2026-09-23,EXPENSE,Groceries,55.30,Cash,,Groceries
+2026-09-24,EXPENSE,Dining,24.31,Bank Transfer,,Lunch
+2026-09-25,EXPENSE,Transport,30.32,Debit,,Bus pass top-up
+2026-09-26,EXPENSE,Entertainment,26.33,Credit Card,,Movie
+2026-09-27,EXPENSE,Shopping,45.34,Cash,,Clothes
+2026-09-28,EXPENSE,Health,22.35,Bank Transfer,,Pharmacy
+2026-09-01,EXPENSE,Dining,15.36,Debit,,Coffee
+2026-09-02,EXPENSE,Groceries,19.37,Credit Card,,Snacks
+2026-09-03,EXPENSE,Utilities,50.38,Cash,,Phone bill
+2026-09-04,INCOME,Freelance,70.39,Bank Transfer,,Tutoring
+2026-09-05,EXPENSE,Groceries,55.40,Debit,,Groceries
+2026-09-06,EXPENSE,Dining,24.41,Credit Card,,Lunch
+2026-09-07,EXPENSE,Transport,30.42,Cash,,Bus pass top-up
+2026-09-08,EXPENSE,Entertainment,26.43,Bank Transfer,,Movie
+2026-09-09,EXPENSE,Shopping,45.44,Debit,,Clothes
+2026-09-10,EXPENSE,Health,22.45,Credit Card,,Pharmacy
+2026-09-11,EXPENSE,Dining,15.46,Cash,,Coffee
+2026-09-12,EXPENSE,Groceries,19.47,Bank Transfer,,Snacks
+2026-09-13,EXPENSE,Pet Food,50.48,Debit,,Pet food
+2026-09-14,INCOME,Freelance,70.49,Credit Card,,Tutoring
+2026-09-15,EXPENSE,Groceries,55.50,Cash,,Groceries
+2026-09-16,EXPENSE,Dining,24.51,Bank Transfer,,Lunch
+2026-09-17,EXPENSE,Transport,30.52,Debit,,Bus pass top-up
+2026-09-18,EXPENSE,Entertainment,26.53,Credit Card,,Movie
+2026-09-19,EXPENSE,Shopping,45.54,Cash,,Clothes
+2026-09-20,EXPENSE,Health,22.55,Bank Transfer,,Pharmacy
+2026-09-21,EXPENSE,Dining,15.56,Debit,,Coffee
+2026-09-22,EXPENSE,Groceries,19.57,Credit Card,,Snacks
+2026-09-23,EXPENSE,Utilities,50.58,Cash,,Phone bill
+2026-09-24,INCOME,Freelance,70.59,Bank Transfer,,Tutoring
+2026-09-25,EXPENSE,Groceries,55.60,Debit,,Groceries
+2026-09-26,EXPENSE,Dining,24.61,Credit Card,,Lunch
+2026-09-27,EXPENSE,Transport,30.62,Cash,,Bus pass top-up
+2026-09-28,EXPENSE,Entertainment,26.63,Bank Transfer,,Movie
+2026-09-01,EXPENSE,Shopping,45.64,Debit,,Clothes
+2026-09-02,EXPENSE,Health,22.65,Credit Card,,Pharmacy
+2026-09-03,EXPENSE,Dining,15.66,Cash,,Coffee
+2026-09-04,EXPENSE,Groceries,19.67,Bank Transfer,,Snacks
+2026-09-05,EXPENSE,Utilities,50.68,Debit,,Phone bill
+2026-09-06,INCOME,Freelance,70.69,Credit Card,,Tutoring
+2026-09-07,EXPENSE,Groceries,55.70,Cash,,Groceries
+2026-09-08,EXPENSE,Dining,24.71,Bank Transfer,,Lunch
+2026-09-09,EXPENSE,Transport,30.72,Debit,,Bus pass top-up
+2026-09-10,EXPENSE,Entertainment,26.73,Credit Card,,Movie
+2026-09-11,EXPENSE,Shopping,45.74,Cash,,Clothes
+2026-09-12,EXPENSE,Health,22.75,Bank Transfer,,Pharmacy
+2026-09-13,EXPENSE,Dining,15.76,Debit,,Coffee
+2026-09-14,EXPENSE,Groceries,19.77,Credit Card,,Snacks
+2026-09-15,EXPENSE,Utilities,50.78,Cash,,Phone bill
+2026-09-16,INCOME,Freelance,70.79,Bank Transfer,,Tutoring
+2026-09-17,EXPENSE,Groceries,55.80,Debit,,Groceries
+2026-09-18,EXPENSE,Dining,24.81,Credit Card,,Lunch
+2026-09-19,EXPENSE,Transport,30.82,Cash,,Bus pass top-up
+2026-09-20,EXPENSE,Entertainment,26.83,Bank Transfer,,Movie
+2026-09-21,EXPENSE,Shopping,45.84,Debit,,Clothes
+2026-09-22,EXPENSE,Health,22.85,Credit Card,,Pharmacy
+2026-09-23,EXPENSE,Dining,15.86,Cash,,Coffee
+2026-09-24,EXPENSE,Groceries,19.87,Bank Transfer,,Snacks
+2026-09-25,EXPENSE,Utilities,50.88,Debit,,Phone bill
+2026-09-26,INCOME,Freelance,70.89,Credit Card,,Tutoring
+2026-09-27,EXPENSE,Groceries,55.90,Cash,,Groceries
+2026-09-28,EXPENSE,Dining,24.91,Bank Transfer,,Lunch
+2026-09-01,EXPENSE,Transport,30.92,Debit,,Bus pass top-up
+2026-09-02,EXPENSE,Entertainment,26.93,Credit Card,,Movie
+2026-09-03,EXPENSE,Shopping,45.94,Cash,,Clothes
+2026-09-04,EXPENSE,Health,22.95,Bank Transfer,,Pharmacy
+2026-09-05,EXPENSE,Dining,15.96,Debit,,Coffee
+2026-09-06,EXPENSE,Groceries,19.97,Credit Card,,Snacks
+2026-09-06,EXPENSE,Groceries,19.97,Credit Card,,Snacks
+2026-09-08,INCOME,Freelance,70.99,Bank Transfer,,Tutoring
+2026-10-09,EXPENSE,Groceries,56.00,Debit,,Groceries
+2026-10-10,EXPENSE,Dining,25.01,Credit Card,,Lunch
+2026-10-11,EXPENSE,Transport,31.02,Cash,,Bus pass top-up
+2026-10-12,EXPENSE,Entertainment,27.03,Bank Transfer,,Movie
+2026-10-13,EXPENSE,Shopping,46.04,Debit,,Clothes
+2026-10-14,EXPENSE,Health,23.05,Credit Card,,Pharmacy
+2026-10-15,EXPENSE,Dining,16.06,Cash,,Coffee
+2026-10-16,EXPENSE,Groceries,20.07,Bank Transfer,,Snacks
+2026-10-17,EXPENSE,Utilities,51.08,Debit,,Phone bill
+2026-10-18,INCOME,Freelance,71.09,Credit Card,,Tutoring
+2026-10-19,EXPENSE,Groceries,56.10,Cash,,Groceries
+2026-10-20,EXPENSE,Dining,25.11,Bank Transfer,,Lunch
+2026-10-21,EXPENSE,Transport,31.12,Debit,,Bus pass top-up
+2026-10-22,EXPENSE,Entertainment,27.13,Credit Card,,Movie
+2026-10-23,EXPENSE,Shopping,46.14,Cash,,Clothes
+2026-10-24,EXPENSE,Health,23.15,Bank Transfer,,Pharmacy
+2026-10-25,EXPENSE,Dining,16.16,Debit,,Coffee
+2026-10-26,EXPENSE,Groceries,20.17,Credit Card,,Snacks
+2026-10-27,EXPENSE,Utilities,51.18,Cash,,Phone bill
+2026-10-28,INCOME,Freelance,71.19,Bank Transfer,,Tutoring
+2026-10-01,EXPENSE,Groceries,56.20,Debit,,Groceries
+2026-10-02,EXPENSE,Dining,25.21,Credit Card,,Lunch
+2026-10-03,EXPENSE,Transport,31.22,Cash,,Bus pass top-up
+2026-10-04,EXPENSE,Entertainment,27.23,Bank Transfer,,Movie
+2026-10-05,EXPENSE,Shopping,46.24,Debit,,Clothes
+2026-10-06,EXPENSE,Health,23.25,Credit Card,,Pharmacy
+2026-10-07,EXPENSE,Dining,16.26,Cash,,Coffee
+2026-10-08,EXPENSE,Groceries,20.27,Bank Transfer,,Snacks
+2026-10-09,EXPENSE,Utilities,51.28,Debit,,Phone bill
+2026-10-10,INCOME,Freelance,71.29,Credit Card,,Tutoring
+2026-10-11,EXPENSE,Groceries,56.30,Cash,,Groceries
+2026-10-12,EXPENSE,Dining,25.31,Bank Transfer,,Lunch
+2026-10-13,EXPENSE,Transport,31.32,Debit,,Bus pass top-up
+2026-10-14,EXPENSE,Entertainment,27.33,Credit Card,,Movie
+2026-10-15,EXPENSE,Shopping,46.34,Cash,,Clothes
+2026-10-16,EXPENSE,Health,23.35,Bank Transfer,,Pharmacy
+2026-10-17,EXPENSE,Dining,16.36,Debit,,Coffee
+2026-10-18,EXPENSE,Groceries,20.37,Credit Card,,Snacks
+2026-10-19,EXPENSE,Utilities,51.38,Cash,,Phone bill
+2026-10-20,INCOME,Freelance,71.39,Bank Transfer,,Tutoring
+2026-10-21,EXPENSE,Groceries,56.40,Debit,,Groceries
+2026-10-22,EXPENSE,Dining,25.41,Credit Card,,Lunch
+2026-10-23,EXPENSE,Transport,31.42,Cash,,Bus pass top-up
+2026-10-24,EXPENSE,Entertainment,27.43,Bank Transfer,,Movie
+2026-10-25,EXPENSE,Shopping,46.44,Debit,,Clothes
+2026-10-26,EXPENSE,Health,23.45,Credit Card,,Pharmacy
+2026-10-27,EXPENSE,Dining,16.46,Cash,,Coffee
+2026-10-28,EXPENSE,Groceries,20.47,Bank Transfer,,Snacks
+2026-02-30,EXPENSE,Utilities,51.48,Debit,,Phone bill
+2026-10-02,INCOME,Freelance,71.49,Credit Card,,Tutoring
+2026-10-03,EXPENSE,Groceries,56.50,Cash,,Groceries
+2026-10-04,EXPENSE,Dining,25.51,Bank Transfer,,Lunch
+2026-10-05,EXPENSE,Transport,31.52,Debit,,Bus pass top-up
+2026-10-06,EXPENSE,Entertainment,27.53,Credit Card,,Movie
+2026-10-07,EXPENSE,Shopping,46.54,Cash,,Clothes
+2026-10-08,EXPENSE,Health,23.55,Bank Transfer,,Pharmacy
+2026-10-09,EXPENSE,Dining,16.56,Debit,,Coffee
+2026-10-10,EXPENSE,Groceries,20.57,Credit Card,,Snacks
+2026-10-11,EXPENSE,Utilities,51.58,Cash,,Phone bill
+2026-10-12,INCOME,Freelance,71.59,Bank Transfer,,Tutoring
+2026-10-13,EXPENSE,Groceries,56.60,Debit,,Groceries
+2026-10-14,EXPENSE,Dining,25.61,Credit Card,,Lunch
+2026-10-15,EXPENSE,Transport,31.62,Cash,,Bus pass top-up
+2026-10-16,EXPENSE,Entertainment,27.63,Bank Transfer,,Movie
+2026-10-17,EXPENSE,Shopping,46.64,Debit,,Clothes
+2026-10-18,EXPENSE,Health,23.65,Credit Card,,Pharmacy
+2026-10-19,EXPENSE,Dining,16.66,Cash,,Coffee
+2026-10-20,EXPENSE,Groceries,20.67,Bank Transfer,,Snacks
+2026-10-21,EXPENSE,Utilities,51.68,Debit,,Phone bill
+2026-10-22,INCOME,Freelance,71.69,Credit Card,,Tutoring
+2026-10-23,EXPENSE,Groceries,56.70,Cash,,Groceries
+2026-10-24,EXPENSE,Dining,25.71,Bank Transfer,,Lunch
+2026-10-25,EXPENSE,Transport,31.72,Debit,,Bus pass top-up
+2026-10-26,EXPENSE,Entertainment,27.73,Credit Card,,Movie
+2026-10-27,EXPENSE,Shopping,46.74,Cash,,Clothes
+2026-10-28,EXPENSE,Health,23.75,Bank Transfer,,Pharmacy
+2026-10-01,EXPENSE,Dining,16.76,Debit,,Coffee
+2026-10-02,EXPENSE,Groceries,20.77,Credit Card,,Snacks
+2026-10-03,EXPENSE,Utilities,51.78,Cash,,Phone bill
+2026-10-04,INCOME,Freelance,71.79,Bank Transfer,,Tutoring
+2026-10-05,EXPENSE,Groceries,56.80,Debit,,Groceries
+2026-10-06,EXPENSE,Dining,25.81,Credit Card,,Lunch
+2026-10-07,EXPENSE,Transport,31.82,Cash,,Bus pass top-up
+2026-10-08,EXPENSE,Entertainment,27.83,Bank Transfer,,Movie
+2026-10-09,EXPENSE,Shopping,46.84,Debit,,Clothes
+2026-10-10,EXPENSE,Health,23.85,Credit Card,,Pharmacy
+2026-10-11,EXPENSE,Dining,16.86,Cash,,Coffee
+2026-10-12,EXPENSE,Groceries,20.87,Bank Transfer,,Snacks
+2026-10-13,EXPENSE,Utilities,51.88,Debit,,Phone bill
+2026-10-14,INCOME,Freelance,71.89,Credit Card,,Tutoring
+2026-10-15,EXPENSE,Groceries,56.90,Cash,,Groceries
+2026-10-16,EXPENSE,Dining,25.91,Bank Transfer,,Lunch
+2026-10-17,EXPENSE,Transport,31.92,Debit,,Bus pass top-up
+2026-10-18,EXPENSE,Entertainment,27.93,Credit Card,,Movie
+2026-10-19,EXPENSE,Shopping,46.94,Cash,,Clothes
+2026-10-20,EXPENSE,Health,23.95,Bank Transfer,,Pharmacy
+2026-10-21,EXPENSE,Dining,16.96,Debit,,Coffee
+2026-10-22,EXPENSE,Groceries,,Credit Card,,Snacks
+2026-10-23,EXPENSE,Utilities,51.98,Cash,,Phone bill
+2026-10-24,INCOME,Freelance,-71.99,Bank Transfer,,Tutoring

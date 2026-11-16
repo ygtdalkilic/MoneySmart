@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.auth import router as auth_router
+from app.bills import router as bills_router
 from app.budgets import router as budgets_router
 from app.config import get_settings
 from app.database import get_db
@@ -44,6 +45,9 @@ app.include_router(saving_goals_router)
 
 # Register Budgets routes
 app.include_router(budgets_router)
+
+# Register Bills routes (recurring payments, MS-097)
+app.include_router(bills_router)
 
 # Register Transactions routes
 app.include_router(transactions_router)

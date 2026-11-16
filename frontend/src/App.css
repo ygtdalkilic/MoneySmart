@@ -998,6 +998,116 @@
   background: var(--danger);
 }
 
+/* --------------------------------------------------
+   Bills (MS-098)
+   -------------------------------------------------- */
+
+.badge-muted {
+  color: var(--muted);
+  background: var(--surface-alt);
+  border-color: var(--border);
+}
+
+/* An overdue bill carries the warning colour down its left edge, like an
+   item in the budget warnings list; the badge also says "Overdue". */
+.bill-card.bill-overdue {
+  border-left: 3px solid var(--warn);
+}
+
+.bill-card.bill-paused .bill-amount,
+.bill-card.bill-paused .bill-due {
+  color: var(--muted);
+}
+
+.bill-amount {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-h);
+  letter-spacing: -0.03em;
+}
+
+.bill-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+.bill-card.bill-overdue .bill-due {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.bill-paid-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 13px;
+}
+
+/* More buttons than a budget card has, so they wrap instead of squeezing. */
+.bill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  margin-top: auto;
+}
+
+.bill-actions button {
+  height: 32px;
+  padding-block: 0;
+}
+
+.bill-pay-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.bill-pay-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.bill-pay-form .form-actions {
+  grid-column: 1 / -1;
+}
+
+/* A checkbox sits beside its words, not above them like the other fields. */
+.goal-form label.checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: 38px;
+}
+
+@media (max-width: 640px) {
+  .bill-pay-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bill-actions button {
+    flex: 1 1 90px;
+  }
+}
+
 /* The display-name form on Settings (MS-026). */
 .settings-form {
   display: flex;

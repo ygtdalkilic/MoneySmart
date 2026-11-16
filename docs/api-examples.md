@@ -210,3 +210,106 @@ Not enough history (the screen shows its friendly "not enough history yet" messa
 ```json
 { "available": false, "months": [], "categories": [] }
 ```
+
+---
+
+## 6. Bills (MS-097)
+
+A bill is a recurring payment: rent, a phone plan, a subscription. It is a rule, not a list of future transactions. **Mark paid** records one ordinary transaction and moves the bill to its next due date; **skip** moves the date without recording money. Nothing happens on a timer.
+
+The replies below were captured from a local database on 2026-11-16.
+
+| Route | Does |
+|---|---|
+| `POST /bills` | create, `201` |
+| `GET /bills?status=overdue\|due_soon\|all&today=YYYY-MM-DD` | the user's bills, soonest due first. `status` defaults to `all`. `today` is optional (default: the server's date); the screen sends the browser's local date |
+| `GET /bills/{id}` | one bill |
+| `PATCH /bills/{id}` | change any field; pause with `{"active": false}`, resume with `{"active": true}` |
+| `DELETE /bills/{id}` | `204`. Payments already recorded are kept |
+| `POST /bills/{id}/pay` | body optional: `{"paid_on": "2026-11-16", "amount": "20.00"}`. Returns `{bill, transaction}` |
+| `POST /bills/{id}/skip` | no body. Returns the bill |
+
+Fields: `name` (unique per user), `type` (`EXPENSE` by default, `INCOME` allowed), `amount`, `category` (same fixed list and type rules as a transaction), `frequency` (`WEEKLY`, `MONTHLY`, `YEARLY`), `next_due_on`, `remind_days_before` (0-30, default 3), `autopay`, `active`, `savings_goal_id` (optional; the payment then counts toward that goal), `note`.
+
+Every bill the API returns also has two worked-out fields:
+
+- `status`: `PAUSED` (active is false), `OVERDUE` (due before today), `DUE_SOON` (due today or within `remind_days_before` days), `UPCOMING`.
+- `days_until_due`: negative when overdue.
+
+Moving forward one period: `WEEKLY` +7 days, `MONTHLY` the same day next month (Jan 31 -> Feb 28), `YEARLY` +1 year.
+
+### Create: `POST /bills` -> `201`
+
+```json
+{ "name": "Netflix", "amount": "16.99", "category": "Entertainment",
+  "frequency": "MONTHLY", "next_due_on": "2026-11-14" }
+```
+
+```json
+{
+  "id": "6611a41b-6eb8-48fe-984b-9deee6d43001",
+  "user_id": "3ff33f41-54ce-4b0c-86d3-9ebf5de7db5b",
+  "name": "Netflix",
+  "type": "EXPENSE",
+  "amount": 16.99,
+  "category": "Entertainment",
+  "frequency": "MONTHLY",
+  "next_due_on": "2026-11-14",
+  "remind_days_before": 3,
+  "autopay": false,
+  "active": true,
+  "savings_goal_id": null,
+  "note": null,
+  "created_at": "2026-11-16T16:32:12.967901+00:00",
+  "updated_at": "2026-11-16T16:32:12.967901+00:00",
+  "days_until_due": -2,
+  "status": "OVERDUE"
+}
+```
+
+`GET /bills?status=overdue&today=2026-11-16` returns a list of rows of exactly this shape (here only Netflix; a Gym bill due on 2026-11-19 is `DUE_SOON` and left out).
+
+### Mark paid: `POST /bills/{id}/pay` -> `200`
+
+Body `{"paid_on": "2026-11-16"}`. The transaction and the new due date are saved in one database transaction: either both happen or neither does.
+
+```json
+{
+  "bill": {
+    "id": "6611a41b-6eb8-48fe-984b-9deee6d43001",
+    "name": "Netflix",
+    "amount": 16.99,
+    "frequency": "MONTHLY",
+    "next_due_on": "2026-12-14",
+    "days_until_due": 28,
+    "status": "UPCOMING"
+  },
+  "transaction": {
+    "id": "64e4910d-cb38-4315-876e-0c325b04138d",
+    "type": "EXPENSE",
+    "amount": 16.99,
+    "category": "Entertainment",
+    "occurred_on": "2026-11-16",
+    "note": "Bill: Netflix",
+    "payment_method": null,
+    "savings_goal_id": null
+  }
+}
+```
+
+(Shortened: `bill` has every field shown under Create, and `transaction` every field of `GET /transactions`.)
+
+### Skip: `POST /bills/{id}/skip` -> `200`
+
+Returns the bill, now with `"next_due_on": "2027-01-14"` and `"status": "UPCOMING"`. No transaction is recorded.
+
+### Errors
+
+| When | Code | `detail` |
+|---|---|---|
+| A second bill with the same name | `409` | `You already have a bill with this name. Edit that one instead.` |
+| Another user's bill, or no such bill | `404` | `Bill not found` |
+| Pay or skip a paused bill | `400` | `This bill is paused. Resume it before paying or skipping it.` |
+| `paid_on` after today | `400` | `paid_on cannot be in the future` |
+| `Salary` on an expense bill | `400` | `Salary is not an expense category. Choose one of: ...` |
+| `savings_goal_id` on an income bill | `400` | `Only EXPENSE bills can be linked to a savings goal` |

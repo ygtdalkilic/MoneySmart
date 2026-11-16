@@ -192,6 +192,19 @@ export const api = {
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
 
+  // Bills (MS-097). Each bill comes back with `status` (OVERDUE, DUE_SOON,
+  // UPCOMING, PAUSED) worked out for `today`; pass the browser's local date,
+  // as for the budget warnings.
+  listBills: (today) => request('GET', `/bills?${filterQuery({ today })}`),
+  createBill: (bill) => request('POST', '/bills', bill),
+  updateBill: (id, changes) => request('PATCH', `/bills/${id}`, changes),
+  deleteBill: (id) => request('DELETE', `/bills/${id}`),
+  // Records the payment as a transaction and moves the bill to its next due
+  // date. `payment` is { paid_on, amount }; replies { bill, transaction }.
+  payBill: (id, payment) => request('POST', `/bills/${id}/pay`, payment),
+  // Moves the bill to its next due date without recording any money.
+  skipBill: (id) => request('POST', `/bills/${id}/skip`),
+
   getReport: (filters = {}) =>
     request('GET', `/reports?${filterQuery(filters)}`),
   

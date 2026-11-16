@@ -413,3 +413,33 @@ def test_demo_story_imports_cleanly_and_a_second_import_saves_nothing(client, si
     ).json()
     assert mistakes["saved"] == 2
     assert mistakes["rejected"] == 9
+
+
+def test_a_quote_that_is_never_closed_refuses_the_file(client, signed_in):
+    # Before the fix the open quote swallowed the line break and row 3, and
+    # row 2 was saved with "Lunch\n2026-09-03,..." as its note.
+    response = upload(
+        client,
+        signed_in,
+        HEADER
+        + '2026-09-02,EXPENSE,Dining,12.00,,,"Lunch\n'
+        + "2026-09-03,EXPENSE,Groceries,30.00,,,\n",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        'Row 2 has a quote (") that is never closed, '
+        "so the file could not be read. Nothing was imported."
+    )
+    assert saved_rows(client, signed_in) == []
+
+
+def test_a_closed_quote_may_still_hold_a_line_break(client, signed_in):
+    response = upload(
+        client,
+        signed_in,
+        HEADER + '2026-09-02,EXPENSE,Dining,12.00,,,"Lunch\nwith Sam"\n',
+    )
+
+    assert response.json()["saved"] == 1
+    assert saved_rows(client, signed_in)[0]["note"] == "Lunch\nwith Sam"

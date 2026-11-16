@@ -94,6 +94,24 @@ def _read_csv(data: bytes) -> list[list[str]]:
     except UnicodeDecodeError:
         raise _refuse("The CSV must be saved as UTF-8.")
 
+    # A quote (") that is opened but never closed makes the csv module read
+    # everything after it, line breaks and later rows included, into one cell,
+    # so the rest of the file would end up inside one note. A strict reader
+    # stops there with "unexpected end of data"; refuse the file and name the
+    # row, instead of saving a wrong note and silently losing the rows below.
+    strict = csv.reader(io.StringIO(content), strict=True)
+    rows_read = 0
+    try:
+        for _ in strict:
+            rows_read += 1
+    except csv.Error as exc:
+        if "end of data" in str(exc):
+            raise _refuse(
+                f'Row {rows_read + 1} has a quote (") that is never closed, '
+                "so the file could not be read. Nothing was imported."
+            )
+        # Any other quote oddity (like "Tim's" cafe) is read leniently, as before.
+
     try:
         return [[cell.strip() for cell in row] for row in csv.reader(io.StringIO(content))]
     except csv.Error:

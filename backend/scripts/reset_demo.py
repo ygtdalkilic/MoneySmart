@@ -24,6 +24,8 @@ whatever today is, so the demo always has:
     two earlier months of history       -> the summary and estimate have
                                            something to compare against
     a saving goal in each of 4 states
+    bills: Netflix overdue by 2 days, Gym due in 3 days, Phone plan and
+           Rent (autopay) further out                     (MS-097)
 
 Safety
 ------
@@ -228,6 +230,16 @@ def build_demo_data(today: date) -> dict:
         },
     ]
 
+    # Bills, dated from today so the Bills page always has an overdue one, a
+    # due-soon one and upcoming ones. All remind 3 days ahead, the default.
+    #   name, amount, category, next due on, autopay
+    bills = [
+        ("Rent", "1200.00", "Rent", _month_start(today, -1), True),
+        ("Phone plan", "55.00", "Utilities", today + timedelta(days=12), False),
+        ("Netflix", "16.99", "Entertainment", today - timedelta(days=2), False),
+        ("Gym", "45.00", "Health", today + timedelta(days=3), False),
+    ]
+
     # Priya exists to show that one account never sees another's data. Her
     # rows are deliberately few and different. Her goal deliberately reuses
     # Alex's name: goal names are unique per user, not globally, and
@@ -259,6 +271,7 @@ def build_demo_data(today: date) -> dict:
         "expenses": this_month_expenses + history,
         "income": income,
         "goals": goals,
+        "bills": bills,
         "priya": priya,
     }
 
@@ -270,7 +283,7 @@ def reset(connection, today: date) -> dict:
 
     # Children before parents. Scoped to the demo users, so nothing else in
     # the database can be affected even if this is pointed somewhere wrong.
-    for table in ("transactions", "savings_goals", "budgets"):
+    for table in ("bills", "transactions", "savings_goals", "budgets"):
         connection.execute(
             text(f"DELETE FROM {table} WHERE user_id = ANY(:ids)"),
             {"ids": list(DEMO_USER_IDS)},
@@ -299,7 +312,7 @@ def reset(connection, today: date) -> dict:
             },
         )
 
-    counts = {"budgets": 0, "goals": 0, "transactions": 0}
+    counts = {"budgets": 0, "goals": 0, "transactions": 0, "bills": 0}
 
     def add_budget(user_id, category, amount, threshold, note):
         connection.execute(
@@ -391,6 +404,27 @@ def reset(connection, today: date) -> dict:
     for category, amount, occurred_on in data["income"]:
         add_transaction(ALEX, "INCOME", category, amount, occurred_on)
 
+    for name, amount, category, next_due_on, autopay in data["bills"]:
+        connection.execute(
+            text("""
+                INSERT INTO bills
+                    (user_id, name, type, amount, category, frequency,
+                     next_due_on, autopay)
+                VALUES
+                    (:user_id, :name, 'EXPENSE', :amount, :category, 'MONTHLY',
+                     :next_due_on, :autopay)
+            """),
+            {
+                "user_id": ALEX,
+                "name": name,
+                "amount": amount,
+                "category": category,
+                "next_due_on": next_due_on,
+                "autopay": autopay,
+            },
+        )
+        counts["bills"] += 1
+
     for category, amount, threshold, note in data["priya"]["budgets"]:
         add_budget(PRIYA, category, amount, threshold, note)
     for goal in data["priya"]["goals"]:
@@ -456,7 +490,8 @@ def main() -> None:
 
     print(
         f"\n  Wrote {counts['transactions']} transactions, "
-        f"{counts['budgets']} budgets, {counts['goals']} saving goals."
+        f"{counts['budgets']} budgets, {counts['goals']} saving goals, "
+        f"{counts['bills']} bills."
     )
     print(
         "\nDemo sign-in:\n"

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { setRequestLogger } from '../api.js'
 import { nameOf, useAuth } from '../auth/authContext.js'
 import {
+  IconBell,
   IconBudgets,
   IconClose,
   IconDashboard,
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: IconDashboard },
   { to: '/transactions', label: 'Transactions', icon: IconTransactions },
   { to: '/budgets', label: 'Budgets', icon: IconBudgets },
+  { to: '/bills', label: 'Bills', icon: IconBell },
   { to: '/goals', label: 'Saving goals', icon: IconGoals },
   { to: '/reports', label: 'Reports', icon: IconLayers },
   { to: '/settings', label: 'Settings', icon: IconSettings },
@@ -99,12 +101,15 @@ export default function AppLayout() {
             {theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
           </button>
           <div className="avatar-circle">{initials}</div>
+          
           <button
             type="button"
             className="ghost"
             style={{ padding: '6px' }}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle navigation menu"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
           >
             {mobileMenuOpen ? <IconClose size={20} /> : <IconMenu size={20} />}
           </button>
@@ -112,7 +117,11 @@ export default function AppLayout() {
       </header>
 
       {/* Mobile Drawer Menu */}
-      <nav className={`mobile-nav-drawer ${mobileMenuOpen ? 'open' : ''}`}>
+      <nav
+        id="mobile-navigation"
+        aria-label="Mobile navigation"
+        className={`mobile-nav-drawer ${mobileMenuOpen ? 'open' : ''}`}
+      >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           return (

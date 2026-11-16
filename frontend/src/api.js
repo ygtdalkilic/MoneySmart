@@ -66,6 +66,10 @@ function filterQuery(filters) {
   return params
 }
 
+// The most transactions the backend returns in one page (MAX_PAGE_SIZE in
+// backend/app/transactions.py).
+const MAX_PAGE_SIZE = 200
+
 // With `file`, a successful response comes back as { blob, filename } for
 // the browser to save, instead of being parsed as JSON.
 async function request(method, path, body, { file = null } = {}) {
@@ -139,10 +143,29 @@ export const api = {
   updateGoal: (id, changes) => request('PATCH', `/saving-goals/${id}`, changes),
   deleteGoal: (id) => request('DELETE', `/saving-goals/${id}`),
 
-  // Filters: type, start_date, end_date, category (empty values are skipped).
+  // ONE PAGE of transactions, newest first (MS-100). Filters: type,
+  // start_date, end_date, category, q (search text), limit (default 50, at
+  // most 200) and offset. Empty values are skipped. A page shorter than the
+  // limit is the last one.
   listTransactions: (filters = {}) =>
     request('GET', `/transactions?${filterQuery(filters)}`),
-  // The same transactions as listTransactions(filters), as a CSV file.
+  // EVERY matching transaction, for screens that add them all up (the
+  // dashboard). Asks for the biggest page again and again until a page comes
+  // back short, so it never stops silently at the first page.
+  listAllTransactions: async (filters = {}) => {
+    const all = []
+    for (;;) {
+      const page = await api.listTransactions({
+        ...filters,
+        limit: MAX_PAGE_SIZE,
+        offset: all.length,
+      })
+      all.push(...page)
+      if (page.length < MAX_PAGE_SIZE) return all
+    }
+  },
+  // The same transactions as listTransactions(filters), as a CSV file. The
+  // file always holds every matching row: the backend ignores paging here.
   exportTransactions: (filters = {}) =>
     request('GET', `/transactions/export?${filterQuery(filters)}`, null, {
       file: 'transactions.csv',
@@ -171,6 +194,19 @@ export const api = {
   // MS-105: { from_month, to_month } as "2026-11". Pass the browser's months,
   // for the same reason as listBudgetWarnings.
   copyBudgets: (months) => request('POST', '/budgets/copy', months),
+
+  // Bills (MS-097). Each bill comes back with `status` (OVERDUE, DUE_SOON,
+  // UPCOMING, PAUSED) worked out for `today`; pass the browser's local date,
+  // as for the budget warnings.
+  listBills: (today) => request('GET', `/bills?${filterQuery({ today })}`),
+  createBill: (bill) => request('POST', '/bills', bill),
+  updateBill: (id, changes) => request('PATCH', `/bills/${id}`, changes),
+  deleteBill: (id) => request('DELETE', `/bills/${id}`),
+  // Records the payment as a transaction and moves the bill to its next due
+  // date. `payment` is { paid_on, amount }; replies { bill, transaction }.
+  payBill: (id, payment) => request('POST', `/bills/${id}/pay`, payment),
+  // Moves the bill to its next due date without recording any money.
+  skipBill: (id) => request('POST', `/bills/${id}/skip`),
 
   getReport: (filters = {}) =>
     request('GET', `/reports?${filterQuery(filters)}`),

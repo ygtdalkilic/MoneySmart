@@ -27,6 +27,7 @@
 -- Deleted in dependency order: children before parents.
 -- =====================================================================
 
+DELETE FROM bills;
 DELETE FROM transactions;
 DELETE FROM savings_goals;
 DELETE FROM budgets;
@@ -327,17 +328,40 @@ VALUES
 
 
 -- =====================================================================
+-- BILLS (MS-097)
+-- ---------------------------------------------------------------------
+-- Due dates are counted from today, so the Bills page always has one of
+-- each situation to show:
+--   Netflix  due 2 days ago            -> OVERDUE
+--   Gym      due in 3 days, warns 3    -> DUE_SOON
+--   Phone    due in 12 days            -> UPCOMING
+--   Rent     the 1st of next month     -> UPCOMING (DUE_SOON in the last
+--                                         days of a month), paid by autopay
+-- =====================================================================
+
+INSERT INTO bills
+    (user_id, name, type, amount, category, frequency, next_due_on,
+     remind_days_before, autopay, note)
+VALUES
+    ('11111111-1111-4111-8111-111111111111', 'Rent',        'EXPENSE', 1400.00, 'Rent',          'MONTHLY', seed_month_start(-1), 3, TRUE,  'Paid automatically from chequing'),
+    ('11111111-1111-4111-8111-111111111111', 'Phone plan',  'EXPENSE',   55.00, 'Utilities',     'MONTHLY', CURRENT_DATE + 12,    3, FALSE, NULL),
+    ('11111111-1111-4111-8111-111111111111', 'Netflix',     'EXPENSE',   16.99, 'Entertainment', 'MONTHLY', CURRENT_DATE - 2,     3, FALSE, NULL),
+    ('11111111-1111-4111-8111-111111111111', 'Gym',         'EXPENSE',   45.00, 'Health',        'MONTHLY', CURRENT_DATE + 3,     3, FALSE, NULL);
+
+
+-- =====================================================================
 -- VERIFICATION
 -- ---------------------------------------------------------------------
 -- Run these after loading to confirm the data produced the intended
 -- scenarios. Expected results are noted above each query.
 -- =====================================================================
 
--- Row counts. Expected: 2 users, 5 goals, 7 budgets, 50 transactions.
+-- Row counts. Expected: 2 users, 5 goals, 7 budgets, 50 transactions, 4 bills.
 SELECT 'users' AS table_name, COUNT(*) FROM users
 UNION ALL SELECT 'savings_goals', COUNT(*) FROM savings_goals
 UNION ALL SELECT 'budgets',       COUNT(*) FROM budgets
-UNION ALL SELECT 'transactions',  COUNT(*) FROM transactions;
+UNION ALL SELECT 'transactions',  COUNT(*) FROM transactions
+UNION ALL SELECT 'bills',         COUNT(*) FROM bills;
 
 -- Budget alert scenarios for the current period.
 -- Expected: Groceries 50.0, Dining 85.0, Transport 110.0, Entertainment 0.0

@@ -6,7 +6,8 @@
 
 It signs up a brand-new account and then does, in order, everything the demo
 shows: import a file, add and edit a transaction, set a budget and push it to a
-warning, create a saving goal and contribute to it, read the spending summary
+warning, create a saving goal and contribute to it, add a bill and pay it, read
+the spending summary
 and the estimate, export a CSV, and confirm a second account cannot see any of
 it. Every step prints PASS or FAIL with what came back, and one failure does
 not stop the rest, so a single run lists every problem instead of only the
@@ -110,6 +111,14 @@ class Walkthrough:
         goal = self.step("a saving goal can be created", self.add_goal)
         if goal:
             self.step("a contribution counts toward it", lambda: self.contribute(goal))
+
+        print("\nBills")
+        bill = self.step("a bill can be added", self.add_bill)
+        if bill:
+            self.step(
+                "paying it records a transaction and moves the due date",
+                lambda: self.pay_bill(bill),
+            )
 
         print("\nSummary")
         self.step("the spending summary answers", self.spending_summary)
@@ -401,6 +410,54 @@ class Walkthrough:
         )
         return f"{body['progress_percent']}% of the $500 target"
 
+    def add_bill(self):
+        # Due yesterday, so it starts out overdue.
+        response = self.expect(
+            self.http.post(
+                "/bills",
+                headers=self.headers(),
+                json={
+                    "name": "Click-through phone plan",
+                    "amount": "55.00",
+                    "category": "Utilities",
+                    "frequency": "MONTHLY",
+                    "next_due_on": str(TODAY - timedelta(days=1)),
+                },
+            ),
+            201,
+            "POST /bills",
+        )
+        body = response.json()
+        assert body["status"] == "OVERDUE", (
+            f"a bill due yesterday should be OVERDUE, got {body['status']}"
+        )
+        return body
+
+    def pay_bill(self, bill):
+        response = self.expect(
+            self.http.post(f"/bills/{bill['id']}/pay", headers=self.headers()),
+            200,
+            "POST /bills/{id}/pay",
+        )
+        body = response.json()
+        assert body["bill"]["next_due_on"] > bill["next_due_on"], (
+            f"the due date did not move: still {body['bill']['next_due_on']}"
+        )
+        transaction = self.expect(
+            self.http.get(
+                f"/transactions/{body['transaction']['id']}", headers=self.headers()
+            ),
+            200,
+            "GET /transactions/{id} (the payment)",
+        ).json()
+        assert transaction["note"] == "Bill: Click-through phone plan", (
+            f"the payment is not the bill's transaction: {transaction}"
+        )
+        return (
+            f"saved as a transaction on {transaction['occurred_on']}, "
+            f"next due {body['bill']['next_due_on']}"
+        )
+
     def spending_summary(self):
         response = self.http.get("/spending-summary", headers=self.headers())
         assert response.status_code == 200, (
@@ -437,7 +494,7 @@ class Walkthrough:
         self.expect(other, 201, "POST /auth/register (second account)")
         other_token = other.json()["access_token"]
 
-        for path in ["/transactions", "/budgets", "/saving-goals", "/budgets/warnings"]:
+        for path in ["/transactions", "/budgets", "/saving-goals", "/budgets/warnings", "/bills"]:
             response = self.expect(
                 self.http.get(path, headers=self.headers(other_token)),
                 200,

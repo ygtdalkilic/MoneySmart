@@ -158,6 +158,11 @@ def _reason_from(error: ValidationError) -> str:
     first = error.errors()[0]
     field = str(first["loc"][-1]) if first["loc"] else "row"
 
+    # The file's column is called "date"; occurred_on is only the database's
+    # name for it, which the person fixing the file has never seen.
+    if field == "occurred_on":
+        field = "date"
+
     if first["type"] == "string_too_long":
         return f"{field}: is longer than {first['ctx']['max_length']} characters"
 

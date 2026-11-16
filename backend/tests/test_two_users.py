@@ -1,13 +1,16 @@
 """MS-046: two users, side by side. Alex must never see or change Priya's data.
 
 Priya gets one of each: a transaction, a budget that is 90% used, a savings
-goal, and a contribution to that goal. Alex is a brand-new account with
+goal, a contribution to that goal, and an overdue bill. Alex is a brand-new account with
 nothing of his own. Then every feature below is checked from Alex's side:
 
-  - transactions, budgets, saving goals: not in his list; reading, editing or
+  - transactions, budgets, saving goals, bills: not in his list; reading, editing or
     deleting Priya's by id answers 404, and her row in the database stays
     exactly as it was
   - budget warnings: Priya's nearly-used-up budget never shows up
+  - alerts: none of Priya's alerts (budget, overdue bill) show up for Alex
+  - bills: Alex cannot pay or skip Priya's bill, and cannot link his own
+    bill to Priya's saving goal
   - spending summary: Alex sees $0 even though Priya has spent money
   - next-month estimate: Alex gets "not available", not Priya's categories
   - CSV export: none of Priya's rows are in Alex's file
@@ -45,6 +48,7 @@ ROWS = {
     "transaction": ("transactions", "/transactions"),
     "budget": ("budgets", "/budgets"),
     "saving_goal": ("savings_goals", "/saving-goals"),
+    "bill": ("bills", "/bills"),
 }
 
 
@@ -89,12 +93,22 @@ def priya(client, second_user):
         "savings_goal_id": goal["id"],
     })
 
+    # Overdue, so it is in her ?status=overdue list.
+    bill = post("/bills", {
+        "name": "Priya phone",
+        "amount": "40.00",
+        "category": "Utilities",
+        "frequency": "MONTHLY",
+        "next_due_on": str(TODAY - timedelta(days=2)),
+    })
+
     return {
         "headers": second_user,
         "ids": {
             "transaction": transaction["id"],
             "budget": budget["id"],
             "saving_goal": goal["id"],
+            "bill": bill["id"],
         },
     }
 
@@ -159,6 +173,43 @@ def test_alex_cannot_delete_priyas_row(client, alex, priya, kind):
     assert stored_row(table, row_id) == before
 
 
+# --- Bills: pay, skip, and links to a goal ---------------------------------
+
+@pytest.mark.parametrize("action", ["pay", "skip"])
+def test_alex_cannot_pay_or_skip_priyas_bill(client, alex, priya, action):
+    bill_id = priya["ids"]["bill"]
+    before = stored_row("bills", bill_id)
+
+    response = client.post(f"/bills/{bill_id}/{action}", headers=alex)
+
+    assert response.status_code == 404
+    assert stored_row("bills", bill_id) == before
+    # No transaction was recorded for anyone: not for Alex, not for Priya.
+    assert client.get("/transactions", headers=alex).json() == []
+    assert len(client.get("/transactions", headers=priya["headers"]).json()) == 2
+
+
+def test_priyas_overdue_bill_is_not_in_alexs_overdue_list(client, alex, priya):
+    hers = client.get("/bills?status=overdue", headers=priya["headers"]).json()
+    assert [b["name"] for b in hers] == ["Priya phone"]
+
+    assert client.get("/bills?status=overdue", headers=alex).json() == []
+
+
+def test_alex_cannot_link_his_bill_to_priyas_goal(client, alex, priya):
+    response = client.post("/bills", headers=alex, json={
+        "name": "Sneaky",
+        "amount": "10.00",
+        "category": "Savings",
+        "frequency": "MONTHLY",
+        "next_due_on": str(TODAY),
+        "savings_goal_id": priya["ids"]["saving_goal"],
+    })
+
+    assert response.status_code == 404
+    assert client.get("/bills", headers=alex).json() == []
+
+
 # --- Views and files built from Priya's data ------------------------------
 
 def test_priyas_nearly_used_up_budget_is_not_in_alexs_warnings(client, alex, priya):
@@ -188,6 +239,15 @@ def test_copying_last_months_budgets_never_copies_priyas(client, alex, priya):
     assert response.json()["skipped"] == []
     assert client.get("/budgets", headers=alex).json() == []
     assert client.get("/budgets", headers=priya["headers"]).json() == hers_before
+
+
+def test_priyas_alerts_are_not_alexs(client, alex, priya):
+    # Sanity check first: Priya really has alerts, so an empty list for Alex
+    # means something.
+    hers = client.get("/alerts", headers=priya["headers"]).json()
+    assert {"BUDGET_NEAR", "BILL_OVERDUE"} <= {a["kind"] for a in hers}
+
+    assert client.get("/alerts", headers=alex).json() == []
 
 
 def test_alexs_spending_summary_does_not_count_priyas_spending(client, alex, priya):
@@ -287,6 +347,7 @@ def test_auth_me_is_always_the_signed_in_user(client, alex, priya):
 # nobody's data.
 COVERED = {
     "/auth", "/transactions", "/budgets", "/saving-goals", "/spending-summary", "/reports",
+    "/bills", "/alerts",
 }
 NO_USER_DATA = {"/", "/health"}
 

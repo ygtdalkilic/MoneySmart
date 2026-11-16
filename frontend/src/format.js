@@ -66,6 +66,12 @@ export function currentMonthKey() {
   return monthKey()
 }
 
+// The month before this one, e.g. "2026-10" in November.
+export function previousMonthKey() {
+  const now = new Date()
+  return monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1))
+}
+
 // "2026-11" -> "November 2026", for anything the reader sees.
 export function monthKeyLabel(key) {
   const [year, month] = String(key).split('-').map(Number)

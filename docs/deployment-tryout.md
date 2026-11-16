@@ -158,6 +158,7 @@ schedule's comment for MS-039.
 |--------------|--------------|-----|
 | Build fails: Python version not available | Render doesn't have `3.13.15` yet | Change `PYTHON_VERSION` in `render.yaml` to a 3.13 version Render lists |
 | Backend crashes on start: `database_url` / `jwt_secret` "Field required" | An environment variable is missing | Add it in the backend's Environment tab |
+| Backend crashes on start: `cors_origins` "is not a website address" | `CORS_ORIGINS` has a `*`, a path, or no `https://` (refused on purpose, MS-063) | Use the site's exact address, e.g. `https://moneysmart-web.onrender.com` |
 | `/health/db` answers `503` | Wrong or incomplete `DATABASE_URL` | Paste the Neon string again, in full, on one line |
 | Site loads, but status panel says "Backend unreachable" while `/health/db` works in the browser | `CORS_ORIGINS` doesn't match the site's address exactly | Use the site's address with `https://` and no path, e.g. `https://moneysmart-web.onrender.com` |
 | Signing in fails with odd errors, and the browser's Network tab shows requests to `moneysmart-web.onrender.com/api/...` | `VITE_API_URL` was empty when the site was built, so it called itself | Set it, then redeploy the site |

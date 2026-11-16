@@ -23,6 +23,9 @@ checks the dashboard.
 
 Importing with Priya's goal name is refused: see test_import.py.
 
+A feature added later (bills, reports, alerts, ...) fails the last test in this
+file until it has two-user tests here too (MS-063).
+
 Each user is a fresh account, not a seeded one, so a change to
 seed-data.sql cannot break these tests.
 """
@@ -35,6 +38,7 @@ import pytest
 from sqlalchemy import text
 
 from app.database import SessionLocal
+from app.main import app
 
 TODAY = date.today()
 
@@ -217,6 +221,26 @@ def test_priyas_nearly_used_up_budget_is_not_in_alexs_warnings(client, alex, pri
     assert client.get("/budgets/warnings", headers=alex).json() == []
 
 
+def test_copying_last_months_budgets_never_copies_priyas(client, alex, priya):
+    # MS-105. Priya has a budget in last month and in this month; Alex has
+    # none. His copy must find nothing to copy, and must not touch hers.
+    last_month = (TODAY.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    client.post(
+        "/budgets",
+        headers=priya["headers"],
+        json={"category": "Groceries", "amount": "300.00", "month": last_month},
+    )
+    hers_before = client.get("/budgets", headers=priya["headers"]).json()
+
+    response = client.post("/budgets/copy", headers=alex, json={})
+
+    assert response.status_code == 200
+    assert response.json()["created"] == []
+    assert response.json()["skipped"] == []
+    assert client.get("/budgets", headers=alex).json() == []
+    assert client.get("/budgets", headers=priya["headers"]).json() == hers_before
+
+
 def test_priyas_alerts_are_not_alexs(client, alex, priya):
     # Sanity check first: Priya really has alerts, so an empty list for Alex
     # means something.
@@ -251,6 +275,22 @@ def test_alexs_estimate_does_not_use_priyas_history(client, alex, priya):
     his = client.get("/spending-summary/estimate", headers=alex).json()
 
     assert his == {"available": False, "months": [], "categories": []}
+
+
+def test_alexs_report_counts_none_of_priyas_money(client, alex, priya):
+    # MS-063: the reports API (MS-099) answers by category and over time.
+    week = {"start_date": str(TODAY - timedelta(days=7)), "end_date": str(TODAY)}
+    hers = client.get("/reports", headers=priya["headers"], params=week).json()
+    assert hers["categories"], "sanity check: Priya's spending is in her report"
+
+    for group_by in ("day", "week", "month"):
+        his = client.get("/reports", headers=alex, params={**week, "group_by": group_by})
+
+        assert his.status_code == 200
+        body = his.json()
+        assert body["categories"] == []
+        assert body["trend"] == []
+        assert all(body["totals"][field] == 0 for field in ("income", "spending", "net"))
 
 
 def test_alexs_export_has_none_of_priyas_rows(client, alex, priya):
@@ -298,3 +338,28 @@ def test_auth_me_is_always_the_signed_in_user(client, alex, priya):
 
     assert alex_me["id"] != priya_me["id"]
     assert alex_me["email"] != priya_me["email"]
+
+
+# --- Every feature is in this file -----------------------------------------
+
+# The first part of the path of every feature checked above (the import,
+# /transactions/import, is checked in test_import.py). "/" and "/health" hold
+# nobody's data.
+COVERED = {
+    "/auth", "/transactions", "/budgets", "/saving-goals", "/spending-summary", "/reports",
+    "/bills", "/alerts",
+}
+NO_USER_DATA = {"/", "/health"}
+
+
+def test_every_feature_has_two_user_tests():
+    # MS-063: a new feature (bills, reports, alerts, ...) fails here until this
+    # file shows Alex can't see or change Priya's data in it too.
+    features = {"/" + path.split("/")[1] for path in app.openapi()["paths"]}
+
+    missing = sorted(features - COVERED - NO_USER_DATA)
+
+    assert not missing, (
+        f"No two-user tests for {missing}. Add tests to this file showing Alex "
+        f"can't see or change Priya's data there, then add the path to COVERED."
+    )

@@ -198,6 +198,9 @@ export const api = {
   createBudget: (budget) => request('POST', '/budgets', budget),
   updateBudget: (id, changes) => request('PATCH', `/budgets/${id}`, changes),
   deleteBudget: (id) => request('DELETE', `/budgets/${id}`),
+  // MS-105: { from_month, to_month } as "2026-11". Pass the browser's months,
+  // for the same reason as listBudgetWarnings.
+  copyBudgets: (months) => request('POST', '/budgets/copy', months),
 
   // Bills (MS-097). Each bill comes back with `status` (OVERDUE, DUE_SOON,
   // UPCOMING, PAUSED) worked out for `today`; pass the browser's local date,

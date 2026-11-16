@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { setRequestLogger } from '../api.js'
 import { nameOf, useAuth } from '../auth/authContext.js'
 import {
+  IconBell,
   IconBudgets,
   IconClose,
   IconDashboard,
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: IconDashboard },
   { to: '/transactions', label: 'Transactions', icon: IconTransactions },
   { to: '/budgets', label: 'Budgets', icon: IconBudgets },
+  { to: '/bills', label: 'Bills', icon: IconBell },
   { to: '/goals', label: 'Saving goals', icon: IconGoals },
   { to: '/reports', label: 'Reports', icon: IconLayers },
   { to: '/settings', label: 'Settings', icon: IconSettings },

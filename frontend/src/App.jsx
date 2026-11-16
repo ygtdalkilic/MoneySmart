@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import RequireAuth from './auth/RequireAuth.jsx'
 import AppLayout from './layout/AppLayout.jsx'
+import BillsPage from './pages/BillsPage.jsx'
 import BudgetsPage from './pages/BudgetsPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import GoalsPage from './pages/GoalsPage.jsx'
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="budgets" element={<BudgetsPage />} />
+          <Route path="bills" element={<BillsPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="settings" element={<SettingsPage />} />

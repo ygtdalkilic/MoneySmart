@@ -264,3 +264,44 @@ def test_row_mistakes_a_real_bank_file_makes_are_explained(client, signed_in):
         {"row": 6, "reason": "note: is longer than 255 characters"},
     ]
     assert response.json()["saved"] == 0
+
+
+# --- The NUL character (MS-064) ----------------------------------------------
+# The database cannot store "\x00". Each of these used to be a 500.
+
+
+def test_a_nul_character_in_a_transaction_is_refused(client, signed_in):
+    body = {"type": "EXPENSE", "amount": "5.00", "category": "Dining",
+            "occurred_on": str(date.today())}
+
+    for field in ("note", "payment_method"):
+        response = client.post(
+            "/transactions", headers=signed_in, json={**body, field: "a\x00b"}
+        )
+        assert response.status_code == 422, field
+
+    saved = client.post("/transactions", headers=signed_in, json=body).json()
+    response = client.patch(
+        f"/transactions/{saved['id']}", headers=signed_in, json={"note": "a\x00b"}
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("param", ["q", "category"])
+def test_a_nul_character_in_a_search_is_refused(client, signed_in, param):
+    for route in ("/transactions", "/transactions/export"):
+        response = client.get(route, headers=signed_in, params={param: "a\x00b"})
+        assert response.status_code == 400, route
+
+
+def test_a_nul_character_in_a_bill_is_refused(client, signed_in):
+    body = {"name": "Netflix", "amount": "16.99", "category": "Entertainment",
+            "frequency": "MONTHLY", "next_due_on": str(date.today())}
+
+    for field in ("name", "note"):
+        response = client.post("/bills", headers=signed_in, json={**body, field: "a\x00b"})
+        assert response.status_code == 422, field
+
+    bill = client.post("/bills", headers=signed_in, json=body).json()
+    response = client.patch(f"/bills/{bill['id']}", headers=signed_in, json={"name": "a\x00b"})
+    assert response.status_code == 422

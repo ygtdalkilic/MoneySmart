@@ -84,6 +84,12 @@ def _cell(value: Any) -> str:
         return value.date().isoformat()
     if isinstance(value, date):
         return value.isoformat()
+    # A formula such as =10*1.13 is stored as the float 11.299999999999999,
+    # although Excel shows 11.30, and the row was refused for having too many
+    # decimals. Rounding to 9 places removes only that float noise: a real
+    # third decimal (12.345) is kept, and still refused.
+    if isinstance(value, float):
+        value = round(value, 9)
     return str(value).strip()
 
 
@@ -93,6 +99,30 @@ def _read_csv(data: bytes) -> list[list[str]]:
         content = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise _refuse("The CSV must be saved as UTF-8.")
+
+    # The database cannot store the NUL character (code 0), and one in any
+    # cell used to crash the whole import with a 500. A text CSV never has
+    # one; it is a sign the file is not really a CSV.
+    if "\x00" in content:
+        raise _refuse("The file contains a NUL character, so it is not a plain-text CSV.")
+
+    # A quote (") that is opened but never closed makes the csv module read
+    # everything after it, line breaks and later rows included, into one cell,
+    # so the rest of the file would end up inside one note. A strict reader
+    # stops there with "unexpected end of data"; refuse the file and name the
+    # row, instead of saving a wrong note and silently losing the rows below.
+    strict = csv.reader(io.StringIO(content), strict=True)
+    rows_read = 0
+    try:
+        for _ in strict:
+            rows_read += 1
+    except csv.Error as exc:
+        if "end of data" in str(exc):
+            raise _refuse(
+                f'Row {rows_read + 1} has a quote (") that is never closed, '
+                "so the file could not be read. Nothing was imported."
+            )
+        # Any other quote oddity (like "Tim's" cafe) is read leniently, as before.
 
     try:
         return [[cell.strip() for cell in row] for row in csv.reader(io.StringIO(content))]

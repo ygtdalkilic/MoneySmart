@@ -35,6 +35,16 @@ router = APIRouter(
 TransactionType = Literal["INCOME", "EXPENSE"]
 
 
+# The database cannot store the NUL character (code 0, "\u0000" in JSON).
+# Nobody can type one in the forms, but one sent to the API used to crash the
+# request with a 500. Refusing it here gives a 422 that names the field.
+# Also used by app/bills.py.
+def reject_nul(value: str | None) -> str | None:
+    if value is not None and "\x00" in value:
+        raise ValueError("cannot contain the NUL character")
+    return value
+
+
 class TransactionCreate(BaseModel):
     type: TransactionType
     # Always positive; type says which direction the money moved.
@@ -45,6 +55,7 @@ class TransactionCreate(BaseModel):
     _no_exponent = field_validator("amount", mode="before")(reject_exponent)
     _amount_in_range = field_validator("amount")(check_amount)
     _date_in_range = field_validator("occurred_on")(check_not_ancient)
+    _no_nul = field_validator("note", "payment_method")(reject_nul)
     note: str | None = Field(default=None, max_length=255)
     payment_method: str | None = Field(default=None, max_length=30)
     # Set only when this money was put toward a savings goal.
@@ -68,6 +79,7 @@ class TransactionUpdate(BaseModel):
     _no_exponent = field_validator("amount", mode="before")(reject_exponent)
     _amount_in_range = field_validator("amount")(check_amount)
     _date_in_range = field_validator("occurred_on")(check_not_ancient)
+    _no_nul = field_validator("note", "payment_method")(reject_nul)
     note: str | None = Field(default=None, max_length=255)
     payment_method: str | None = Field(default=None, max_length=30)
     savings_goal_id: UUID | None = None
@@ -252,6 +264,12 @@ def create_transaction(
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
 
+# The largest offset accepted. A huge number (99999999999999999999) is too
+# big for the database's whole-number type and used to crash the query with a
+# 500; now it is a 422 like any other bad paging value. A million rows is far
+# more than one person's history.
+MAX_OFFSET = 1_000_000
+
 
 # In LIKE, % and _ are wildcards and \ is the escape character. A \ is put in
 # front of each, so searching for "50%" finds the text "50%", not "50
@@ -283,6 +301,15 @@ def _find_transactions(
             status_code=400,
             detail="end_date cannot be before start_date"
         )
+
+    # Same reason as reject_nul above: the database refuses the NUL
+    # character even inside a search, which used to be a 500.
+    for name, value in (("q", q), ("category", category)):
+        if value is not None and "\x00" in value:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{name} cannot contain the NUL character"
+            )
 
     query = "SELECT * FROM transactions WHERE user_id = :user_id"
     params = {
@@ -355,7 +382,7 @@ def get_transactions(
     category: str | None = None,
     q: str | None = Query(default=None, max_length=100),
     limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
 ):
     return _find_transactions(

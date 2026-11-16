@@ -192,6 +192,25 @@ def test_an_excel_file_works_with_real_dates_and_numbers(client, signed_in):
     assert amounts == [18.4, 2500]
 
 
+def test_an_excel_amount_with_float_noise_is_read_as_excel_shows_it(client, signed_in):
+    # 10 * 1.13 is what a formula like =A1*1.13 stores: 11.299999999999999.
+    # Excel shows 11.30, so the row must not be refused for its decimals.
+    # A real third decimal is still refused.
+    content = xlsx_bytes(
+        [
+            ["date", "type", "category", "amount"],
+            [date(2026, 9, 2), "EXPENSE", "Dining", 10 * 1.13],
+            [date(2026, 9, 3), "EXPENSE", "Dining", 12.345],
+        ]
+    )
+
+    body = upload(client, signed_in, content, "formulas.xlsx").json()
+
+    assert body["saved"] == 1
+    assert body["errors"] == [{"row": 3, "reason": "amount: can have at most 2 decimals"}]
+    assert saved_rows(client, signed_in)[0]["amount"] == 11.3
+
+
 def test_an_identical_row_earlier_in_the_file_is_refused(client, signed_in):
     response = upload(
         client,
@@ -413,3 +432,43 @@ def test_demo_story_imports_cleanly_and_a_second_import_saves_nothing(client, si
     ).json()
     assert mistakes["saved"] == 2
     assert mistakes["rejected"] == 9
+
+
+def test_a_quote_that_is_never_closed_refuses_the_file(client, signed_in):
+    # Before the fix the open quote swallowed the line break and row 3, and
+    # row 2 was saved with "Lunch\n2026-09-03,..." as its note.
+    response = upload(
+        client,
+        signed_in,
+        HEADER
+        + '2026-09-02,EXPENSE,Dining,12.00,,,"Lunch\n'
+        + "2026-09-03,EXPENSE,Groceries,30.00,,,\n",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        'Row 2 has a quote (") that is never closed, '
+        "so the file could not be read. Nothing was imported."
+    )
+    assert saved_rows(client, signed_in) == []
+
+
+def test_a_nul_character_refuses_the_file_instead_of_crashing(client, signed_in):
+    response = upload(
+        client, signed_in, HEADER + "2026-09-02,EXPENSE,Dining,12.00,,,Lun\x00ch\n"
+    )
+
+    assert response.status_code == 400
+    assert "NUL character" in response.json()["detail"]
+    assert saved_rows(client, signed_in) == []
+
+
+def test_a_closed_quote_may_still_hold_a_line_break(client, signed_in):
+    response = upload(
+        client,
+        signed_in,
+        HEADER + '2026-09-02,EXPENSE,Dining,12.00,,,"Lunch\nwith Sam"\n',
+    )
+
+    assert response.json()["saved"] == 1
+    assert saved_rows(client, signed_in)[0]["note"] == "Lunch\nwith Sam"

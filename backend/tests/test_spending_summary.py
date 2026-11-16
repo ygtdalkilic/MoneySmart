@@ -51,3 +51,20 @@ def test_no_history_means_no_summary(client, signed_in):
 
     assert result["available"] is False
     assert result["summary"] is None
+
+
+def test_cents_do_not_drift_in_the_totals_or_the_percentage(client, signed_in):
+    # $200.00 last month, $202.10 this month: exactly 1.05% more, which
+    # rounds to 1.1. Summed as float, 202.10 - 200 is 2.09999..., which
+    # rounded to 1.0. Many small amounts check that the totals stay exact.
+    spend(client, signed_in, "200.00", last_month_day())
+    for _ in range(10):
+        spend(client, signed_in, "0.10", str(TODAY))
+    spend(client, signed_in, "201.10", str(TODAY))
+
+    result = client.get("/spending-summary", headers=signed_in).json()
+
+    assert result["current_month"] == 202.10
+    assert result["previous_month"] == 200.00
+    assert result["percent_change"] == 1.1
+    assert "$202.10" in result["summary"]

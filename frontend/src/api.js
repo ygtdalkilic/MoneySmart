@@ -6,13 +6,21 @@
 const HOSTED_API = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
 const BASE = HOSTED_API || '/api'
 
-const UNREACHABLE = HOSTED_API
-  ? 'Backend unreachable. A sleeping free server can take a minute to wake up.'
-  : 'Backend unreachable. Is uvicorn running on :8000?'
+// What to say when the server cannot be reached. Worked out when it happens,
+// because the browser knows whether the device itself is offline.
+function unreachable() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'You are offline. Your data will load when the connection is back.'
+  }
+  return HOSTED_API
+    ? 'MoneySmart could not be reached. A sleeping free server can take a minute to wake up; try again shortly.'
+    : 'Backend unreachable. Is uvicorn running on :8000?'
+}
 
 let logger = null
 let authToken = null
 let onUnauthorized = null
+let onSessionRenewed = null
 
 // Set by AuthProvider. Every request carries the token in the Authorization
 // header; the backend reads the user from it, so no call sends a user id.
@@ -23,6 +31,58 @@ export function setAuthToken(token) {
 // Called when the backend rejects the token (expired, or the account is gone).
 export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn
+}
+
+// Called with the { access_token, user } body when a login is renewed, so
+// AuthProvider can store the new token (MS-124).
+export function setSessionRenewedHandler(fn) {
+  onSessionRenewed = fn
+}
+
+// Seconds until this token expires, read from its middle part (base64url
+// JSON). Only used to decide when to renew; the backend still checks the
+// signature. An unreadable token counts as expired.
+export function secondsLeft(token, now = Date.now()) {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { exp } = JSON.parse(atob(part))
+    return typeof exp === 'number' ? exp - now / 1000 : 0
+  } catch {
+    return 0
+  }
+}
+
+// A login lasts 60 minutes. When a request is about to be made with less
+// than this left, the token is swapped for a fresh one first, so someone who
+// is using the app is never sent to the sign-in page half way through a form.
+// Someone who walks away is still signed out when the hour ends.
+const RENEW_WHEN_UNDER_SECONDS = 15 * 60
+
+// The renewal in flight, so ten requests made together renew once, not ten
+// times.
+let renewing = null
+
+async function renewIfNeeded() {
+  if (!authToken || !onSessionRenewed) return
+  const left = secondsLeft(authToken)
+  if (left <= 0 || left > RENEW_WHEN_UNDER_SECONDS) return
+
+  renewing ??= fetch(BASE + '/auth/refresh', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((session) => {
+      if (session) onSessionRenewed(session)
+    })
+    // A failed renewal is not an error the user needs to see: the request
+    // that follows still goes out with the current token.
+    .catch(() => {})
+    .finally(() => {
+      renewing = null
+    })
+
+  await renewing
 }
 
 // Lets the UI show every request/response pair in its activity log.
@@ -73,13 +133,10 @@ function filterQuery(filters) {
   return params
 }
 
-// The most transactions the backend returns in one page (MAX_PAGE_SIZE in
-// backend/app/transactions.py).
-const MAX_PAGE_SIZE = 200
-
 // With `file`, a successful response comes back as { blob, filename } for
 // the browser to save, instead of being parsed as JSON.
 async function request(method, path, body, { file = null } = {}) {
+  await renewIfNeeded()
   const started = performance.now()
   let status = 0
   const token = authToken
@@ -121,7 +178,7 @@ async function request(method, path, body, { file = null } = {}) {
     if (err instanceof ApiError) throw err
     // fetch itself failed: the backend could not be reached (or, when hosted,
     // refused this site's origin; see CORS_ORIGINS).
-    throw new ApiError(0, UNREACHABLE)
+    throw new ApiError(0, unreachable())
   } finally {
     logger?.({
       method,
@@ -144,6 +201,10 @@ export const api = {
   // clear it. The backend finds the row from the token, so nothing is sent
   // to say who is being changed.
   updateMe: (changes) => request('PATCH', '/auth/me', changes),
+  // { current_password, new_password }. A wrong current password is a 400.
+  changePassword: (passwords) => request('POST', '/auth/change-password', passwords),
+  // { password }. Removes the account and everything in it; cannot be undone.
+  deleteAccount: (password) => request('POST', '/auth/delete-account', { password }),
 
   listGoals: () => request('GET', '/saving-goals'),
   createGoal: (goal) => request('POST', '/saving-goals', goal),
@@ -156,28 +217,20 @@ export const api = {
   // limit is the last one.
   listTransactions: (filters = {}) =>
     request('GET', `/transactions?${filterQuery(filters)}`),
-  // EVERY matching transaction, for screens that add them all up (the
-  // dashboard). Asks for the biggest page again and again until a page comes
-  // back short, so it never stops silently at the first page.
-  listAllTransactions: async (filters = {}) => {
-    const all = []
-    for (;;) {
-      const page = await api.listTransactions({
-        ...filters,
-        limit: MAX_PAGE_SIZE,
-        offset: all.length,
-      })
-      all.push(...page)
-      if (page.length < MAX_PAGE_SIZE) return all
-    }
-  },
+  // { count, income, spending, saved, net } for the same filters, added up by
+  // the database over every matching row, not just the page on screen.
+  summarizeTransactions: (filters = {}) =>
+    request('GET', `/transactions/summary?${filterQuery(filters)}`),
   // The same transactions as listTransactions(filters), as a CSV file. The
   // file always holds every matching row: the backend ignores paging here.
   exportTransactions: (filters = {}) =>
     request('GET', `/transactions/export?${filterQuery(filters)}`, null, {
       file: 'transactions.csv',
     }),
-  // Uploads a .csv or .xlsx file; replies { saved, rejected, errors }.
+  // Takes back everything one upload saved; `batch` comes from its reply.
+  undoImport: (batch) => request('DELETE', `/transactions/import/${batch}`),
+  // Uploads a .csv or .xlsx file; replies
+  // { saved, rejected, errors, changed, notes, batch }.
   importTransactions: (file) => {
     const form = new FormData()
     form.append('file', file)
@@ -189,7 +242,12 @@ export const api = {
     request('PATCH', `/transactions/${id}`, changes),
   deleteTransaction: (id) => request('DELETE', `/transactions/${id}`),
 
-  listBudgets: () => request('GET', '/budgets'),
+  // All budgets, or one month's with { month: '2026-11' }.
+  listBudgets: (filters = {}) => request('GET', `/budgets?${filterQuery(filters)}`),
+  // One month in numbers: limit, spent, remaining, unbudgeted_spent, and the
+  // month's income, spending and saved.
+  getBudgetSummary: (month) =>
+    request('GET', `/budgets/summary?${filterQuery({ month })}`),
   // The budgets that are nearly used up or already over, for the period that
   // covers `activeOn`. Pass the browser's local date: the backend otherwise
   // falls back to its own, which can be tomorrow for an evening demo.
@@ -218,6 +276,12 @@ export const api = {
   getReport: (filters = {}) =>
     request('GET', `/reports?${filterQuery(filters)}`),
   
-  getSpendingSummary: () => request('GET', '/spending-summary'),
-  getSpendingEstimate: () => request('GET', '/spending-summary/estimate'),
+  // `today` is the browser's local date, as for bills and alerts.
+  getSpendingSummary: (today) =>
+    request('GET', `/spending-summary?${filterQuery({ today })}`),
+  getSpendingEstimate: (today) =>
+    request('GET', `/spending-summary/estimate?${filterQuery({ today })}`),
+
+  // What needs attention right now (MS-101): budgets, bills, goals.
+  listAlerts: (today) => request('GET', `/alerts?${filterQuery({ today })}`),
 }

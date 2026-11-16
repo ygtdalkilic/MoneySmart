@@ -115,3 +115,60 @@ export function isCurrentPeriod(start, end) {
   today.setHours(0, 0, 0, 0)
   return localDate(start) <= today && today <= localDate(end)
 }
+
+// "2026-11" moved by a number of months: shiftMonth("2026-11", -1) is "2026-10".
+export function shiftMonth(key, by) {
+  const [year, month] = String(key).split('-').map(Number)
+  return monthKey(new Date(year, month - 1 + by, 1))
+}
+
+// First and last day of a month key, as YYYY-MM-DD.
+export function monthRange(key) {
+  const [year, month] = String(key).split('-').map(Number)
+  return {
+    start: isoDate(new Date(year, month - 1, 1)),
+    end: isoDate(new Date(year, month, 0)),
+  }
+}
+
+// The date ranges offered as one-press shortcuts on Transactions, Reports
+// and the dashboard. `now` can be passed in so the tests do not depend on
+// the day they run.
+export function dateRanges(now = new Date()) {
+  const y = now.getFullYear()
+  const m = now.getMonth()
+  const day = (offset) => isoDate(new Date(y, m, now.getDate() + offset))
+  const first = (monthOffset) => isoDate(new Date(y, m + monthOffset, 1))
+  const last = (monthOffset) => isoDate(new Date(y, m + monthOffset + 1, 0))
+  return [
+    { key: 'this-month', label: 'This month', start: first(0), end: last(0) },
+    { key: 'last-month', label: 'Last month', start: first(-1), end: last(-1) },
+    { key: 'last-30', label: 'Last 30 days', start: day(-29), end: day(0) },
+    { key: 'last-3-months', label: 'Last 3 months', start: first(-2), end: last(0) },
+    { key: 'this-year', label: 'This year', start: `${y}-01-01`, end: `${y}-12-31` },
+  ]
+}
+
+// "Nov" for a chart axis, from "2026-11-01" or "2026-11".
+export function shortMonth(value) {
+  return localDate(`${String(value).slice(0, 7)}-01`).toLocaleDateString(undefined, {
+    month: 'short',
+  })
+}
+
+// A share of a total as a whole percent, 0 when there is no total.
+export function percentOf(part, total) {
+  const whole = Number(total)
+  return whole > 0 ? Math.round((Number(part) / whole) * 100) : 0
+}
+
+// Money without cents, for chart axes and tight spaces: "$1,830".
+const wholeDollars = new Intl.NumberFormat('en-CA', {
+  style: 'currency',
+  currency: 'CAD',
+  maximumFractionDigits: 0,
+})
+
+export function moneyShort(value) {
+  return wholeDollars.format(Number(value ?? 0))
+}

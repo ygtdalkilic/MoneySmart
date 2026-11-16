@@ -7,11 +7,13 @@ import DashboardPage from './pages/DashboardPage.jsx'
 import GoalsPage from './pages/GoalsPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import PrivacyPage from './pages/PrivacyPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
 import TransactionsPage from './pages/TransactionsPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
 import './App.css'
+import './App.parts.css'
 
 // Public pages sit at the top level. Everything under RequireAuth needs a
 // signed-in user, and everything under AppLayout gets the sidebar.
@@ -20,6 +22,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>

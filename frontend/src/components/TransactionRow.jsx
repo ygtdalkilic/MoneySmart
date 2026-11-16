@@ -1,150 +1,113 @@
 import { useState } from 'react'
+import { categoryColor } from '../categories.js'
 import { changedFields } from '../changes.js'
-import { formatDate, money } from '../format.js'
+import { money } from '../format.js'
+import { useConfirm } from '../useConfirm.jsx'
+import { ErrorNote } from './AsyncState.jsx'
+import Dialog from './Dialog.jsx'
 import { IconEdit, IconTrash } from './Icons.jsx'
 import TransactionForm from './TransactionForm.jsx'
-import { ErrorNote } from './AsyncState.jsx'
 
-function getToneForCategory(type, category) {
-  if (type === 'INCOME') return 'lime'
-  const cat = (category || '').toLowerCase()
-  if (cat.includes('food') || cat.includes('dining') || cat.includes('grocer')) return 'coral'
-  if (cat.includes('transport') || cat.includes('travel') || cat.includes('fuel')) return 'sky'
-  if (cat.includes('rent') || cat.includes('util') || cat.includes('bill')) return 'ink'
-  return 'sand'
-}
-
-function getMonogram(name) {
-  if (!name) return 'TX'
-  const words = name.trim().split(/\s+/)
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase()
-  }
-  return words[0].slice(0, 2).toUpperCase()
-}
-
+// One transaction in the list. One layout for every screen size: a coloured
+// dot, what it was, and the amount, with the details on a second line. There
+// is no wide table to scroll sideways on a phone.
+//
+// The date is not repeated on each row: the list groups rows under a heading
+// per day (see TransactionsPage).
 export default function TransactionRow({ transaction, goals, onUpdate, onDelete }) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [confirmDialog, confirm] = useConfirm()
 
-  const isIncome = transaction.type === 'INCOME'
-  const goal = goals.find((g) => g.id === transaction.savings_goal_id)
-  const tone = getToneForCategory(transaction.type, transaction.category)
-  const monogram = getMonogram(transaction.category)
+  const t = transaction
+  const isIncome = t.type === 'INCOME'
+  const goal = goals.find((g) => g.id === t.savings_goal_id)
 
-  function remove() {
-    if (
-      window.confirm(
-        `Delete this ${money(transaction.amount)} ${transaction.category} transaction?`,
-      )
-    ) {
-      setError(null)
-      setBusy(true)
-      onDelete(transaction.id).catch((err) => {
-        setError(err.message)
-        setBusy(false)
-      })
+  // What it was: the note when there is one ("Weekend brunch"), otherwise the
+  // category. The second line carries whatever the first did not say.
+  const title = t.note || t.category
+  const details = [
+    t.note ? t.category : null,
+    goal ? `Goal: ${goal.name}` : null,
+    t.payment_method,
+  ].filter(Boolean)
+
+  async function remove() {
+    const sure = await confirm({
+      title: `Delete this ${money(t.amount)} ${t.category} transaction?`,
+      detail: t.bill_id
+        ? 'It was recorded by marking a bill as paid. Deleting it also puts that bill back to unpaid.'
+        : 'This cannot be undone.',
+      action: 'Delete',
+      danger: true,
+    })
+    if (!sure) return
+    setError(null)
+    setBusy(true)
+    try {
+      await onDelete(t.id)
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
     }
   }
 
   async function saveEdit(values) {
-    const changes = changedFields(transaction, values, { numeric: ['amount'] })
+    const changes = changedFields(t, values, { numeric: ['amount'] })
     if (Object.keys(changes).length > 0) {
-      await onUpdate(transaction.id, changes)
+      await onUpdate(t.id, changes)
     }
     setEditing(false)
   }
 
-  if (editing) {
-    return (
-      <tr>
-        <td colSpan={7} style={{ padding: '16px', background: 'var(--surface-alt)' }}>
-          <header className="goal-head" style={{ marginBottom: '12px' }}>
-            <h3 style={{ fontSize: '15px' }}>Edit transaction</h3>
-          </header>
+  return (
+    <li className="tx-row">
+      {confirmDialog}
+      <span className="category-dot" style={{ background: categoryColor(t.category) }} />
+      <div className="tx-main">
+        <p className="tx-title">{title}</p>
+        {details.length > 0 && <p className="tx-meta">{details.join(' · ')}</p>}
+        {error && <ErrorNote message={error} />}
+      </div>
+      <p className={`tx-amount ${isIncome ? 'positive' : ''}`}>
+        {isIncome ? '+' : '−'}
+        {money(t.amount)}
+      </p>
+      <div className="tx-actions">
+        <button
+          type="button"
+          className="ghost icon-button"
+          onClick={() => setEditing(true)}
+          disabled={busy}
+          aria-label={`Edit ${title}`}
+          title="Edit"
+        >
+          <IconEdit size={15} />
+        </button>
+        <button
+          type="button"
+          className="ghost icon-button"
+          onClick={remove}
+          disabled={busy}
+          aria-label={`Delete ${title}`}
+          title="Delete"
+        >
+          <IconTrash size={15} />
+        </button>
+      </div>
+
+      {editing && (
+        <Dialog title="Edit transaction" onClose={() => setEditing(false)}>
           <TransactionForm
-            initial={transaction}
+            initial={t}
             goals={goals}
             submitLabel="Save changes"
             onSubmit={saveEdit}
             onCancel={() => setEditing(false)}
           />
-        </td>
-      </tr>
-    )
-  }
-
-  return (
-    <tr>
-      <td className="ledger-table-date">{formatDate(transaction.occurred_on)}</td>
-      <td>
-        <div className="ledger-table-category">
-          <div
-            className={`activity-icon ${tone}`}
-            style={{ width: '28px', height: '28px', fontSize: '10px' }}
-          >
-            {monogram}
-          </div>
-          <div>
-            <span style={{ fontWeight: 600, color: 'var(--text-h)' }}>
-              {transaction.category}
-            </span>
-            {transaction.note && (
-              <span className="muted small" style={{ display: 'block', fontSize: '11.5px' }}>
-                {transaction.note}
-              </span>
-            )}
-          </div>
-        </div>
-      </td>
-      <td>
-        <span className={`badge ${isIncome ? 'badge-ok' : 'badge-warning'}`}>
-          {isIncome ? 'Income' : 'Expense'}
-        </span>
-      </td>
-      <td>
-        <span className="muted small">{transaction.payment_method || '—'}</span>
-      </td>
-      <td>
-        {goal ? (
-          <span className="badge" style={{ background: 'var(--surface-alt)', color: 'var(--text-h)' }}>
-            {goal.name}
-          </span>
-        ) : (
-          <span className="muted small">—</span>
-        )}
-      </td>
-      <td style={{ textAlign: 'right' }}>
-        <span className={`ledger-table-amount ${isIncome ? 'positive' : 'negative'}`}>
-          {isIncome ? '+' : '−'}{money(transaction.amount)}
-        </span>
-      </td>
-      <td style={{ textAlign: 'right' }}>
-        <div className="ledger-table-actions">
-          <button
-            type="button"
-            className="ghost small"
-            onClick={() => setEditing(true)}
-            disabled={busy}
-            title="Edit transaction"
-            style={{ padding: '4px 8px' }}
-          >
-            <IconEdit size={13} />
-          </button>
-          <button
-            type="button"
-            className="danger small"
-            onClick={remove}
-            disabled={busy}
-            title="Delete transaction"
-            style={{ padding: '4px 8px' }}
-          >
-            <IconTrash size={13} />
-          </button>
-        </div>
-        {error && <ErrorNote message={error} />}
-      </td>
-    </tr>
+        </Dialog>
+      )}
+    </li>
   )
 }

@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { alertClass, alertLabel } from '../budgetAlerts.js'
 import { changedFields } from '../changes.js'
-import { money } from '../format.js'
+import { categoryColor } from '../categories.js'
+import { money, monthRange } from '../format.js'
+import { useConfirm } from '../useConfirm.jsx'
 import BudgetForm from './BudgetForm.jsx'
 import { ErrorNote } from './AsyncState.jsx'
 
@@ -15,20 +18,33 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
   const threshold = Number(budget.alert_threshold_percent)
   const alert = budget.alert_status.toLowerCase()
 
-  function remove() {
-    if (
-      window.confirm(
-        `Delete the ${budget.category} budget? Its expenses are kept.`,
-      )
-    ) {
-      setError(null)
-      setBusy(true)
-      onDelete(budget.id).catch((err) => {
-        setError(err.message)
-        setBusy(false)
-      })
+  const [confirmDialog, confirm] = useConfirm()
+
+  async function remove() {
+    const sure = await confirm({
+      title: `Delete the ${budget.category} budget?`,
+      detail: 'Only the limit is removed. The expenses it measured are kept.',
+      action: 'Delete',
+      danger: true,
+    })
+    if (!sure) return
+    setError(null)
+    setBusy(true)
+    try {
+      await onDelete(budget.id)
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
     }
   }
+
+  // The expenses this budget counts: same category, inside its month.
+  const { start, end } = monthRange(budget.month)
+  const expensesLink = `/transactions?${new URLSearchParams({
+    category: budget.category,
+    start_date: start,
+    end_date: end,
+  })}`
 
   async function saveEdit(values) {
     const changes = changedFields(budget, values, {
@@ -56,11 +72,18 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
 
   return (
     <article className={`goal-card budget-card alert-${alert}`}>
+      {confirmDialog}
       <header className="goal-head">
         <div>
-          <h3 style={{ fontSize: '16px' }}>{budget.category}</h3>
+          <h3 style={{ fontSize: '16px' }}>
+            <span
+              className="category-dot"
+              style={{ background: categoryColor(budget.category), marginRight: '8px' }}
+            />
+            {budget.category}
+          </h3>
           <span className="mono-tag" style={{ fontSize: '11px' }}>
-            Limit: {money(budget.amount)}
+            Limit {money(budget.amount)} · warns at {threshold}%
           </span>
         </div>
         <span className={`badge ${alertClass(budget.alert_status)}`}>
@@ -122,11 +145,10 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
 
       {error && <ErrorNote message={error} />}
 
-      <footer className="goal-actions">
-        <span className="mono-tag" style={{ fontSize: '10px' }}>
-          Warns at {threshold}%
-        </span>
-        <div className="spacer" />
+      <footer className="bill-actions">
+        <Link to={expensesLink} className="button ghost" title="See the expenses this budget counts">
+          Expenses
+        </Link>
         <button
           type="button"
           className="ghost"

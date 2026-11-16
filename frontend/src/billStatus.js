@@ -51,10 +51,15 @@ export function frequencyLabel(value) {
 }
 
 // "Due today", "Due in 3 days", "2 days overdue", from days_until_due.
-export function dueText(days) {
-  if (days === 0) return 'Due today'
-  if (days === 1) return 'Due tomorrow'
-  if (days > 1) return `Due in ${days} days`
-  if (days === -1) return '1 day overdue'
-  return `${-days} days overdue`
+// A bill of type INCOME is money coming in (a salary): it is "expected" and
+// "late", never "due" and "overdue".
+export function dueText(days, type = 'EXPENSE') {
+  const income = type === 'INCOME'
+  const due = income ? 'Expected' : 'Due'
+  const late = income ? 'late' : 'overdue'
+  if (days === 0) return `${due} today`
+  if (days === 1) return `${due} tomorrow`
+  if (days > 1) return `${due} in ${days} days`
+  if (days === -1) return `1 day ${late}`
+  return `${-days} days ${late}`
 }

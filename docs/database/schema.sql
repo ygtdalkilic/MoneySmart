@@ -9,6 +9,7 @@
 --
 -- Scope: the four tables the core application needs in order to work.
 --   users, transactions, budgets, savings_goals
+-- plus bills (recurring payments), added later by change 003.
 --
 -- Deliberately NOT included yet, with reasons in schema-proposal.md:
 --   notifications, currency, language, password reset tokens, MFA
@@ -31,6 +32,7 @@
 -- CASCADE also drops anything depending on these tables (foreign keys).
 -- =====================================================================
 
+DROP TABLE IF EXISTS bills          CASCADE;
 DROP TABLE IF EXISTS transactions   CASCADE;
 DROP TABLE IF EXISTS savings_goals  CASCADE;
 DROP TABLE IF EXISTS budgets        CASCADE;
@@ -239,6 +241,72 @@ CREATE INDEX savings_goals_user_status_idx
 
 
 -- =====================================================================
+-- bills (change 003, MS-097)
+-- ---------------------------------------------------------------------
+-- A recurring payment such as rent, a phone plan or a subscription.
+--
+-- A bill is a rule, not a list of future transactions. "Mark paid" in the
+-- app records one ordinary transaction and moves next_due_on forward one
+-- period. Nothing runs on a timer, so nothing can be recorded twice by
+-- itself. Whether a bill is overdue or due soon is worked out when it is
+-- read (app/bills.py), never stored, so it can never go stale.
+-- =====================================================================
+
+CREATE TABLE bills (
+    id                 UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id            UUID          NOT NULL
+                                     REFERENCES users(id) ON DELETE CASCADE,
+
+    name               TEXT          NOT NULL,
+
+    -- Usually EXPENSE; INCOME is allowed for something like a salary.
+    type               TEXT          NOT NULL DEFAULT 'EXPENSE',
+
+    amount             NUMERIC(12,2) NOT NULL,
+    category           TEXT          NOT NULL,
+    frequency          TEXT          NOT NULL,
+    next_due_on        DATE          NOT NULL,
+
+    -- How many days before next_due_on the bill counts as "due soon".
+    remind_days_before SMALLINT      NOT NULL DEFAULT 3,
+
+    -- Only a label for now: the bank pays it, the user still ticks it off.
+    autopay            BOOLEAN       NOT NULL DEFAULT FALSE,
+
+    -- FALSE means paused: kept, but never due.
+    active             BOOLEAN       NOT NULL DEFAULT TRUE,
+
+    -- Paying the bill links its transaction to this goal. Deleting the goal
+    -- keeps the bill; it just stops being linked.
+    savings_goal_id    UUID          REFERENCES savings_goals(id) ON DELETE SET NULL,
+
+    note               TEXT,
+
+    created_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    updated_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+
+    CONSTRAINT bills_amount_positive
+        CHECK (amount > 0),
+    CONSTRAINT bills_type_valid
+        CHECK (type IN ('INCOME', 'EXPENSE')),
+    CONSTRAINT bills_frequency_valid
+        CHECK (frequency IN ('WEEKLY', 'MONTHLY', 'YEARLY')),
+    CONSTRAINT bills_remind_in_range
+        CHECK (remind_days_before BETWEEN 0 AND 30),
+    CONSTRAINT bills_no_duplicate_name
+        UNIQUE (user_id, name)
+);
+
+CREATE TRIGGER bills_set_updated_at
+    BEFORE UPDATE ON bills
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE INDEX bills_user_due_idx
+    ON bills (user_id, active, next_due_on);
+
+
+-- =====================================================================
 -- transactions
 -- ---------------------------------------------------------------------
 -- One movement of money. The atomic fact of the application: budget
@@ -382,4 +450,5 @@ CREATE TABLE schema_changes (
 
 INSERT INTO schema_changes (number, name) VALUES
     (1, '001_record_applied_changes.sql'),
-    (2, '002_budgets_cover_whole_months.sql');
+    (2, '002_budgets_cover_whole_months.sql'),
+    (3, '003_bills.sql');

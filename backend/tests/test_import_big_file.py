@@ -7,7 +7,7 @@ rows spread through it. The script also lists which rows are bad and what the
 reply should say about each one (BAD_ROWS), so these tests compare the
 import's reply with that list instead of repeating it here.
 
-Expected result: 1,184 saved, 16 refused (each with its row number and
+Expected result: 1,188 saved, 12 refused (each with its row number and
 reason), 4 saved as Other and listed under "changed".
 
 Every test uses a brand-new account, so it sees only what it imported itself.
@@ -29,9 +29,9 @@ from scripts.make_big_import import (
     build_rows,
     to_csv,
 )
-from tests.test_import import upload, xlsx_bytes
+from tests.test_import import upload, xlsx_bytes  # noqa: F401
 
-GOOD_ROW_COUNT = ROW_COUNT - len(REFUSED_ROWS)  # 1,200 - 16 = 1,184
+GOOD_ROW_COUNT = ROW_COUNT - len(REFUSED_ROWS)  # 1,200 - 12 = 1,188
 
 # The issue asks for an answer in under 10 seconds on a laptop. It is far
 # faster than that in practice (see docs/test-results-import-big-file.md),
@@ -94,7 +94,8 @@ def test_a_1200_row_csv_saves_the_good_rows_and_reports_every_bad_one(
 
     # The unknown categories are not lost: saved as Other, and said so.
     assert body["changed"] == expected_changes()
-    assert count_in_database(fresh_email, "Other") == len(CHANGED_ROWS)
+    unknown_categories = [c for c in CHANGED_ROWS.values() if "saved as Other" in c]
+    assert count_in_database(fresh_email, "Other") == len(unknown_categories)
 
     assert seconds < TIME_LIMIT_SECONDS, f"import took {seconds:.1f} s"
 

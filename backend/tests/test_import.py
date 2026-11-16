@@ -16,6 +16,13 @@ from openpyxl import Workbook
 HEADER = "date,type,category,amount,payment_method,saving_goal,note\n"
 
 
+def result(body):
+    """The four counts and lists every import reply has. The reply also has
+    "notes" and a "batch" id (random, for undoing the import), which most
+    tests are not about."""
+    return {key: body[key] for key in ("saved", "rejected", "errors", "changed")}
+
+
 def upload(client, headers, content, filename="transactions.csv"):
     if isinstance(content, str):
         content = content.encode("utf-8")
@@ -52,7 +59,7 @@ def test_a_good_csv_saves_every_row(client, signed_in):
     )
 
     assert response.status_code == 200
-    assert response.json() == {"saved": 2, "rejected": 0, "errors": [], "changed": []}
+    assert result(response.json()) == {"saved": 2, "rejected": 0, "errors": [], "changed": []}
     assert len(saved_rows(client, signed_in)) == 2
 
 
@@ -98,7 +105,7 @@ def test_each_kind_of_mistake_gets_its_own_reason(client, signed_in):
         + "2026-09-01,TRANSFER,Groceries,5,,,\n"  # row 7: bad type
         + "2026-09-01,EXPENSE,,5,,,\n"  # row 8: empty category
         + f"{tomorrow},EXPENSE,Groceries,5,,,\n"  # row 9: future
-        + "09/01/2026,EXPENSE,Groceries,5,,,\n",  # row 10: wrong date format
+        + "1st Sept 2026,EXPENSE,Groceries,5,,,\n",  # row 10: not a date
     )
 
     reasons = {error["row"]: error["reason"] for error in response.json()["errors"]}
@@ -153,11 +160,11 @@ def test_blank_rows_are_skipped_and_a_header_only_file_saves_nothing(client, sig
         signed_in,
         HEADER + "\n2026-09-04,EXPENSE,Transport,9.50,,,\n,,,,,,\n",
     )
-    assert blanks.json() == {"saved": 1, "rejected": 0, "errors": [], "changed": []}
+    assert result(blanks.json()) == {"saved": 1, "rejected": 0, "errors": [], "changed": []}
 
     header_only = upload(client, signed_in, HEADER)
     assert header_only.status_code == 200
-    assert header_only.json() == {"saved": 0, "rejected": 0, "errors": [], "changed": []}
+    assert result(header_only.json()) == {"saved": 0, "rejected": 0, "errors": [], "changed": []}
 
 
 def test_a_csv_saved_by_excel_with_a_byte_order_mark_works(client, signed_in):
@@ -211,7 +218,7 @@ def test_an_excel_amount_with_float_noise_is_read_as_excel_shows_it(client, sign
     assert saved_rows(client, signed_in)[0]["amount"] == 11.3
 
 
-def test_an_identical_row_earlier_in_the_file_is_refused(client, signed_in):
+def test_an_identical_row_earlier_in_the_file_is_saved_and_said_so(client, signed_in):
     response = upload(
         client,
         signed_in,
@@ -222,10 +229,13 @@ def test_an_identical_row_earlier_in_the_file_is_refused(client, signed_in):
         + "2026-09-04,EXPENSE,Dining,9.50,,,Dinner\n",
     )
 
+    # Two equal rows in one file are two real purchases (two bus fares on
+    # one day), so both are saved. The second is mentioned, never silent.
     body = response.json()
-    assert body["saved"] == 2
-    assert body["errors"] == [
-        {"row": 3, "reason": "duplicate of row 2 in this file"}
+    assert body["saved"] == 3
+    assert body["errors"] == []
+    assert body["changed"] == [
+        {"row": 3, "change": "same as row 2 in this file, saved anyway"}
     ]
 
 
@@ -389,28 +399,29 @@ SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "import-samples"
 
 def test_sample_good_files_import_completely(client, signed_in, second_user):
     csv_result = upload(client, signed_in, (SAMPLES / "demo-good.csv").read_bytes())
-    assert csv_result.json() == {"saved": 8, "rejected": 0, "errors": [], "changed": []}
+    assert result(csv_result.json()) == {"saved": 8, "rejected": 0, "errors": [], "changed": []}
 
     xlsx_result = upload(
         client, second_user, (SAMPLES / "demo-good.xlsx").read_bytes(), "demo-good.xlsx"
     )
-    assert xlsx_result.json() == {"saved": 5, "rejected": 0, "errors": [], "changed": []}
+    assert result(xlsx_result.json()) == {"saved": 5, "rejected": 0, "errors": [], "changed": []}
 
 
 def test_sample_file_with_mistakes_reports_each_bad_row(client, signed_in):
     body = upload(client, signed_in, (SAMPLES / "demo-with-mistakes.csv").read_bytes()).json()
 
-    # Rows 2 and 3 are good; row 10 is a copy of row 3 and row 11 a copy of
-    # row 3 again, so only the first copy is kept.
-    assert body["saved"] == 2
-    assert {e["row"] for e in body["errors"]} == {4, 5, 6, 7, 8, 9, 10, 11, 12}
+    # Rows 2 and 3 are good. Rows 10 and 11 are copies of row 3: both are
+    # saved, and both are listed as "same as row 3".
+    assert body["saved"] == 4
+    assert {e["row"] for e in body["errors"]} == {4, 5, 6, 7, 8, 9, 12}
+    assert [c["row"] for c in body["changed"]] == [10, 11]
 
 
 def test_sample_file_with_wrong_columns_is_refused(client, signed_in):
     response = upload(client, signed_in, (SAMPLES / "demo-wrong-columns.csv").read_bytes())
 
     assert response.status_code == 400
-    assert "Missing column(s): date, type, amount" in response.json()["detail"]
+    assert "Missing column(s): date, amount" in response.json()["detail"]
 
 
 # demo-story.csv is the file used in the professor demo (a student's August to
@@ -420,7 +431,7 @@ def test_demo_story_imports_cleanly_and_a_second_import_saves_nothing(client, si
     story = (SAMPLES / "demo-story.csv").read_bytes()
 
     first = upload(client, signed_in, story).json()
-    assert first == {"saved": 39, "rejected": 0, "errors": [], "changed": []}
+    assert result(first) == {"saved": 39, "rejected": 0, "errors": [], "changed": []}
 
     second = upload(client, signed_in, story).json()
     assert second["saved"] == 0
@@ -430,8 +441,8 @@ def test_demo_story_imports_cleanly_and_a_second_import_saves_nothing(client, si
     mistakes = upload(
         client, signed_in, (SAMPLES / "demo-with-mistakes.csv").read_bytes()
     ).json()
-    assert mistakes["saved"] == 2
-    assert mistakes["rejected"] == 9
+    assert mistakes["saved"] == 4
+    assert mistakes["rejected"] == 7
 
 
 def test_a_quote_that_is_never_closed_refuses_the_file(client, signed_in):

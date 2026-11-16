@@ -282,14 +282,15 @@ def test_a_refused_import_row_is_not_listed_as_changed(client, headers):
         client,
         headers,
         f"{today},EXPENSE,Coffee,4.50",
-        f"{today},EXPENSE,Coffee,4.50",       # duplicate of row 2: refused
+        f"{today},EXPENSE,Coffee,4.50",       # same as row 2: saved too
         f"{today},EXPENSE,Coffee,-1",         # bad amount: refused
     )
 
     reply = response.json()
-    assert reply["saved"] == 1
-    assert [error["row"] for error in reply["errors"]] == [3, 4]
-    assert [change["row"] for change in reply["changed"]] == [2]
+    assert reply["saved"] == 2
+    assert [error["row"] for error in reply["errors"]] == [4]
+    # Rows 2 and 3 were saved as Other; the refused row 4 is not listed.
+    assert {change["row"] for change in reply["changed"]} == {2, 3}
 
 
 def _frontend_list(source, name):

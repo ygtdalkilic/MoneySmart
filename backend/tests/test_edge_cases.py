@@ -27,7 +27,7 @@ from pathlib import Path
 import pytest
 
 from scripts.make_big_import import OUTPUT_FILE, REFUSED_ROWS, build_rows
-from tests.test_import import HEADER, upload, xlsx_bytes
+from tests.test_import import HEADER, result, upload, xlsx_bytes
 from tests.test_import_big_file import GOOD_ROW_COUNT, count_in_database
 
 A_YEAR = "start_date=2025-11-01&end_date=2026-10-31"
@@ -54,7 +54,7 @@ EMPTY_ANSWERS = {
         "start_date": "2025-11-01",
         "end_date": "2026-10-31",
         "group_by": "month",
-        "totals": {"income": 0, "spending": 0, "net": 0},
+        "totals": {"income": 0, "spending": 0, "saved": 0, "net": 0},
         "categories": [],
         "trend": [],
     },
@@ -93,6 +93,7 @@ def expected_year_totals():
     """Adds up the saved rows of the big file by hand, to check the report."""
     income = Decimal("0")
     spending = Decimal("0")
+    saved = Decimal("0")
 
     for row_number, row in enumerate(build_rows()[1:], start=2):
         if row_number in REFUSED_ROWS:
@@ -100,21 +101,25 @@ def expected_year_totals():
         kind, amount = row[1], Decimal(row[3])
         if kind == "INCOME":
             income += amount
+        elif row[2] == "Savings":
+            # Money put into savings is not spending (app/money_rules.py).
+            saved += amount
         else:
             spending += amount
 
-    return income, spending
+    return income, spending, saved
 
 
-def test_a_years_report_adds_up_all_1184_rows(client, busy_user):
+def test_a_years_report_adds_up_every_saved_row(client, busy_user):
     response = client.get(f"/reports?{A_YEAR}", headers=busy_user)
     assert response.status_code == 200
     report = response.json()
 
-    income, spending = expected_year_totals()
+    income, spending, saved = expected_year_totals()
     assert Decimal(str(report["totals"]["income"])) == income
     assert Decimal(str(report["totals"]["spending"])) == spending
-    assert Decimal(str(report["totals"]["net"])) == income - spending
+    assert Decimal(str(report["totals"]["saved"])) == saved
+    assert Decimal(str(report["totals"]["net"])) == income - spending - saved
 
     # One point per month of the year, and the Other rows from the import
     # show up as their own category.
@@ -188,7 +193,7 @@ def test_an_excel_file_with_the_wrong_columns_names_what_is_missing(
 
     message = refused(client, signed_in, content, "bank.xlsx")
 
-    assert message.startswith("Missing column(s): date, type, category, amount.")
+    assert message.startswith("Missing column(s): date, amount.")
     assert count_in_database(fresh_email) == 0
 
 
@@ -198,7 +203,9 @@ def test_an_excel_file_with_only_a_header_saves_nothing_without_complaint(client
     response = upload(client, signed_in, content, "header-only.xlsx")
 
     assert response.status_code == 200
-    assert response.json() == {"saved": 0, "rejected": 0, "errors": [], "changed": []}
+    assert result(response.json()) == {"saved": 0, "rejected": 0, "errors": [], "changed": []}
+    # Nothing was saved, so there is nothing to undo.
+    assert response.json()["batch"] is None
 
 
 def test_a_csv_saved_as_utf16_asks_for_utf8(client, signed_in, fresh_email):

@@ -13,6 +13,11 @@ export const EXPENSE_CATEGORIES = [
   'Rent',
   'Shopping',
   'Health',
+  'Subscriptions',
+  'Insurance',
+  'Education',
+  'Travel',
+  'Personal care',
 ]
 
 export const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Gift', 'Refund']

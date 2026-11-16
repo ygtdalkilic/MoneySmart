@@ -134,7 +134,7 @@ nobody has to copy anywhere.
   counted per email *and* the first address in `X-Forwarded-For`. The caller
   writes that header, so a new made-up address with every guess gave a fresh
   counter and the throttle never fired: 8 wrong passwords, 8 × 401.
-  Fixed in MS-091 (#140): counted per email only, five in a minute, then 429
+  Fixed in MS-091 (#105): counted per email only, five in a minute, then 429
   for a minute, as decided in #105.
 
 ## 7. CORS: only our site
@@ -192,7 +192,7 @@ for the slides (MS-071) and later work.
 * **Bills, alerts:** when MS-097 and MS-101 are merged,
   `test_every_route_needs_login.py` checks their routes automatically, and
   `test_every_feature_has_two_user_tests` fails until each has two-user tests.
-  Copying budgets (`POST /budgets/copy`, MS-105, #141) brings its own
+  Copying budgets (`POST /budgets/copy`, MS-105, #131) brings its own
   two-user test.
 * **Live app (MS-047):** repeat the CORS check in section 7 against the real
   addresses, and confirm `DATABASE_URL` and `JWT_SECRET` appear only in the

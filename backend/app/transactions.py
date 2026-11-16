@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -246,20 +246,37 @@ def create_transaction(
         raise _integrity_error(exc, "Could not create transaction") from exc
 
 
-# READ ALL
-# Gets the user's transactions, newest first
-# Optional filters:
-#   type=INCOME or type=EXPENSE   (leave out for all)
-#   start_date / end_date         (YYYY-MM-DD, both inclusive)
-#   category                      (exact match, e.g. Dining)
-@router.get("")
-def get_transactions(
-    user: CurrentUser,
-    type: TransactionType | None = None,
-    start_date: date | None = None,
-    end_date: date | None = None,
-    category: str | None = None,
-    db: Session = Depends(get_db),
+# How many rows one page of the list holds when the caller does not say,
+# and the most it may ask for. A larger limit is lowered to MAX_PAGE_SIZE
+# rather than refused, so a screen asking for "lots" still gets an answer.
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 200
+
+
+# In LIKE, % and _ are wildcards and \ is the escape character. A \ is put in
+# front of each, so searching for "50%" finds the text "50%", not "50
+# followed by anything".
+def _like_escape(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    )
+
+
+# Builds and runs the list query. Shared by READ ALL (one page) and EXPORT
+# (every matching row, limit=None), so both always apply the same filters
+# and the same order.
+def _find_transactions(
+    db: Session,
+    user_id: UUID,
+    type: str | None,
+    start_date: date | None,
+    end_date: date | None,
+    category: str | None,
+    q: str | None,
+    limit: int | None = None,
+    offset: int = 0,
 ):
     if start_date is not None and end_date is not None and end_date < start_date:
         raise HTTPException(
@@ -269,7 +286,7 @@ def get_transactions(
 
     query = "SELECT * FROM transactions WHERE user_id = :user_id"
     params = {
-        "user_id": user["id"]
+        "user_id": user_id
     }
 
     # Each filter adds a condition only when it was supplied. Values are
@@ -291,10 +308,67 @@ def get_transactions(
         query += " AND category = :category"
         params["category"] = clean_category(category)
 
+    # Search: the text anywhere in the note or the category, ignoring
+    # capitals (ILIKE). Blank or spaces-only means "no search". The search
+    # text is a bound parameter; only the % around it is written in the SQL.
+    # A row with no note can still match on its category: NULL ILIKE gives
+    # NULL, and the OR then decides on the category alone.
+    if q is not None and q.strip():
+        query += (
+            " AND (note ILIKE '%' || :q || '%' ESCAPE '\\'"
+            " OR category ILIKE '%' || :q || '%' ESCAPE '\\')"
+        )
+        params["q"] = _like_escape(q.strip())
+
     # created_at breaks ties so rows on the same day keep a stable order.
-    query += " ORDER BY occurred_on DESC, created_at DESC"
+    # id is the last tie-breaker: rows saved by one import share the same
+    # created_at, and paging needs an order that never changes between
+    # requests, or a row could show up on two pages or on none.
+    query += " ORDER BY occurred_on DESC, created_at DESC, id DESC"
+
+    if limit is not None:
+        query += " LIMIT :limit OFFSET :offset"
+        params["limit"] = limit
+        params["offset"] = offset
 
     return db.execute(text(query), params).mappings().all()
+
+
+# READ ALL
+# Gets the user's transactions, newest first, one page at a time.
+# Optional filters:
+#   type=INCOME or type=EXPENSE   (leave out for all)
+#   start_date / end_date         (YYYY-MM-DD, both inclusive)
+#   category                      (exact match, e.g. Dining)
+#   q                             (text in the note or category, e.g. uber)
+# Paging (MS-100):
+#   limit   rows per page, default 50; more than 200 is lowered to 200
+#   offset  rows to skip, default 0; the next page starts at offset + limit
+# The reply is still a plain list. There is no total count: a page shorter
+# than the limit means it was the last one.
+@router.get("")
+def get_transactions(
+    user: CurrentUser,
+    type: TransactionType | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    category: str | None = None,
+    q: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    return _find_transactions(
+        db,
+        user["id"],
+        type=type,
+        start_date=start_date,
+        end_date=end_date,
+        category=category,
+        q=q,
+        limit=min(limit, MAX_PAGE_SIZE),
+        offset=offset,
+    )
 
 
 EXPORT_COLUMNS = [
@@ -324,8 +398,10 @@ def _csv_text(value: str | None) -> str:
 
 # EXPORT
 # Downloads the user's transactions as a CSV file. Takes the same filters
-# as READ ALL and reads the rows through it, so the file always holds the
-# same transactions, in the same order, as the list on screen.
+# (and search) as READ ALL and reads the rows through the same query, so the
+# file holds the same transactions, in the same order, as the list on screen.
+# It has no paging: the file always holds every matching row, including the
+# ones the screen has not loaded yet with Load more.
 # Declared before /{transaction_id} so "export" isn't read as an id.
 @router.get("/export")
 def export_transactions(
@@ -334,15 +410,17 @@ def export_transactions(
     start_date: date | None = None,
     end_date: date | None = None,
     category: str | None = None,
+    q: str | None = Query(default=None, max_length=100),
     db: Session = Depends(get_db),
 ):
-    rows = get_transactions(
-        user=user,
+    rows = _find_transactions(
+        db,
+        user["id"],
         type=type,
         start_date=start_date,
         end_date=end_date,
         category=category,
-        db=db,
+        q=q,
     )
 
     # The list shows a goal's name, not its id.

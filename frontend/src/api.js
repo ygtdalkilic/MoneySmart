@@ -66,6 +66,10 @@ function filterQuery(filters) {
   return params
 }
 
+// The most transactions the backend returns in one page (MAX_PAGE_SIZE in
+// backend/app/transactions.py).
+const MAX_PAGE_SIZE = 200
+
 // With `file`, a successful response comes back as { blob, filename } for
 // the browser to save, instead of being parsed as JSON.
 async function request(method, path, body, { file = null } = {}) {
@@ -139,10 +143,29 @@ export const api = {
   updateGoal: (id, changes) => request('PATCH', `/saving-goals/${id}`, changes),
   deleteGoal: (id) => request('DELETE', `/saving-goals/${id}`),
 
-  // Filters: type, start_date, end_date, category (empty values are skipped).
+  // ONE PAGE of transactions, newest first (MS-100). Filters: type,
+  // start_date, end_date, category, q (search text), limit (default 50, at
+  // most 200) and offset. Empty values are skipped. A page shorter than the
+  // limit is the last one.
   listTransactions: (filters = {}) =>
     request('GET', `/transactions?${filterQuery(filters)}`),
-  // The same transactions as listTransactions(filters), as a CSV file.
+  // EVERY matching transaction, for screens that add them all up (the
+  // dashboard). Asks for the biggest page again and again until a page comes
+  // back short, so it never stops silently at the first page.
+  listAllTransactions: async (filters = {}) => {
+    const all = []
+    for (;;) {
+      const page = await api.listTransactions({
+        ...filters,
+        limit: MAX_PAGE_SIZE,
+        offset: all.length,
+      })
+      all.push(...page)
+      if (page.length < MAX_PAGE_SIZE) return all
+    }
+  },
+  // The same transactions as listTransactions(filters), as a CSV file. The
+  // file always holds every matching row: the backend ignores paging here.
   exportTransactions: (filters = {}) =>
     request('GET', `/transactions/export?${filterQuery(filters)}`, null, {
       file: 'transactions.csv',

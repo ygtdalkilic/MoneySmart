@@ -154,6 +154,7 @@ def test_limit_and_offset_walk_through_the_list_without_gaps(client, seven):
 def test_an_offset_past_the_end_gives_an_empty_list(client, seven):
     assert listed(client, seven, limit=3, offset=7) == []
     assert listed(client, seven, offset=1000) == []
+    assert listed(client, seven, offset=1_000_000) == []
 
 
 def test_paging_follows_the_search(client, seven):
@@ -212,9 +213,13 @@ def test_a_limit_above_200_is_lowered_to_200(client, signed_in):
         {"limit": "ten"},
         {"offset": -1},
         {"offset": "abc"},
+        # Too big for the database: this was a 500 before.
+        {"offset": "99999999999999999999"},
+        {"offset": 1_000_001},
     ],
     ids=["limit zero", "negative limit", "limit not a number",
-         "negative offset", "offset not a number"],
+         "negative offset", "offset not a number", "offset too big for the database",
+         "offset over a million"],
 )
 def test_bad_paging_values_are_refused(client, signed_in, params):
     response = client.get("/transactions", headers=signed_in, params=params)

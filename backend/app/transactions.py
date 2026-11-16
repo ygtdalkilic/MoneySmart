@@ -252,6 +252,12 @@ def create_transaction(
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
 
+# The largest offset accepted. A huge number (99999999999999999999) is too
+# big for the database's whole-number type and used to crash the query with a
+# 500; now it is a 422 like any other bad paging value. A million rows is far
+# more than one person's history.
+MAX_OFFSET = 1_000_000
+
 
 # In LIKE, % and _ are wildcards and \ is the escape character. A \ is put in
 # front of each, so searching for "50%" finds the text "50%", not "50
@@ -355,7 +361,7 @@ def get_transactions(
     category: str | None = None,
     q: str | None = Query(default=None, max_length=100),
     limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
 ):
     return _find_transactions(

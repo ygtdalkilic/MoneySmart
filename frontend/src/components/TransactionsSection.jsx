@@ -21,7 +21,17 @@ import TransactionCard from './TransactionCard.jsx'
 import TransactionForm from './TransactionForm.jsx'
 import TransactionRow from './TransactionRow.jsx'
 
-const NO_FILTERS = { type: '', start_date: '', end_date: '', category: '' }
+// q is the search text (MS-100). It lives with the other filters so the list
+// and the export always send the same question.
+const NO_FILTERS = { type: '', start_date: '', end_date: '', category: '', q: '' }
+
+// Rows per page. The backend's default is also 50; it is sent anyway so the
+// "was that the last page?" check below never depends on a hidden default.
+const PAGE_SIZE = 50
+
+// How long typing must pause before the search runs, so typing "uber" asks
+// the backend once instead of four times.
+const SEARCH_DELAY_MS = 300
 
 function getToneForCategory(type, category) {
   if (type === 'INCOME') return 'lime'
@@ -173,6 +183,13 @@ export default function TransactionsSection({ validUser }) {
   const [transactions, setTransactions] = useState([])
   const [goals, setGoals] = useState([])
   const [filters, setFilters] = useState(NO_FILTERS)
+  // What is in the search box right now; copied into filters.q once typing
+  // pauses (see the effect below).
+  const [searchText, setSearchText] = useState('')
+  // True while the last page came back full, so there may be more to load.
+  // There is no total count, so a full page is the only signal.
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState(null)
@@ -186,25 +203,31 @@ export default function TransactionsSection({ validUser }) {
     const isLatest = () => requestId === latestRequest.current
 
     setError(null)
+    setLoadingMore(false)
     if (!validUser) {
       setTransactions([])
       setGoals([])
+      setHasMore(false)
       setLoading(false)
       return
     }
     setLoading(true)
     try {
+      // Always starts again from the first page: new filters, a new search
+      // or a change to a row can move rows between pages.
       const [txns, userGoals] = await Promise.all([
-        api.listTransactions(filters),
+        api.listTransactions({ ...filters, limit: PAGE_SIZE }),
         api.listGoals(),
       ])
       if (isLatest()) {
         setTransactions(txns)
+        setHasMore(txns.length === PAGE_SIZE)
         setGoals(userGoals)
       }
     } catch (err) {
       if (isLatest()) {
         setTransactions([])
+        setHasMore(false)
         setError(err.message)
       }
     } finally {
@@ -216,6 +239,48 @@ export default function TransactionsSection({ validUser }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch when the user or filters change
     loadTransactions()
   }, [loadTransactions])
+
+  // Load more: asks for the next page (skipping the rows already shown) and
+  // adds it under them.
+  async function loadMore() {
+    const requestId = ++latestRequest.current
+    const isLatest = () => requestId === latestRequest.current
+
+    setError(null)
+    setLoadingMore(true)
+    try {
+      const page = await api.listTransactions({
+        ...filters,
+        limit: PAGE_SIZE,
+        offset: transactions.length,
+      })
+      if (isLatest()) {
+        setTransactions((rows) => [...rows, ...page])
+        setHasMore(page.length === PAGE_SIZE)
+      }
+    } catch (err) {
+      if (isLatest()) setError(err.message)
+    } finally {
+      if (isLatest()) setLoadingMore(false)
+    }
+  }
+
+  // Runs the search once typing has paused for SEARCH_DELAY_MS. Every key
+  // press cancels the previous timer, so only the last one counts.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const q = searchText.trim()
+      // Returning the same object leaves the list alone when only spaces
+      // were added, instead of fetching it again.
+      setFilters((f) => (f.q === q ? f : { ...f, q }))
+    }, SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [searchText])
+
+  function clearFilters() {
+    setSearchText('')
+    setFilters(NO_FILTERS)
+  }
 
   const setFilter = (field) => (e) =>
     setFilters((f) => ({ ...f, [field]: e.target.value }))
@@ -389,6 +454,17 @@ export default function TransactionsSection({ validUser }) {
         {/* Unified Filter Toolbar */}
         <form className="filter-toolbar" onSubmit={(e) => e.preventDefault()}>
           <label className="filter-group">
+            <span>Search</span>
+            <input
+              type="search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Note or category, e.g. uber"
+              maxLength={100}
+            />
+          </label>
+
+          <label className="filter-group">
             <span>Type</span>
             <select value={filters.type} onChange={setTypeFilter}>
               <option value="">All Types</option>
@@ -433,7 +509,7 @@ export default function TransactionsSection({ validUser }) {
               <button
                 type="button"
                 className="ghost small"
-                onClick={() => setFilters(NO_FILTERS)}
+                onClick={clearFilters}
               >
                 Clear filters
               </button>
@@ -446,7 +522,9 @@ export default function TransactionsSection({ validUser }) {
           <Stat
             label="Transactions shown"
             value={transactions.length}
-            subtext="Covering active filter"
+            // The totals add up only the rows loaded so far, so say when
+            // there are more still to load.
+            subtext={hasMore ? 'More below: use Load more' : 'Covering active filter'}
             tone="neutral"
           />
           <Stat
@@ -540,6 +618,19 @@ export default function TransactionsSection({ validUser }) {
                   onDelete={deleteTransaction}
                 />
               ))}
+            </div>
+          )}
+
+          {hasMore && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
+              <button
+                type="button"
+                className="ghost"
+                onClick={loadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? 'Loading…' : 'Load more'}
+              </button>
             </div>
           )}
         </AsyncState>

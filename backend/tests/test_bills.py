@@ -312,6 +312,25 @@ def test_a_paused_bill_cannot_be_paid_or_skipped(client, signed_in):
     assert client.get("/transactions", headers=signed_in).json() == []
 
 
+@pytest.mark.parametrize("frequency", ["WEEKLY", "MONTHLY", "YEARLY"])
+def test_a_bill_with_no_next_date_is_refused_and_nothing_is_recorded(
+    client, signed_in, frequency
+):
+    # Dates stop at 9999-12-31, so this bill has no next due date. Paying or
+    # skipping it was a 500, and must not leave a payment behind.
+    bill = make_bill(client, signed_in, frequency=frequency, next_due_on="9999-12-30")
+
+    for action in ("pay", "skip"):
+        response = client.post(f"/bills/{bill['id']}/{action}", headers=signed_in)
+
+        assert response.status_code == 400
+        assert "too far in the future" in response.json()["detail"]
+
+    assert client.get("/transactions", headers=signed_in).json() == []
+    after = client.get(f"/bills/{bill['id']}", headers=signed_in).json()
+    assert after["next_due_on"] == "9999-12-30"
+
+
 def test_deleting_a_bill_keeps_the_payments_already_recorded(client, signed_in):
     bill = make_bill(client, signed_in)
     client.post(f"/bills/{bill['id']}/pay", headers=signed_in)

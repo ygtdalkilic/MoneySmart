@@ -512,6 +512,18 @@ def _bill_to_move(db: Session, bill_id: UUID, user_id: UUID):
 
 
 def _move_due_date(db: Session, bill) -> None:
+    # Python dates stop at 9999-12-31. A bill due in December 9999 (a typo,
+    # but one the form accepts) has no next date, and used to crash with a
+    # 500. Undo anything done so far and say what to fix instead.
+    try:
+        next_due_on = next_due_date(bill["next_due_on"], bill["frequency"])
+    except (OverflowError, ValueError):
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="This bill's due date is too far in the future to move. Edit the date first."
+        )
+
     db.execute(
         text("""
             UPDATE bills
@@ -519,7 +531,7 @@ def _move_due_date(db: Session, bill) -> None:
             WHERE id = :bill_id
         """),
         {
-            "next_due_on": next_due_date(bill["next_due_on"], bill["frequency"]),
+            "next_due_on": next_due_on,
             "bill_id": bill["id"],
         },
     )

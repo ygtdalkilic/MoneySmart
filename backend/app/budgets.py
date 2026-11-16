@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.amounts import check_amount, reject_exponent
 from app.categories import BUDGET_CATEGORIES, check_category
 from app.database import get_db
+from app.money_rules import IS_SPENDING, TOTAL_COLUMNS
 from app.months import (
     MONTH_FORMAT_HELP,
     is_whole_month,
@@ -54,6 +55,27 @@ def _whole_month_help(start: date, end: date) -> str:
         f'"{month_key(start)}", or period_start={whole_start} and '
         f"period_end={month_end(whole_start)}."
     )
+
+
+# How far from the current month a budget may be set, in months, either way.
+# Five years is generous for planning ahead or filling in history, and still
+# catches the typo this is here for: a budget for January 2056 would sit in
+# the list for thirty years.
+MAX_MONTHS_AWAY = 60
+
+
+def _check_month_in_range(period_start: date) -> None:
+    today = date.today()
+    months_away = (period_start.year - today.year) * 12 + period_start.month - today.month
+
+    if abs(months_away) > MAX_MONTHS_AWAY:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"{month_label(period_start)} is too far away. Choose a month "
+                f"within {MAX_MONTHS_AWAY // 12} years of this one."
+            ),
+        )
 
 
 class BudgetMonthFields(BaseModel):
@@ -256,6 +278,8 @@ def create_budget(
     user: CurrentUser,
     db: Session = Depends(get_db),
 ):
+    _check_month_in_range(budget.period_start)
+
     try:
         budget_id = db.execute(
             text("""
@@ -303,17 +327,23 @@ def create_budget(
 
 # READ ALL
 # Gets the user's budgets with spent/remaining amounts, newest period first
-# Optional active_on=YYYY-MM-DD limits it to budgets covering that date
+# Optional active_on=YYYY-MM-DD limits it to budgets covering that date;
+# optional month=YYYY-MM limits it to that month's budgets
 @router.get("")
 def get_budgets(
     user: CurrentUser,
     active_on: date | None = None,
+    month: str | None = None,
     db: Session = Depends(get_db),
 ):
     query = BUDGET_WITH_PROGRESS + " WHERE b.user_id = :user_id"
     params = {
         "user_id": user["id"]
     }
+
+    if month is not None:
+        query += " AND b.period_start = :month_start"
+        params["month_start"] = _month_or_400(month)
 
     if active_on is not None:
         query += " AND :active_on BETWEEN b.period_start AND b.period_end"
@@ -322,6 +352,96 @@ def get_budgets(
     query += " ORDER BY b.period_start DESC, b.category"
 
     return _with_months(db.execute(text(query), params).mappings().all())
+
+
+# "2026-11" -> date(2026, 11, 1), or a 400 that says what a month looks like.
+def _month_or_400(value: str) -> date:
+    try:
+        return parse_month(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=MONTH_FORMAT_HELP) from exc
+
+
+# SUMMARY (MS-112)
+# One month in numbers, for the top of the Budgets page and the dashboard:
+#
+#   limit, spent, remaining   added up over that month's budgets. remaining
+#                             can be negative: over budget is shown, not hidden
+#   over_count, near_count    how many budgets are EXCEEDED / WARNING
+#   unbudgeted_spent          spending that month in categories that have no
+#                             budget. Without this number "left in your
+#                             budgets" hides everything outside them: rent
+#                             with no budget simply did not exist.
+#   income, spending, saved,  the whole month, by the shared rule in
+#   net                       app/money_rules.py
+#
+# month=YYYY-MM defaults to the current month. Calculated in SQL, so the
+# Budgets page and the dashboard show the same figures.
+# Declared before /{budget_id} so "summary" isn't read as an id.
+@router.get("/summary")
+def get_budget_summary(
+    user: CurrentUser,
+    month: str | None = None,
+    db: Session = Depends(get_db),
+):
+    start = _month_or_400(month) if month else date.today().replace(day=1)
+    params = {
+        "user_id": user["id"],
+        "start": start,
+        "end": month_end(start),
+    }
+
+    budgets = db.execute(
+        text(f"""
+            SELECT
+                COUNT(*)                          AS budget_count,
+                COALESCE(SUM(amount), 0)          AS "limit",
+                COALESCE(SUM(spent_amount), 0)    AS spent,
+                COALESCE(SUM(remaining_amount), 0) AS remaining,
+                COUNT(*) FILTER (WHERE alert_status = 'EXCEEDED') AS over_count,
+                COUNT(*) FILTER (WHERE alert_status = 'WARNING')  AS near_count
+            FROM ({BUDGET_WITH_PROGRESS}
+                  WHERE b.user_id = :user_id
+                    AND b.period_start = :start
+            ) AS budget
+        """),
+        params,
+    ).mappings().one()
+
+    month_totals = db.execute(
+        text(f"""
+            SELECT {TOTAL_COLUMNS}
+            FROM transactions
+            WHERE user_id = :user_id
+              AND occurred_on BETWEEN :start AND :end
+        """),
+        params,
+    ).mappings().one()
+
+    unbudgeted = db.execute(
+        text(f"""
+            SELECT COALESCE(SUM(amount), 0)
+            FROM transactions
+            WHERE user_id = :user_id
+              AND occurred_on BETWEEN :start AND :end
+              AND {IS_SPENDING}
+              AND category NOT IN (
+                  SELECT category
+                  FROM budgets
+                  WHERE user_id = :user_id
+                    AND period_start = :start
+              )
+        """),
+        params,
+    ).scalar_one()
+
+    return {
+        "month": month_key(start),
+        "month_label": month_label(start),
+        **budgets,
+        "unbudgeted_spent": unbudgeted,
+        **month_totals,
+    }
 
 
 # WARNINGS
@@ -384,6 +504,8 @@ def copy_budgets(
         if months.from_month
         else (to_start - timedelta(days=1)).replace(day=1)
     )
+
+    _check_month_in_range(to_start)
 
     if from_start == to_start:
         raise HTTPException(
@@ -520,6 +642,9 @@ def update_budget(
             status_code=400,
             detail=f"{', '.join(cleared)} cannot be null"
         )
+
+    if changes.get("period_start") is not None:
+        _check_month_in_range(changes["period_start"])
 
     set_clause = ", ".join(
         f"{field} = :{field}"

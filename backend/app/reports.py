@@ -6,9 +6,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.money_rules import TOTAL_COLUMNS
 from app.security import CurrentUser
 
 
+# GET /reports: income, spending and saving for a range of dates, added up by
+# the database. The dashboard and the Reports page both read their numbers
+# from here, so the two can never disagree.
 router = APIRouter(
     prefix="/reports",
     tags=["Reports"],
@@ -26,7 +30,21 @@ PERIOD_SQL = {
     "month": "date_trunc('month', occurred_on)::date",
 }
 
+# Every query below reads the same rows: this user's, inside the dates.
+IN_RANGE = """
+    FROM transactions
+    WHERE user_id = :user_id
+      AND occurred_on >= :start_date
+      AND occurred_on <= :end_date
+"""
 
+
+# What income, spending and saved mean is written once, in
+# app/money_rules.py. Each row of the reply carries all four numbers:
+#   income    money in
+#   spending  expenses, without money put into savings
+#   saved     money put into savings
+#   net       income - spending - saved: what is left over
 @router.get("")
 def get_report(
     user: CurrentUser,
@@ -49,73 +67,17 @@ def get_report(
 
     # Overall totals for the selected date range.
     totals = db.execute(
-        text("""
-            SELECT
-                COALESCE(
-                    SUM(amount) FILTER (WHERE type = 'INCOME'),
-                    0
-                ) AS income,
-
-                COALESCE(
-                    SUM(amount) FILTER (WHERE type = 'EXPENSE'),
-                    0
-                ) AS spending,
-
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN type = 'INCOME' THEN amount
-                            ELSE -amount
-                        END
-                    ),
-                    0
-                ) AS net
-
-            FROM transactions
-            WHERE user_id = :user_id
-              AND occurred_on >= :start_date
-              AND occurred_on <= :end_date
-        """),
+        text(f"SELECT {TOTAL_COLUMNS} {IN_RANGE}"),
         params,
     ).mappings().one()
 
-    # Totals by category.
+    # Totals by category, biggest spending first.
     categories = db.execute(
-        text("""
-            SELECT
-                category,
-
-                COALESCE(
-                    SUM(amount) FILTER (WHERE type = 'INCOME'),
-                    0
-                ) AS income,
-
-                COALESCE(
-                    SUM(amount) FILTER (WHERE type = 'EXPENSE'),
-                    0
-                ) AS spending,
-
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN type = 'INCOME' THEN amount
-                            ELSE -amount
-                        END
-                    ),
-                    0
-                ) AS net
-
-            FROM transactions
-            WHERE user_id = :user_id
-              AND occurred_on >= :start_date
-              AND occurred_on <= :end_date
-
+        text(f"""
+            SELECT category, {TOTAL_COLUMNS}
+            {IN_RANGE}
             GROUP BY category
-
-            ORDER BY
-                spending DESC,
-                income DESC,
-                category
+            ORDER BY spending DESC, saved DESC, income DESC, category
         """),
         params,
     ).mappings().all()
@@ -125,34 +87,8 @@ def get_report(
 
     trend = db.execute(
         text(f"""
-            SELECT
-                {period_sql} AS period_start,
-
-                COALESCE(
-                    SUM(amount) FILTER (WHERE type = 'INCOME'),
-                    0
-                ) AS income,
-
-                COALESCE(
-                    SUM(amount) FILTER (WHERE type = 'EXPENSE'),
-                    0
-                ) AS spending,
-
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN type = 'INCOME' THEN amount
-                            ELSE -amount
-                        END
-                    ),
-                    0
-                ) AS net
-
-            FROM transactions
-            WHERE user_id = :user_id
-              AND occurred_on >= :start_date
-              AND occurred_on <= :end_date
-
+            SELECT {period_sql} AS period_start, {TOTAL_COLUMNS}
+            {IN_RANGE}
             GROUP BY {period_sql}
             ORDER BY period_start
         """),

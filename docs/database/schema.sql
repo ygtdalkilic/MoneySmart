@@ -343,13 +343,32 @@ CREATE TABLE transactions (
     -- unallocated.
     savings_goal_id UUID          REFERENCES savings_goals(id) ON DELETE SET NULL,
 
+    -- Set when this row was recorded by pressing "Mark paid" on a bill
+    -- (change 004). Lets the bill show its last payment and undo it.
+    -- Deleting the bill keeps the transaction.
+    bill_id         UUID          REFERENCES bills(id) ON DELETE SET NULL,
+
+    -- The due date that payment covered. Undoing the payment puts the bill
+    -- back on exactly this date.
+    bill_due_on     DATE,
+
+    -- One id shared by every row saved by one file upload (change 004), so
+    -- a wrong file can be taken back in one step. NULL for typed rows.
+    import_batch    UUID,
+
     created_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
     updated_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
 
     CONSTRAINT transactions_amount_positive
         CHECK (amount > 0),
     CONSTRAINT transactions_type_valid
-        CHECK (type IN ('INCOME', 'EXPENSE'))
+        CHECK (type IN ('INCOME', 'EXPENSE')),
+
+    -- Money put toward a goal is saving, not spending, so it is always filed
+    -- under Savings (change 004). Without this a Dining expense linked to a
+    -- goal counted against the Dining budget and as money saved.
+    CONSTRAINT transactions_goal_means_savings
+        CHECK (savings_goal_id IS NULL OR category = 'Savings')
 );
 
 CREATE TRIGGER transactions_set_updated_at
@@ -373,6 +392,16 @@ CREATE INDEX transactions_user_category_date_idx
 CREATE INDEX transactions_savings_goal_idx
     ON transactions (savings_goal_id)
     WHERE savings_goal_id IS NOT NULL;
+
+-- A bill's payments, newest first (change 004).
+CREATE INDEX transactions_bill_idx
+    ON transactions (bill_id, occurred_on DESC)
+    WHERE bill_id IS NOT NULL;
+
+-- The rows of one file upload, for undoing it (change 004).
+CREATE INDEX transactions_import_batch_idx
+    ON transactions (import_batch)
+    WHERE import_batch IS NOT NULL;
 
 
 -- =====================================================================
@@ -451,4 +480,5 @@ CREATE TABLE schema_changes (
 INSERT INTO schema_changes (number, name) VALUES
     (1, '001_record_applied_changes.sql'),
     (2, '002_budgets_cover_whole_months.sql'),
-    (3, '003_bills.sql');
+    (3, '003_bills.sql'),
+    (4, '004_transaction_links.sql');

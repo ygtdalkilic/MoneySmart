@@ -15,11 +15,13 @@ from app.amounts import check_amount, check_not_ancient, reject_exponent
 from app.categories import (
     ALL_CATEGORIES,
     CATEGORIES_FOR_TYPE,
+    SAVINGS_CATEGORY,
     category_fits_type,
     check_category,
     clean_category,
 )
 from app.database import get_db
+from app.money_rules import TOTAL_COLUMNS
 from app.security import CurrentUser
 
 
@@ -126,6 +128,18 @@ def _check_rules(db: Session, user_id: UUID, values: dict):
             detail="Only EXPENSE transactions can be linked to a savings goal"
         )
 
+    # Money put toward a goal is saving, not spending, so it is filed under
+    # Savings. Otherwise a Dining expense linked to a goal would count against
+    # the Dining budget and as money saved: the same dollars twice (MS-116).
+    if values["category"] != SAVINGS_CATEGORY:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Money put toward a saving goal must use the Savings category, "
+                f"not {values['category']}"
+            ),
+        )
+
     # The foreign key only proves the goal exists. It does not prove the
     # goal belongs to this user, so check that here.
     owned = db.execute(
@@ -186,6 +200,12 @@ def _integrity_error(exc: IntegrityError, fallback: str) -> HTTPException:
         return HTTPException(
             status_code=404,
             detail="Savings goal not found"
+        )
+
+    if constraint == "transactions_goal_means_savings":
+        return HTTPException(
+            status_code=400,
+            detail="Money put toward a saving goal must use the Savings category"
         )
 
     if constraint == "transactions_amount_positive":
@@ -282,19 +302,18 @@ def _like_escape(value: str) -> str:
     )
 
 
-# Builds and runs the list query. Shared by READ ALL (one page) and EXPORT
-# (every matching row, limit=None), so both always apply the same filters
-# and the same order.
-def _find_transactions(
-    db: Session,
+# The WHERE part of the list query, and its values. Shared by READ ALL (one
+# page), EXPORT (every row) and SUMMARY (the totals), so all three always
+# answer the same question.
+def _filters(
     user_id: UUID,
     type: str | None,
     start_date: date | None,
     end_date: date | None,
     category: str | None,
     q: str | None,
-    limit: int | None = None,
-    offset: int = 0,
+    savings_goal_id: UUID | None = None,
+    bill_id: UUID | None = None,
 ):
     if start_date is not None and end_date is not None and end_date < start_date:
         raise HTTPException(
@@ -311,7 +330,7 @@ def _find_transactions(
                 detail=f"{name} cannot contain the NUL character"
             )
 
-    query = "SELECT * FROM transactions WHERE user_id = :user_id"
+    where = "WHERE user_id = :user_id"
     params = {
         "user_id": user_id
     }
@@ -319,21 +338,31 @@ def _find_transactions(
     # Each filter adds a condition only when it was supplied. Values are
     # always passed as parameters, never pasted into the SQL string.
     if type is not None:
-        query += " AND type = :type"
+        where += " AND type = :type"
         params["type"] = type
 
     if start_date is not None:
-        query += " AND occurred_on >= :start_date"
+        where += " AND occurred_on >= :start_date"
         params["start_date"] = start_date
 
     if end_date is not None:
-        query += " AND occurred_on <= :end_date"
+        where += " AND occurred_on <= :end_date"
         params["end_date"] = end_date
 
     # Cleaned like a saved category, so filtering by "dining" finds "Dining".
     if category is not None:
-        query += " AND category = :category"
+        where += " AND category = :category"
         params["category"] = clean_category(category)
+
+    # The contributions to one goal, or the payments of one bill. Another
+    # user's id simply matches nothing, because user_id is always filtered.
+    if savings_goal_id is not None:
+        where += " AND savings_goal_id = :savings_goal_id"
+        params["savings_goal_id"] = savings_goal_id
+
+    if bill_id is not None:
+        where += " AND bill_id = :bill_id"
+        params["bill_id"] = bill_id
 
     # Search: the text anywhere in the note or the category, ignoring
     # capitals (ILIKE). Blank or spaces-only means "no search". The search
@@ -341,17 +370,33 @@ def _find_transactions(
     # A row with no note can still match on its category: NULL ILIKE gives
     # NULL, and the OR then decides on the category alone.
     if q is not None and q.strip():
-        query += (
+        where += (
             " AND (note ILIKE '%' || :q || '%' ESCAPE '\\'"
             " OR category ILIKE '%' || :q || '%' ESCAPE '\\')"
         )
         params["q"] = _like_escape(q.strip())
 
+    return where, params
+
+
+# Runs the list query: one page, or every matching row when limit is None.
+def _find_transactions(
+    db: Session,
+    user_id: UUID,
+    limit: int | None = None,
+    offset: int = 0,
+    **filters,
+):
+    where, params = _filters(user_id, **filters)
+
     # created_at breaks ties so rows on the same day keep a stable order.
     # id is the last tie-breaker: rows saved by one import share the same
     # created_at, and paging needs an order that never changes between
     # requests, or a row could show up on two pages or on none.
-    query += " ORDER BY occurred_on DESC, created_at DESC, id DESC"
+    query = (
+        f"SELECT * FROM transactions {where}"
+        " ORDER BY occurred_on DESC, created_at DESC, id DESC"
+    )
 
     if limit is not None:
         query += " LIMIT :limit OFFSET :offset"
@@ -368,6 +413,7 @@ def _find_transactions(
 #   start_date / end_date         (YYYY-MM-DD, both inclusive)
 #   category                      (exact match, e.g. Dining)
 #   q                             (text in the note or category, e.g. uber)
+#   savings_goal_id / bill_id     (one goal's contributions, one bill's payments)
 # Paging (MS-100):
 #   limit   rows per page, default 50; more than 200 is lowered to 200
 #   offset  rows to skip, default 0; the next page starts at offset + limit
@@ -381,6 +427,8 @@ def get_transactions(
     end_date: date | None = None,
     category: str | None = None,
     q: str | None = Query(default=None, max_length=100),
+    savings_goal_id: UUID | None = None,
+    bill_id: UUID | None = None,
     limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1),
     offset: int = Query(default=0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
@@ -393,9 +441,47 @@ def get_transactions(
         end_date=end_date,
         category=category,
         q=q,
+        savings_goal_id=savings_goal_id,
+        bill_id=bill_id,
         limit=min(limit, MAX_PAGE_SIZE),
         offset=offset,
     )
+
+
+# SUMMARY (MS-113)
+# How many transactions match the filters, and what they add up to. Takes
+# the same filters as READ ALL and builds its WHERE through the same function,
+# so the numbers above the list are true for the whole filter, not only for
+# the rows the screen has loaded so far.
+# What income, spending and saved mean is in app/money_rules.py.
+# Declared before /{transaction_id} so "summary" isn't read as an id.
+@router.get("/summary")
+def get_transactions_summary(
+    user: CurrentUser,
+    type: TransactionType | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    category: str | None = None,
+    q: str | None = Query(default=None, max_length=100),
+    savings_goal_id: UUID | None = None,
+    bill_id: UUID | None = None,
+    db: Session = Depends(get_db),
+):
+    where, params = _filters(
+        user["id"],
+        type=type,
+        start_date=start_date,
+        end_date=end_date,
+        category=category,
+        q=q,
+        savings_goal_id=savings_goal_id,
+        bill_id=bill_id,
+    )
+
+    return db.execute(
+        text(f"SELECT COUNT(*) AS count, {TOTAL_COLUMNS} FROM transactions {where}"),
+        params,
+    ).mappings().one()
 
 
 EXPORT_COLUMNS = [
@@ -584,6 +670,11 @@ def update_transaction(
 # DELETE
 # Removes a transaction. Budgets and goal progress update on their own,
 # because both are calculated from transactions by the database views.
+#
+# Undoing a bill payment (MS-117): a transaction recorded by "Mark paid"
+# remembers its bill and the due date it covered. Deleting the bill's latest
+# payment puts the bill back on that date, so a mistaken "Mark paid" is fully
+# undone. Deleting an older payment leaves the bill alone.
 @router.delete(
     "/{transaction_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -598,17 +689,42 @@ def delete_transaction(
             DELETE FROM transactions
             WHERE id = :transaction_id
               AND user_id = :user_id
-            RETURNING id
+            RETURNING id, bill_id, bill_due_on
         """),
         {
             "transaction_id": transaction_id,
             "user_id": user["id"]
         },
-    ).first()
+    ).mappings().first()
 
     if result is None:
         db.rollback()
 
         raise _not_found()
+
+    if result["bill_id"] is not None and result["bill_due_on"] is not None:
+        # Only when no later payment of this bill is left, and only ever
+        # backwards: next_due_on > bill_due_on. Same transaction as the
+        # delete, so both happen or neither does.
+        db.execute(
+            text("""
+                UPDATE bills
+                SET next_due_on = :bill_due_on
+                WHERE id = :bill_id
+                  AND user_id = :user_id
+                  AND next_due_on > :bill_due_on
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM transactions
+                      WHERE bill_id = :bill_id
+                        AND bill_due_on > :bill_due_on
+                  )
+            """),
+            {
+                "bill_id": result["bill_id"],
+                "bill_due_on": result["bill_due_on"],
+                "user_id": user["id"],
+            },
+        )
 
     db.commit()

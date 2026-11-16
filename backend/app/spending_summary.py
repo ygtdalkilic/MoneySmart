@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.money_rules import IS_SPENDING
 from app.security import CurrentUser
 
 
@@ -45,39 +46,47 @@ def _unavailable_instead_of_crashing(detail: str = UNAVAILABLE):
 @router.get("")
 def get_spending_summary(
     user: CurrentUser,
+    today: date | None = None,
     db: Session = Depends(get_db),
 ):
     user_id = user["id"]
 
+    # today=YYYY-MM-DD is optional: the screen sends the browser's local date,
+    # the same way GET /bills and GET /alerts do, so "this month" means the
+    # same month on every card. Otherwise the server's date is used.
+    this_month = _first_of_month(today or date.today())
+    last_month = _first_of_month(this_month, 1)
+    next_month = _first_of_month(this_month, -1)
+
     with _unavailable_instead_of_crashing():
         result = db.execute(
-            text("""
+            text(f"""
                 SELECT
                     COALESCE(
                         SUM(amount) FILTER (
-                            WHERE type = 'EXPENSE'
-                            AND occurred_on >= date_trunc('month', CURRENT_DATE)
-                            AND occurred_on < date_trunc('month', CURRENT_DATE)
-                                + interval '1 month'
+                            WHERE occurred_on >= :this_month
+                            AND occurred_on < :next_month
                         ),
                         0
                     ) AS current_month,
 
                     COALESCE(
                         SUM(amount) FILTER (
-                            WHERE type = 'EXPENSE'
-                            AND occurred_on >= date_trunc('month', CURRENT_DATE)
-                                - interval '1 month'
-                            AND occurred_on < date_trunc('month', CURRENT_DATE)
+                            WHERE occurred_on >= :last_month
+                            AND occurred_on < :this_month
                         ),
                         0
                     ) AS previous_month
 
                 FROM transactions
                 WHERE user_id = :user_id
+                  AND {IS_SPENDING}
             """),
             {
-                "user_id": user_id
+                "user_id": user_id,
+                "this_month": this_month,
+                "last_month": last_month,
+                "next_month": next_month,
             },
         ).mappings().one()
 
@@ -168,10 +177,11 @@ def _month_range_label(first: date, last: date) -> str:
 @router.get("/estimate")
 def get_spending_estimate(
     user: CurrentUser,
+    today: date | None = None,
     db: Session = Depends(get_db),
 ):
     user_id = user["id"]
-    this_month = _first_of_month(date.today())
+    this_month = _first_of_month(today or date.today())
 
     with _unavailable_instead_of_crashing(ESTIMATE_UNAVAILABLE):
         first_transaction = db.execute(
@@ -199,19 +209,18 @@ def get_spending_estimate(
     if not months:
         return {"available": False, "months": [], "categories": []}
 
-    # Money put toward a savings goal is saving, not spending, so linked rows
-    # are left out. Income is left out by the type filter.
+    # Spending only: income and money put into savings are left out by the
+    # shared rule in app/money_rules.py.
     with _unavailable_instead_of_crashing(ESTIMATE_UNAVAILABLE):
         rows = db.execute(
-            text("""
+            text(f"""
                 SELECT
                     category,
                     date_trunc('month', occurred_on)::date AS month,
                     SUM(amount) AS total
                 FROM transactions
                 WHERE user_id = :user_id
-                  AND type = 'EXPENSE'
-                  AND savings_goal_id IS NULL
+                  AND {IS_SPENDING}
                   AND occurred_on >= :window_start
                   AND occurred_on < :this_month
                 GROUP BY category, date_trunc('month', occurred_on)

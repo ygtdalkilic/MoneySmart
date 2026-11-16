@@ -94,6 +94,12 @@ def _read_csv(data: bytes) -> list[list[str]]:
     except UnicodeDecodeError:
         raise _refuse("The CSV must be saved as UTF-8.")
 
+    # The database cannot store the NUL character (code 0), and one in any
+    # cell used to crash the whole import with a 500. A text CSV never has
+    # one; it is a sign the file is not really a CSV.
+    if "\x00" in content:
+        raise _refuse("The file contains a NUL character, so it is not a plain-text CSV.")
+
     # A quote (") that is opened but never closed makes the csv module read
     # everything after it, line breaks and later rows included, into one cell,
     # so the rest of the file would end up inside one note. A strict reader

@@ -434,6 +434,16 @@ def test_a_quote_that_is_never_closed_refuses_the_file(client, signed_in):
     assert saved_rows(client, signed_in) == []
 
 
+def test_a_nul_character_refuses_the_file_instead_of_crashing(client, signed_in):
+    response = upload(
+        client, signed_in, HEADER + "2026-09-02,EXPENSE,Dining,12.00,,,Lun\x00ch\n"
+    )
+
+    assert response.status_code == 400
+    assert "NUL character" in response.json()["detail"]
+    assert saved_rows(client, signed_in) == []
+
+
 def test_a_closed_quote_may_still_hold_a_line_break(client, signed_in):
     response = upload(
         client,

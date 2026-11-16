@@ -35,6 +35,16 @@ router = APIRouter(
 TransactionType = Literal["INCOME", "EXPENSE"]
 
 
+# The database cannot store the NUL character (code 0, "\u0000" in JSON).
+# Nobody can type one in the forms, but one sent to the API used to crash the
+# request with a 500. Refusing it here gives a 422 that names the field.
+# Also used by app/bills.py.
+def reject_nul(value: str | None) -> str | None:
+    if value is not None and "\x00" in value:
+        raise ValueError("cannot contain the NUL character")
+    return value
+
+
 class TransactionCreate(BaseModel):
     type: TransactionType
     # Always positive; type says which direction the money moved.
@@ -45,6 +55,7 @@ class TransactionCreate(BaseModel):
     _no_exponent = field_validator("amount", mode="before")(reject_exponent)
     _amount_in_range = field_validator("amount")(check_amount)
     _date_in_range = field_validator("occurred_on")(check_not_ancient)
+    _no_nul = field_validator("note", "payment_method")(reject_nul)
     note: str | None = Field(default=None, max_length=255)
     payment_method: str | None = Field(default=None, max_length=30)
     # Set only when this money was put toward a savings goal.
@@ -68,6 +79,7 @@ class TransactionUpdate(BaseModel):
     _no_exponent = field_validator("amount", mode="before")(reject_exponent)
     _amount_in_range = field_validator("amount")(check_amount)
     _date_in_range = field_validator("occurred_on")(check_not_ancient)
+    _no_nul = field_validator("note", "payment_method")(reject_nul)
     note: str | None = Field(default=None, max_length=255)
     payment_method: str | None = Field(default=None, max_length=30)
     savings_goal_id: UUID | None = None
@@ -289,6 +301,15 @@ def _find_transactions(
             status_code=400,
             detail="end_date cannot be before start_date"
         )
+
+    # Same reason as reject_nul above: the database refuses the NUL
+    # character even inside a search, which used to be a 500.
+    for name, value in (("q", q), ("category", category)):
+        if value is not None and "\x00" in value:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{name} cannot contain the NUL character"
+            )
 
     query = "SELECT * FROM transactions WHERE user_id = :user_id"
     params = {

@@ -19,6 +19,7 @@ from app.categories import (
 )
 from app.database import get_db
 from app.security import CurrentUser
+from app.transactions import reject_nul
 
 
 # All routes in this file will start with /bills.
@@ -74,6 +75,7 @@ class BillCreate(BaseModel):
     _date_in_range = field_validator("next_due_on")(check_not_ancient)
     _name = field_validator("name")(_tidy_name)
     _note = field_validator("note")(_blank_note_is_none)
+    _no_nul = field_validator("name", "note")(reject_nul)
 
     # Only names on the fixed list; whether it suits the type is checked in
     # _check_rules. See app/categories.py.
@@ -101,6 +103,7 @@ class BillUpdate(BaseModel):
     _date_in_range = field_validator("next_due_on")(check_not_ancient)
     _name = field_validator("name")(_tidy_name)
     _note = field_validator("note")(_blank_note_is_none)
+    _no_nul = field_validator("name", "note")(reject_nul)
 
     @field_validator("category")
     @classmethod

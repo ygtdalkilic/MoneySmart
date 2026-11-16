@@ -8,6 +8,7 @@ nothing of his own. Then every feature below is checked from Alex's side:
     deleting Priya's by id answers 404, and her row in the database stays
     exactly as it was
   - budget warnings: Priya's nearly-used-up budget never shows up
+  - alerts: none of Priya's alerts (budget, overdue bill) show up for Alex
   - bills: Alex cannot pay or skip Priya's bill, and cannot link his own
     bill to Priya's saving goal
   - spending summary: Alex sees $0 even though Priya has spent money
@@ -214,6 +215,15 @@ def test_priyas_nearly_used_up_budget_is_not_in_alexs_warnings(client, alex, pri
     assert [w["category"] for w in hers] == ["Dining"]
 
     assert client.get("/budgets/warnings", headers=alex).json() == []
+
+
+def test_priyas_alerts_are_not_alexs(client, alex, priya):
+    # Sanity check first: Priya really has alerts, so an empty list for Alex
+    # means something.
+    hers = client.get("/alerts", headers=priya["headers"]).json()
+    assert {"BUDGET_NEAR", "BILL_OVERDUE"} <= {a["kind"] for a in hers}
+
+    assert client.get("/alerts", headers=alex).json() == []
 
 
 def test_alexs_spending_summary_does_not_count_priyas_spending(client, alex, priya):

@@ -313,3 +313,96 @@ Returns the bill, now with `"next_due_on": "2027-01-14"` and `"status": "UPCOMIN
 | `paid_on` after today | `400` | `paid_on cannot be in the future` |
 | `Salary` on an expense bill | `400` | `Salary is not an expense category. Choose one of: ...` |
 | `savings_goal_id` on an income bill | `400` | `Only EXPENSE bills can be linked to a savings goal` |
+
+---
+
+## 7. Alerts (MS-101)
+
+`GET /alerts?today=2026-11-16`
+
+What needs the user's attention right now. Alerts are worked out on every request from the user's budgets, bills, goals and this month's transactions; nothing is stored, so an alert goes away by itself once its cause is fixed (the bill is paid, the goal is topped up). `today` is optional (default: the server's date); the screen sends the browser's local date, the same as `GET /bills`. Nothing to report gives `[]`.
+
+Every alert has the same six fields:
+
+- `key`: the same for the same situation on every request, so the browser can remember which alerts were dismissed (MS-102). A bill's key includes its due date, so next month's reminder is a new alert.
+- `kind`, `severity` (`high`, `medium`, `low`), `title`, `detail` (one sentence with the numbers).
+- `link`: the page to open (`/budgets`, `/bills`, `/goals`, or `/transactions` for overspending).
+
+| `kind` | When | `severity` | `key` |
+|---|---|---|---|
+| `BUDGET_OVER` | a budget covering `today` is 100% used or more | high | `budget-over:<budget id>` |
+| `BUDGET_NEAR` | at or past the budget's own warning threshold (80% unless changed), under 100%. Same rule as `GET /budgets/warnings` | medium | `budget-near:<budget id>` |
+| `BILL_OVERDUE` | an active bill due before `today` | high | `bill-overdue:<bill id>:<next_due_on>` |
+| `BILL_DUE_SOON` | an active bill due `today` or within its `remind_days_before` | medium | `bill-due:<bill id>:<next_due_on>` |
+| `OVERSPENDING` | this month's expenses are above this month's income, from the 7th on (before that, payday may not have come yet) | high | `overspending:<YYYY-MM>` |
+| `GOAL_DEADLINE_SOON` | an active goal, target date within 30 days, less than 100% saved | medium | `goal-deadline:<goal id>` |
+| `GOAL_BEHIND_PACE` | an active goal whose saved percent plus 10 is still below the percent of its time (created to target date) that has passed | low | `goal-behind:<goal id>` |
+
+Order: high, then medium, then low. Within one severity, in the order of the table; within one kind, the most urgent first (fullest budget, soonest bill, nearest goal). Paused bills and goals that are not `ACTIVE` never alert.
+
+Captured from a local database on 2026-11-16, one alert of each kind:
+
+```json
+[
+  {
+    "key": "budget-over:daea3e37-ae99-429f-93ea-19a47c7928fd",
+    "kind": "BUDGET_OVER",
+    "severity": "high",
+    "title": "Transport budget is used up",
+    "detail": "You have spent $165.00 of your $150.00 Transport budget for November 2026 (110.0%).",
+    "link": "/budgets"
+  },
+  {
+    "key": "bill-overdue:c4bb6c6c-9dcd-46eb-9608-a53a5bde8e51:2026-11-14",
+    "kind": "BILL_OVERDUE",
+    "severity": "high",
+    "title": "Phone is overdue",
+    "detail": "Phone ($40.00) was due on 2026-11-14, 2 days ago.",
+    "link": "/bills"
+  },
+  {
+    "key": "overspending:2026-11",
+    "kind": "OVERSPENDING",
+    "severity": "high",
+    "title": "You are spending more than you earn",
+    "detail": "So far in November 2026 you have spent $1,700.00 and earned $1,000.00, $700.00 more out than in.",
+    "link": "/transactions"
+  },
+  {
+    "key": "budget-near:f4a77c94-b1fa-4427-bd98-1a814f47cf72",
+    "kind": "BUDGET_NEAR",
+    "severity": "medium",
+    "title": "Dining budget is almost used up",
+    "detail": "You have spent $85.00 of your $100.00 Dining budget for November 2026 (85.0%). $15.00 left.",
+    "link": "/budgets"
+  },
+  {
+    "key": "bill-due:6e2f21d9-9dde-47d2-9215-e5d833d3981d:2026-11-18",
+    "kind": "BILL_DUE_SOON",
+    "severity": "medium",
+    "title": "Netflix is due soon",
+    "detail": "Netflix ($16.99) is due in 2 days, on 2026-11-18.",
+    "link": "/bills"
+  },
+  {
+    "key": "goal-deadline:0a42fdfe-3cbf-462f-b455-26d95da5a318",
+    "kind": "GOAL_DEADLINE_SOON",
+    "severity": "medium",
+    "title": "Emergency fund target date is in 24 days",
+    "detail": "You have saved $300.00 of $2,000.00 (15.0%) and the target date is 2026-12-10.",
+    "link": "/goals"
+  },
+  {
+    "key": "goal-behind:9ef28c24-7aca-4ea2-b435-c15234b7f886",
+    "kind": "GOAL_BEHIND_PACE",
+    "severity": "low",
+    "title": "New laptop is behind schedule",
+    "detail": "57% of the time to 2027-03-01 has passed, but you have saved $200.00 of $1,500.00 (13.3%).",
+    "link": "/goals"
+  }
+]
+```
+
+A bill due on the day itself reads `"title": "Netflix is due today"`, `"detail": "Netflix ($16.99) is due today."`. Overspending counts every expense, goal contributions included: it compares money out with money in, the same totals the dashboard shows.
+
+Errors: `401` without a login; `422` when `today` is not a `YYYY-MM-DD` date.

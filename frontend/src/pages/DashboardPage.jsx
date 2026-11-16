@@ -156,7 +156,9 @@ export default function DashboardPage() {
       setError(null)
 
       const [txns, userBudgets, userGoals] = await Promise.all([
-        api.listTransactions(),
+        // Every transaction, not just the first page: the totals and charts
+        // add them all up.
+        api.listAllTransactions(),
         api.listBudgets(),
         api.listGoals(),
       ])

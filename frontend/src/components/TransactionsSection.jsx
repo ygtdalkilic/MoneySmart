@@ -388,15 +388,16 @@ export default function TransactionsSection({ validUser }) {
 
         {/* Unified Filter Toolbar */}
         <form className="filter-toolbar" onSubmit={(e) => e.preventDefault()}>
-          <div className="filter-group">
+          <label className="filter-group">
             <span>Type</span>
             <select value={filters.type} onChange={setTypeFilter}>
               <option value="">All Types</option>
               <option value="INCOME">Income</option>
               <option value="EXPENSE">Expense</option>
             </select>
-          </div>
-          <div className="filter-group">
+          </label>
+
+          <label className="filter-group">
             <span>Category</span>
             <select value={filters.category} onChange={setFilter('category')}>
               <option value="">All Categories</option>
@@ -406,16 +407,18 @@ export default function TransactionsSection({ validUser }) {
                 </option>
               ))}
             </select>
-          </div>
-          <div className="filter-group">
+          </label>
+
+          <label className="filter-group">
             <span>From</span>
             <input
               type="date"
               value={filters.start_date}
               onChange={setFilter('start_date')}
             />
-          </div>
-          <div className="filter-group">
+          </label>
+
+          <label className="filter-group">
             <span>To</span>
             <input
               type="date"
@@ -423,7 +426,8 @@ export default function TransactionsSection({ validUser }) {
               onChange={setFilter('end_date')}
               min={filters.start_date || undefined}
             />
-          </div>
+          </label>
+
           {filtered && (
             <div style={{ alignSelf: 'flex-end', marginLeft: 'auto' }}>
               <button

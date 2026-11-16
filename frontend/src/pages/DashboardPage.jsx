@@ -9,11 +9,11 @@ import {
   IconArrowDownLeft,
   IconArrowUpRight,
   IconPlus,
-  IconWallet,
 } from '../components/Icons.jsx'
 import SpendingEstimateCard from '../components/SpendingEstimateCard.jsx'
 import SpendingSummaryCard from '../components/SpendingSummaryCard.jsx'
 import { formatDate, isCurrentPeriod, money, todayIso } from '../format.js'
+import { calculateDashboardMetrics } from '../dashboardMetrics.js'
 
 function getToneForCategory(type, category) {
   if (type === 'INCOME') return 'lime'
@@ -31,6 +31,105 @@ function getMonogram(name) {
     return (words[0][0] + words[1][0]).toUpperCase()
   }
   return words[0].slice(0, 2).toUpperCase()
+}
+
+function getBudgetColor(index) {
+  const colors = [
+    'var(--coral)',
+    'var(--sky)',
+    'var(--lime-bar)',
+    'var(--warn)',
+    'var(--ok)',
+  ]
+
+  return colors[index % colors.length]
+}
+
+
+function buildBudgetRing(budgets, totalLimit) {
+  if (totalLimit <= 0 || budgets.length === 0) {
+    return 'conic-gradient(var(--track) 0deg 360deg)'
+  }
+
+  let currentDegree = 0
+  const segments = []
+
+  budgets.forEach((budget, index) => {
+    const spent = Math.min(
+      Number(budget.spent_amount ?? 0),
+      Number(budget.amount ?? 0),
+    )
+
+    const portion = spent / totalLimit
+    const degrees = portion * 360
+    const nextDegree = currentDegree + degrees
+
+    segments.push(
+      `${getBudgetColor(index)} ${currentDegree}deg ${nextDegree}deg`,
+    )
+
+    currentDegree = nextDegree
+  })
+
+  if (currentDegree < 360) {
+    segments.push(`var(--track) ${currentDegree}deg 360deg`)
+  }
+
+  return `conic-gradient(${segments.join(', ')})`
+}
+
+
+function buildGeneralTips({
+  income,
+  spending,
+  savingsRate,
+  currentBudgets,
+  activeGoals,
+}) {
+
+  const tips = []
+
+  const hasExceededBudget = currentBudgets.some(
+    (budget) => budget.alert_status === 'EXCEEDED',
+  )
+
+  const hasWarningBudget = currentBudgets.some(
+    (budget) => budget.alert_status === 'WARNING',
+  )
+
+  if (hasExceededBudget) {
+    tips.push(
+      'One or more budgets are over their limit. Review those categories before adding more spending.',
+    )
+  } else if (hasWarningBudget) {
+    tips.push(
+      'One or more budgets are close to their limit. Check those categories before the end of the month.',
+    )
+  }
+
+  if (income > 0 && spending > income) {
+    tips.push(
+      'Spending is currently higher than income for this period. Review your largest expense categories.',
+    )
+  } else if (income > 0 && savingsRate < 10) {
+    tips.push(
+      'Your current savings rate is below 10%. Small regular contributions can help build consistency.',
+    )
+  }
+
+  if (activeGoals.length > 0) {
+    tips.push(
+      'Regular contributions can help keep active saving goals moving toward their target dates.',
+    )
+  }
+
+  if (tips.length === 0) {
+    tips.push(
+      'Review your transactions regularly to keep categories, budgets and goals accurate.',
+    )
+  }
+
+  return tips.slice(0, 3)
 }
 
 export default function DashboardPage() {
@@ -129,33 +228,40 @@ export default function DashboardPage() {
     return true
   })
 
-  const income = filteredTransactions
-    .filter((t) => t.type === 'INCOME')
-    .reduce((sum, t) => sum + Number(t.amount), 0)
-
-  const spending = filteredTransactions
-    .filter((t) => t.type === 'EXPENSE')
-    .reduce((sum, t) => sum + Number(t.amount), 0)
-
-  const netCashFlow = income - spending
-  const savingsRate = income > 0 ? Math.max(0, Math.round(((income - spending) / income) * 100)) : 0
-
   // Budgets whose period includes today
-  const currentBudgets = budgets.filter((b) =>
-    isCurrentPeriod(b.period_start, b.period_end),
-  )
+const currentBudgets = budgets.filter((b) =>
+  isCurrentPeriod(b.period_start, b.period_end),
+)
 
-  const totalBudgetLimit = currentBudgets.reduce((sum, b) => sum + Number(b.amount), 0)
-  const totalBudgetSpent = currentBudgets.reduce((sum, b) => sum + Number(b.spent_amount), 0)
-  const totalBudgetRemaining = Math.max(0, totalBudgetLimit - totalBudgetSpent)
-  const budgetSpentPercent = totalBudgetLimit > 0 ? Math.min(100, Math.round((totalBudgetSpent / totalBudgetLimit) * 100)) : 0
+const {
+  income,
+  spending,
+  netCashFlow,
+  savingsRate,
+  totalBudgetLimit,
+  budgetSpentPercent,
+  availableToSpend,
+} = calculateDashboardMetrics(
+  filteredTransactions,
+  currentBudgets,
+)
 
-  // Available to spend: if budget exists, use remaining budget, otherwise net cash flow
-  const availableToSpend = totalBudgetLimit > 0 ? totalBudgetRemaining : Math.max(0, netCashFlow)
+const budgetRingBackground = buildBudgetRing(
+  currentBudgets,
+  totalBudgetLimit,
+)
 
   // Active saving goals
   const activeGoals = goals.filter((g) => g.status !== 'CANCELLED')
   const goalColors = ['lime', 'coral', 'sky']
+
+  const generalTips = buildGeneralTips({
+    income,
+    spending,
+    savingsRate,
+    currentBudgets,
+    activeGoals,
+  })
 
   // Recent transactions (newest 5)
   const recentTransactions = transactions.slice(0, 5)
@@ -272,32 +378,71 @@ export default function DashboardPage() {
         </div>
 
         {/* Card 2: Lime Available to Spend */}
+        {/* Card 2: Monthly Budget */}
         <div className="bento-lime-card">
           <div className="bento-lime-top">
             <div>
               <p className="mono-tag" style={{ color: '#59620c' }}>
-                Available to spend
+                Left to spend this month
               </p>
-              <p className="bento-lime-amount">{money(availableToSpend)}</p>
+
+              <p className="bento-lime-amount">
+                {money(availableToSpend)}
+              </p>
             </div>
-            <div style={{ padding: '6px' }}>
-              <IconWallet size={24} style={{ color: 'var(--ink)' }} />
+
+            <div
+              className="budget-ring"
+              style={{ background: budgetRingBackground }}
+              aria-label={`${budgetSpentPercent}% of monthly budget spent`}
+              role="img"
+            >
+              <div className="budget-ring-inner">
+                <strong>{budgetSpentPercent}%</strong>
+                <span>spent</span>
+              </div>
             </div>
           </div>
 
           <div className="bento-lime-bottom">
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: '11px', color: '#59620c', marginBottom: '6px' }}>
-              <span>Monthly limit</span>
-              <span>{totalBudgetLimit > 0 ? money(totalBudgetLimit) : 'No limit set'}</span>
+            <div className="budget-ring-legend">
+              {currentBudgets.slice(0, 5).map((budget, index) => (
+                <div key={budget.id} className="budget-ring-legend-item">
+                  <span
+                    className="budget-ring-dot"
+                    style={{ background: getBudgetColor(index) }}
+                  />
+                  <span>{budget.category}</span>
+                </div>
+              ))}
             </div>
-            <div className="lime-progress-track">
-              <div
-                className="lime-progress-fill"
-                style={{ width: `${totalBudgetLimit > 0 ? budgetSpentPercent : 0}%` }}
-              />
+
+            <div className="budget-limit-line">
+              <span>Monthly budget</span>
+              <span>
+                {totalBudgetLimit > 0
+                  ? money(totalBudgetLimit)
+                  : 'No limit set'}
+              </span>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* General Tips (MS-109) */}
+      <section className="panel">
+        <div className="panel-head">
+          <div className="panel-title-group">
+            <p className="mono-tag">General tips</p>
+            <h2>Money habits</h2>
+          </div>
+        </div>
+
+        <ul className="tips-list">
+          {generalTips.map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
       </section>
 
       {/* Middle Row: Analysis, Forecast & Goals */}

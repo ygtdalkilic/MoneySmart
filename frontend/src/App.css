@@ -561,6 +561,72 @@
   transition: width 0.4s ease;
 }
 
+/* Budget ring - MS-103 */
+
+.budget-ring {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.budget-ring-inner {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-h);
+}
+
+.budget-ring-inner strong {
+  font-family: var(--mono);
+  font-size: 17px;
+}
+
+.budget-ring-inner span {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.budget-ring-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+}
+
+.budget-ring-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #59620c;
+}
+
+.budget-ring-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.budget-limit-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #59620c;
+}
+
 /* --------------------------------------------------
    Middle Bento Analysis Grid (Charts & Goals)
    -------------------------------------------------- */
@@ -625,6 +691,15 @@
   font-family: var(--mono);
   font-size: 11px;
   color: var(--muted);
+}
+
+.tips-list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  color: var(--text-h);
+  line-height: 1.5;
 }
 
 /* --------------------------------------------------
@@ -1779,6 +1854,8 @@
     width: 100%;
   }
 
+
+
   /* Forms */
 
   .form-actions {
@@ -1891,4 +1968,6 @@
   .report-filters select {
     min-width: 150px;
   }
+
+  
 }

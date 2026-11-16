@@ -1090,6 +1090,19 @@
   font-size: 12px;
 }
 
+.goal-monthly-plan {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--text-h);
+  font-size: 13px;
+}
+
+.goal-monthly-plan strong {
+  font-family: var(--mono);
+}
+
 /* --------------------------------------------------
    Forms
    -------------------------------------------------- */

@@ -14,6 +14,14 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
   const percent = Math.min(Number(goal.progress_percent ?? 0), 100)
   const remaining = Math.max(Number(goal.remaining_amount ?? 0), 0)
   const days = daysUntil(goal.target_date)
+  
+  const monthsLeft = days > 0
+    ? Math.max(1, Math.ceil(days / 30))
+    : 0
+
+  const monthlySave = monthsLeft > 0
+    ? remaining / monthsLeft
+    : remaining
 
   async function run(action) {
     setError(null)
@@ -111,13 +119,22 @@ export default function GoalCard({ goal, onUpdate, onDelete }) {
           <dt>Remaining</dt>
           <dd>{money(remaining)}</dd>
         </div>
+        
         <div>
           <dt>Timeline</dt>
           <dd style={{ fontSize: '12px' }}>
-            {days >= 0 ? `${days}d left` : `${-days}d overdue`}
+            {days >= 0 
+              ? `${monthsLeft} ${monthsLeft === 1 ? 'month' : 'months'} left`
+              : `${-days}d overdue`}
           </dd>
         </div>
       </dl>
+
+      {remaining > 0 && days >= 0 && (
+        <p className="goal-monthly-plan">
+          Save <strong>{money(monthlySave)}</strong> a month to reach this goal.
+        </p>
+      )}
 
       <p className="muted goal-date" style={{ fontSize: '12px' }}>
         Target {formatDate(goal.target_date)}

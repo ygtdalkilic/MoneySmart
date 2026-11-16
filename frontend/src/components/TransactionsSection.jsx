@@ -14,6 +14,7 @@ import {
 } from './Icons.jsx'
 import { ALL_CATEGORIES, CATEGORIES_FOR_TYPE } from '../categories.js'
 import { formatDate, money } from '../format.js'
+import { groupByCategory } from '../transactionGroups.js'
 import AsyncState from './AsyncState.jsx'
 import ImportPanel from './ImportPanel.jsx'
 import Stat from './Stat.jsx'
@@ -340,24 +341,8 @@ export default function TransactionsSection({ validUser }) {
   const filtered = Object.values(filters).some(Boolean)
   const netCashFlow = totals.income - totals.expenses
 
-  // Group transactions by category for category view
-  const categoryGroups = useMemo(() => {
-    const groups = {}
-    for (const t of transactions) {
-      const cat = t.category || 'Uncategorized'
-      if (!groups[cat]) {
-        groups[cat] = {
-          name: cat,
-          type: t.type,
-          total: 0,
-          transactions: [],
-        }
-      }
-      groups[cat].transactions.push(t)
-      groups[cat].total += Number(t.amount)
-    }
-    return Object.values(groups).sort((a, b) => b.total - a.total)
-  }, [transactions])
+  // Group transactions by category (and type) for category view
+  const categoryGroups = useMemo(() => groupByCategory(transactions), [transactions])
 
   return (
     <>

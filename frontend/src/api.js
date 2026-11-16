@@ -39,12 +39,19 @@ export class ApiError extends Error {
 
 // FastAPI returns `detail` as a string for HTTPException and as a list of
 // {loc, msg} objects for request validation errors (422).
-function describeError(status, body) {
+// A rule written in the backend (a field_validator) comes back as
+// "Value error, <our message>"; the prefix is Pydantic's, means nothing to a
+// user, and is dropped, so sign-up says "password: Use a password with more
+// variety in it" rather than "password: Value error, Use a password...".
+export function describeError(status, body) {
   const detail = body?.detail
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail)) {
     return detail
-      .map((d) => `${d.loc?.slice(1).join('.') || 'request'}: ${d.msg}`)
+      .map(
+        (d) =>
+          `${d.loc?.slice(1).join('.') || 'request'}: ${String(d.msg).replace(/^Value error, /, '')}`,
+      )
       .join('; ')
   }
   return `Request failed with status ${status}`

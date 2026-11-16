@@ -84,6 +84,12 @@ def _cell(value: Any) -> str:
         return value.date().isoformat()
     if isinstance(value, date):
         return value.isoformat()
+    # A formula such as =10*1.13 is stored as the float 11.299999999999999,
+    # although Excel shows 11.30, and the row was refused for having too many
+    # decimals. Rounding to 9 places removes only that float noise: a real
+    # third decimal (12.345) is kept, and still refused.
+    if isinstance(value, float):
+        value = round(value, 9)
     return str(value).strip()
 
 

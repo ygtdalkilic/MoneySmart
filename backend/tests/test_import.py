@@ -192,6 +192,25 @@ def test_an_excel_file_works_with_real_dates_and_numbers(client, signed_in):
     assert amounts == [18.4, 2500]
 
 
+def test_an_excel_amount_with_float_noise_is_read_as_excel_shows_it(client, signed_in):
+    # 10 * 1.13 is what a formula like =A1*1.13 stores: 11.299999999999999.
+    # Excel shows 11.30, so the row must not be refused for its decimals.
+    # A real third decimal is still refused.
+    content = xlsx_bytes(
+        [
+            ["date", "type", "category", "amount"],
+            [date(2026, 9, 2), "EXPENSE", "Dining", 10 * 1.13],
+            [date(2026, 9, 3), "EXPENSE", "Dining", 12.345],
+        ]
+    )
+
+    body = upload(client, signed_in, content, "formulas.xlsx").json()
+
+    assert body["saved"] == 1
+    assert body["errors"] == [{"row": 3, "reason": "amount: can have at most 2 decimals"}]
+    assert saved_rows(client, signed_in)[0]["amount"] == 11.3
+
+
 def test_an_identical_row_earlier_in_the_file_is_refused(client, signed_in):
     response = upload(
         client,

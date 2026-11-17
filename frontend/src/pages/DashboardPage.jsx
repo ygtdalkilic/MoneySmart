@@ -182,6 +182,36 @@ export default function DashboardPage() {
 
   const isNewAccount = recent.length === 0
 
+  const getStarted = (
+    <GetStarted
+      hasTransactions={recent.length > 0}
+      hasBudget={budgets.length > 0}
+      hasBillOrGoal={bills.length > 0 || goals.length > 0}
+      onAdd={openAdd}
+    />
+  )
+
+  // A brand-new account has nothing to show yet. Instead of a card of $0.00
+  // and four empty boxes repeating the same three actions, it gets the
+  // "Get started" steps alone. The rest appears as soon as anything is added.
+  const nothingYet =
+    isNewAccount && budgets.length === 0 && bills.length === 0 && goals.length === 0
+
+  if (nothingYet) {
+    return (
+      <>
+        {header}
+        <GetStarted
+          hasTransactions={false}
+          hasBudget={false}
+          hasBillOrGoal={false}
+          onAdd={openAdd}
+          alwaysShow
+        />
+      </>
+    )
+  }
+
   return (
     <>
       {header}
@@ -190,12 +220,7 @@ export default function DashboardPage() {
         <ErrorNote message={now.error ?? report.error} onRetry={now.reload} />
       )}
 
-      <GetStarted
-        hasTransactions={recent.length > 0}
-        hasBudget={budgets.length > 0}
-        hasBillOrGoal={bills.length > 0 || goals.length > 0}
-        onAdd={openAdd}
-      />
+      {getStarted}
 
       {/* Top row: the money, and the budgets */}
       <section className="hero-bento-grid">

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { categoryColor } from '../categories.js'
+import { SAVINGS_CATEGORY, categoryColor } from '../categories.js'
 import { changedFields } from '../changes.js'
 import { money } from '../format.js'
 import { useConfirm } from '../useConfirm.jsx'
@@ -22,6 +22,7 @@ export default function TransactionRow({ transaction, goals, onUpdate, onDelete 
 
   const t = transaction
   const isIncome = t.type === 'INCOME'
+  const isSaving = t.type === 'EXPENSE' && t.category === SAVINGS_CATEGORY
   const goal = goals.find((g) => g.id === t.savings_goal_id)
 
   // What it was: the note when there is one ("Weekend brunch"), otherwise the
@@ -70,8 +71,10 @@ export default function TransactionRow({ transaction, goals, onUpdate, onDelete 
         {details.length > 0 && <p className="tx-meta">{details.join(' · ')}</p>}
         {error && <ErrorNote message={error} />}
       </div>
-      <p className={`tx-amount ${isIncome ? 'positive' : ''}`}>
-        {isIncome ? '+' : '−'}
+      {/* Income is +, spending is −. Money put into savings is still the
+          user's money, only moved, so it gets neither sign. */}
+      <p className={`tx-amount ${isIncome ? 'positive' : isSaving ? 'saved' : ''}`}>
+        {isIncome ? '+' : isSaving ? '' : '−'}
         {money(t.amount)}
       </p>
       <div className="tx-actions">

@@ -170,10 +170,27 @@ export default function TransactionsPage() {
   const activeRange =
     ranges.find((r) => r.start === filters.start_date && r.end === filters.end_date)?.key ?? ''
 
+  // "From" and "To" only show for "Custom dates…". The ready-made ranges
+  // cover what people usually want, and two date boxes that are always
+  // there make the filters look busier than they are.
+  const [pickingDates, setPickingDates] = useState(false)
+  const customDates =
+    pickingDates || (Boolean(filters.start_date || filters.end_date) && !activeRange)
+
   function changeRange(e) {
+    if (e.target.value === 'custom') {
+      setPickingDates(true)
+      return
+    }
+    setPickingDates(false)
     const range = ranges.find((r) => r.key === e.target.value)
     setFilters({ start_date: range?.start ?? '', end_date: range?.end ?? '' })
   }
+
+  // On a phone only the search box shows at first; the rest of the filters
+  // open from a button, so the list is on the first screen.
+  const [showFilters, setShowFilters] = useState(false)
+  const otherFilterCount = ['type', 'category', 'start_date'].filter((name) => filters[name]).length
 
   // Every change goes through changed(), which reloads this page and tells
   // the rest of the app (the alerts bell, for one) that data moved.
@@ -207,7 +224,7 @@ export default function TransactionsPage() {
         title="Transactions"
         description="Everything you earned, spent and saved."
         action={
-          <div className="form-actions">
+          <div className="form-actions page-actions">
             <button type="button" className="ghost" onClick={() => setShowImport(!showImport)}>
               <IconUpload size={14} />
               {showImport ? 'Hide import' : 'Import'}
@@ -232,7 +249,7 @@ export default function TransactionsPage() {
       {showImport && <ImportPanel onImported={changed} />}
 
       <section className="panel">
-        <form className="filter-toolbar" onSubmit={(e) => e.preventDefault()}>
+        <form className={`filter-toolbar${showFilters ? ' open' : ''}`} onSubmit={(e) => e.preventDefault()}>
           <label className="filter-group filter-search">
             <span>Search</span>
             <input
@@ -244,21 +261,29 @@ export default function TransactionsPage() {
             />
           </label>
 
-          <label className="filter-group">
+          <button
+            type="button"
+            className="ghost filter-toggle"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            Filters{otherFilterCount > 0 ? ` (${otherFilterCount})` : ''}
+          </button>
+
+          <label className="filter-group filter-extra">
             <span>When</span>
-            <select value={activeRange} onChange={changeRange}>
-              <option value="">
-                {filters.start_date || filters.end_date ? 'Custom dates' : 'Any time'}
-              </option>
+            <select value={customDates ? 'custom' : activeRange} onChange={changeRange}>
+              <option value="">Any time</option>
               {ranges.map((r) => (
                 <option key={r.key} value={r.key}>
                   {r.label}
                 </option>
               ))}
+              <option value="custom">Custom dates…</option>
             </select>
           </label>
 
-          <label className="filter-group">
+          <label className="filter-group filter-extra">
             <span>Type</span>
             <select value={filters.type} onChange={changeType}>
               <option value="">All</option>
@@ -267,7 +292,7 @@ export default function TransactionsPage() {
             </select>
           </label>
 
-          <label className="filter-group">
+          <label className="filter-group filter-extra">
             <span>Category</span>
             <select
               value={filters.category}
@@ -282,24 +307,28 @@ export default function TransactionsPage() {
             </select>
           </label>
 
-          <label className="filter-group">
-            <span>From</span>
-            <input
-              type="date"
-              value={filters.start_date}
-              onChange={(e) => setFilters({ start_date: e.target.value })}
-            />
-          </label>
+          {customDates && (
+            <>
+              <label className="filter-group filter-extra">
+                <span>From</span>
+                <input
+                  type="date"
+                  value={filters.start_date}
+                  onChange={(e) => setFilters({ start_date: e.target.value })}
+                />
+              </label>
 
-          <label className="filter-group">
-            <span>To</span>
-            <input
-              type="date"
-              value={filters.end_date}
-              onChange={(e) => setFilters({ end_date: e.target.value })}
-              min={filters.start_date || undefined}
-            />
-          </label>
+              <label className="filter-group filter-extra">
+                <span>To</span>
+                <input
+                  type="date"
+                  value={filters.end_date}
+                  onChange={(e) => setFilters({ end_date: e.target.value })}
+                  min={filters.start_date || undefined}
+                />
+              </label>
+            </>
+          )}
 
           {filtered && (
             <button type="button" className="ghost small filter-clear" onClick={clearFilters}>

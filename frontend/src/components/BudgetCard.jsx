@@ -82,7 +82,7 @@ export default function BudgetCard({ budget, onUpdate, onDelete }) {
             />
             {budget.category}
           </h3>
-          <span className="mono-tag" style={{ fontSize: '11px' }}>
+          <span className="card-caption">
             Limit {money(budget.amount)} · warns at {threshold}%
           </span>
         </div>

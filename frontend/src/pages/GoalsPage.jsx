@@ -65,8 +65,12 @@ export default function GoalsPage() {
         title="Saving goals"
         description="What you are saving toward, and how far along you are."
         action={
-          <button type="button" onClick={() => setShowForm(!showForm)}>
-            <IconPlus size={15} /> {showForm ? 'Close' : 'Add goal'}
+          <button
+            type="button"
+            className={showForm ? 'ghost' : ''}
+            onClick={() => setShowForm(!showForm)}
+          >
+            {showForm ? 'Close' : <><IconPlus size={15} /> Add goal</>}
           </button>
         }
       />

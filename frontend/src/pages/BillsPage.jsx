@@ -67,8 +67,12 @@ export default function BillsPage() {
         title="Bills"
         description="Rent, subscriptions and other payments that repeat. Mark one paid and it is recorded as a transaction."
         action={
-          <button type="button" onClick={() => setShowForm(!showForm)}>
-            <IconPlus size={15} /> {showForm ? 'Close' : 'Add bill'}
+          <button
+            type="button"
+            className={showForm ? 'ghost' : ''}
+            onClick={() => setShowForm(!showForm)}
+          >
+            {showForm ? 'Close' : <><IconPlus size={15} /> Add bill</>}
           </button>
         }
       />

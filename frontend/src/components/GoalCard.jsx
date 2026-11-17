@@ -5,6 +5,7 @@ import { daysUntil, formatDate, money, todayIso } from '../format.js'
 import { goalStatusLabel, monthlyPlan } from '../goalStatus.js'
 import { useConfirm } from '../useConfirm.jsx'
 import { ErrorNote } from './AsyncState.jsx'
+import CardMenu from './CardMenu.jsx'
 import GoalForm from './GoalForm.jsx'
 import { IconPlus } from './Icons.jsx'
 
@@ -105,7 +106,7 @@ export default function GoalCard({ goal, onUpdate, onDelete, onContribute }) {
       <header className="goal-head">
         <div>
           <h3 style={{ fontSize: '16px' }}>{goal.name}</h3>
-          <span className="mono-tag" style={{ fontSize: '11px' }}>
+          <span className="card-caption">
             Target {money(goal.target_amount)} by {formatDate(goal.target_date)}
           </span>
         </div>
@@ -131,7 +132,13 @@ export default function GoalCard({ goal, onUpdate, onDelete, onContribute }) {
           className="progress-fill"
           style={{
             width: `${percent}%`,
-            background: goal.status === 'ACTIVE' ? 'var(--lime-bar)' : 'var(--muted-light)',
+            // Lime while saving, green once achieved, grey when on hold.
+            background:
+              goal.status === 'ACHIEVED'
+                ? 'var(--ok)'
+                : goal.status === 'ACTIVE'
+                  ? 'var(--lime-bar)'
+                  : 'var(--muted-light)',
           }}
         />
       </div>
@@ -222,25 +229,30 @@ export default function GoalCard({ goal, onUpdate, onDelete, onContribute }) {
               Mark as achieved
             </button>
           )}
-          {goal.status === 'ACTIVE' && (
-            <button type="button" className="ghost" onClick={() => setStatus('PAUSED')} disabled={busy}>
-              Pause
-            </button>
-          )}
-          {goal.status !== 'ACTIVE' && (
-            <button type="button" className="ghost" onClick={() => setStatus('ACTIVE')} disabled={busy}>
-              {goal.status === 'PAUSED' ? 'Resume' : 'Reopen'}
+          {/* A finished or cancelled goal's main action is to reopen it. */}
+          {!open && (
+            <button type="button" onClick={() => setStatus('ACTIVE')} disabled={busy}>
+              Reopen
             </button>
           )}
           <button type="button" className="ghost" onClick={toggleHistory} disabled={busy}>
             {history ? 'Hide history' : 'History'}
           </button>
-          <button type="button" className="ghost" onClick={() => setMode('edit')} disabled={busy}>
-            Edit
-          </button>
-          <button type="button" className="danger" onClick={remove} disabled={busy}>
-            Delete
-          </button>
+          <CardMenu
+            label={`More actions for ${goal.name}`}
+            disabled={busy}
+            items={[
+              goal.status === 'ACTIVE' && { label: 'Pause', onSelect: () => setStatus('PAUSED') },
+              goal.status === 'PAUSED' && { label: 'Resume', onSelect: () => setStatus('ACTIVE') },
+              goal.status !== 'CANCELLED' &&
+                goal.status !== 'ACHIEVED' && {
+                  label: 'Cancel goal',
+                  onSelect: () => setStatus('CANCELLED'),
+                },
+              { label: 'Edit', onSelect: () => setMode('edit') },
+              { label: 'Delete', onSelect: remove, danger: true },
+            ].filter(Boolean)}
+          />
         </footer>
       )}
     </article>

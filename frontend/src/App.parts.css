@@ -296,12 +296,22 @@ a.avatar-circle {
 
 /* ---------- Dashboard ---------- */
 
+/* The greeting sits on the left like every other page title. */
 .dash-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+/* minmax(0, ...) lets each card shrink to its column. With plain 1fr a
+   column is never narrower than its widest content, so on a phone the row
+   of period buttons pushed the top cards past the right edge of the screen. */
+.hero-bento-grid {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1024px) {
+  .hero-bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .dash-grid {
@@ -968,4 +978,236 @@ button.breakdown-row:hover {
 
 .budget-card .bill-actions {
   margin-top: auto;
+}
+
+/* ---------- Transactions: filters and amounts ---------- */
+
+/* Money put into savings: no sign, in the savings colour (see TransactionRow). */
+.tx-amount.saved {
+  color: var(--lime-dark);
+}
+
+[data-theme='dark'] .tx-amount.saved {
+  color: var(--lime);
+}
+
+/* The search box takes the spare room, so the row of filters fits on one
+   line on a laptop. */
+.filter-toolbar .filter-search {
+  flex: 1 1 220px;
+}
+
+/* Only used on a phone, where it opens the rest of the filters. */
+.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .filter-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .filter-toolbar .filter-search {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  .filter-toggle {
+    display: inline-flex;
+    height: 44px;
+  }
+
+  .filter-toolbar:not(.open) .filter-extra {
+    display: none;
+  }
+
+  .filter-toolbar .filter-clear {
+    width: 100%;
+  }
+
+  /* Import and Export side by side, not as two full-width bars. */
+  .page-header .page-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .page-header .page-actions button {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+/* ---------- Cards: caption, badge, More menu ---------- */
+
+/* The line under a card's title ("Limit $150.00 · warns at 80%"). Plain text,
+   so it reads as a sentence and wraps cleanly instead of running into the
+   status badge. */
+.card-caption {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.goal-head {
+  align-items: flex-start;
+}
+
+.goal-head .badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bill-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.card-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.card-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.card-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-menu-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+
+.card-menu-item {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-h);
+  font-weight: 500;
+  text-align: left;
+}
+
+.card-menu-item:hover {
+  background: var(--surface-hover);
+}
+
+.card-menu-item.danger-text {
+  color: var(--danger);
+}
+
+/* The "⋯" itself, drawn to match the other outline buttons on a card. */
+.card-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-h);
+}
+
+.card-menu-button:hover {
+  background: var(--surface-hover);
+}
+
+.card-menu[open] .card-menu-button {
+  background: var(--surface-alt);
+}
+
+/* ---------- Settings forms ---------- */
+
+/* Each label above its own full-width box, the same as every other form in
+   the app, and the button on the left under them. Without this the label and
+   the box shared one line and every box ended up a different width. */
+.settings-form label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.settings-form input {
+  width: 100%;
+}
+
+.settings-form .form-actions {
+  justify-content: flex-start;
+}
+
+/* ---------- Phone: tighter numbers and buttons ---------- */
+
+@media (max-width: 640px) {
+  /* The rows of number cards: smaller, so the list under them is reachable
+     without scrolling past a screen of boxes. */
+  .summary {
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 10px 12px;
+    gap: 2px;
+  }
+
+  .stat-card-value {
+    font-size: 18px;
+  }
+
+  .stat-card-subtext {
+    font-size: 11px;
+  }
+
+  /* Period buttons wrap onto a second line instead of disappearing off the
+     right edge. */
+  .period-pill-group {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  /* From and To side by side. */
+  .report-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .report-dates input {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* The filter box already has space under it; the number cards add none. */
+.filter-toolbar + .summary {
+  margin-top: 0;
+}
+
+/* Header buttons keep their label on one line ("Hide import"). */
+.page-header .page-actions button {
+  white-space: nowrap;
 }

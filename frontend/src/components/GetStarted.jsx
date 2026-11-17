@@ -10,7 +10,16 @@ const HIDDEN_KEY = 'moneysmart.getStartedHidden'
 // Nothing is stored about progress: each step is ticked from the data the
 // dashboard has already loaded, so it can never disagree with reality. The
 // card goes away by itself once all three are done, or when it is closed.
-export default function GetStarted({ hasTransactions, hasBudget, hasBillOrGoal, onAdd }) {
+//
+// `alwaysShow` is for an account with nothing in it at all, where these steps
+// are the whole page: hiding them there would leave the page blank.
+export default function GetStarted({
+  hasTransactions,
+  hasBudget,
+  hasBillOrGoal,
+  onAdd,
+  alwaysShow = false,
+}) {
   const [hidden, setHidden] = useState(() => {
     try {
       return localStorage.getItem(HIDDEN_KEY) === 'yes'
@@ -63,7 +72,7 @@ export default function GetStarted({ hasTransactions, hasBudget, hasBillOrGoal, 
   ]
 
   const doneCount = steps.filter((step) => step.done).length
-  if (hidden || doneCount === steps.length) return null
+  if ((hidden && !alwaysShow) || doneCount === steps.length) return null
 
   function hide() {
     try {
@@ -83,9 +92,11 @@ export default function GetStarted({ hasTransactions, hasBudget, hasBillOrGoal, 
             {doneCount} of {steps.length} done
           </p>
         </div>
-        <button type="button" className="ghost small" onClick={hide}>
-          Hide
-        </button>
+        {!alwaysShow && (
+          <button type="button" className="ghost small" onClick={hide}>
+            Hide
+          </button>
+        )}
       </div>
       <ol className="get-started-steps">
         {steps.map((step) => (

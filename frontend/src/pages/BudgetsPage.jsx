@@ -83,8 +83,12 @@ export default function BudgetsPage() {
         title="Budgets"
         description="A monthly limit for each category, and how much of it is left."
         action={
-          <button type="button" onClick={() => setShowForm(!showForm)}>
-            <IconPlus size={15} /> {showForm ? 'Close' : 'Add budget'}
+          <button
+            type="button"
+            className={showForm ? 'ghost' : ''}
+            onClick={() => setShowForm(!showForm)}
+          >
+            {showForm ? 'Close' : <><IconPlus size={15} /> Add budget</>}
           </button>
         }
       />

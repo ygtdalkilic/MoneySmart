@@ -9,6 +9,7 @@ import { changedFields } from '../changes.js'
 import { formatDate, money, todayIso } from '../format.js'
 import { useConfirm } from '../useConfirm.jsx'
 import { ErrorNote } from './AsyncState.jsx'
+import CardMenu from './CardMenu.jsx'
 import BillForm from './BillForm.jsx'
 
 // One bill. The bill itself carries its last payment (last_paid_on,
@@ -115,7 +116,7 @@ export default function BillCard({ bill, onUpdate, onDelete, onPay, onSkip, onUn
       <header className="goal-head">
         <div>
           <h3 style={{ fontSize: '16px' }}>{bill.name}</h3>
-          <span className="mono-tag" style={{ fontSize: '11px' }}>
+          <span className="card-caption">
             {bill.category} · {frequencyLabel(bill.frequency)}
           </span>
         </div>
@@ -210,20 +211,27 @@ export default function BillCard({ bill, onUpdate, onDelete, onPay, onSkip, onUn
               </button>
             </>
           )}
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => run(() => onUpdate(bill.id, { active: paused }))}
+          {paused && (
+            <button
+              type="button"
+              onClick={() => run(() => onUpdate(bill.id, { active: true }))}
+              disabled={busy}
+            >
+              Resume
+            </button>
+          )}
+          <CardMenu
+            label={`More actions for ${bill.name}`}
             disabled={busy}
-          >
-            {paused ? 'Resume' : 'Pause'}
-          </button>
-          <button type="button" className="ghost" onClick={() => setMode('edit')} disabled={busy}>
-            Edit
-          </button>
-          <button type="button" className="danger" onClick={remove} disabled={busy}>
-            Delete
-          </button>
+            items={[
+              !paused && {
+                label: 'Pause',
+                onSelect: () => run(() => onUpdate(bill.id, { active: false })),
+              },
+              { label: 'Edit', onSelect: () => setMode('edit') },
+              { label: 'Delete', onSelect: remove, danger: true },
+            ].filter(Boolean)}
+          />
         </footer>
       )}
     </article>

@@ -10,6 +10,10 @@ real launch (MS-047); going live adds the checklist in
 | Backend (FastAPI) | `moneysmart-api` (web service) | `https://moneysmart-api.onrender.com` |
 | Frontend (React) | `moneysmart-web` (static site) | `https://moneysmart-web.onrender.com` |
 
+**Live since 2026-11-18** at those two addresses, from the Blueprint, with both
+names as planned. The check is recorded under
+[Go-live check](#go-live-check-2026-11-18).
+
 Both are described in [`render.yaml`](../render.yaml) at the top of the repo, so
 Render can create them in one go. If one of those names is already taken on
 Render, it adds a few random characters; use the addresses Render shows you.
@@ -149,6 +153,10 @@ schedule's comment for MS-039.
 * **Security headers.** The site tells browsers not to show it inside other
   sites' frames, not to guess file types, and not to send its page addresses
   to other sites (`headers` in `render.yaml`).
+* **Who can open the Render dashboard.** Only the workspace owner (Yigit):
+  inviting team members needs Render's paid Professional plan. Nobody needs
+  the dashboard to deploy, because merging to `main` deploys. For logs,
+  environment variables or a manual redeploy, ask Yigit.
 
 ---
 
@@ -166,9 +174,23 @@ schedule's comment for MS-039.
 
 ---
 
-## Problems found during the try-out
+## Go-live check (2026-11-18)
 
-Write down anything that went wrong and how it was fixed, so week 7 (MS-047,
-putting the app online for real) can avoid it.
+How each step of [Going live](#going-live-ms-047) went:
 
-* _(none yet)_
+| Step | Result |
+|------|--------|
+| 1. GitHub checks (MS-089) | **Not merged yet.** The app went live without them, so `autoDeployTrigger` stays `commit`. Do step 4 once the checks are on `main` |
+| 2. Live database has every change | Done: `001` on 2026-11-09, `002` and `003` on 2026-11-18. 002 squared off 1 budget and copied none aside; users and transactions untouched |
+| 3. Both services | Created from the Blueprint, both names as planned |
+| 5. Check it works | `/health/db` answers `ok`. The site is built with the API's address. Demo sign-in works. Reloading `/budgets` gives the app, not "Not Found" |
+| 6. Click-through against the live API | **22 of 22 steps passed** (sign-up, import, transactions, budget warning, goal, bill paid, summary, export, two-user safety) |
+| Safety (MS-063) | CORS lets the site in (`access-control-allow-origin: https://moneysmart-web.onrender.com`) and refuses another origin (400, no allow header). The three security headers are on every page |
+
+## Problems found while going live
+
+* **The manifest was served as `binary/octet-stream`.** Browsers accept it,
+  but the right type is `application/manifest+json`; set with a header in
+  `render.yaml`.
+* **Render team invites need a paid plan.** See "Who can open the Render
+  dashboard" above.

@@ -57,6 +57,11 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      # The install-on-a-phone manifest (MS-106) by its proper file type;
+      # without this it is sent as binary/octet-stream.
+      - path: /manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json
     routes:
       # The app has its own pages (/transactions, /budgets, ...). Send every
       # path to index.html so reloading one of them doesn't give a 404.

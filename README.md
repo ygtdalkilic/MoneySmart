@@ -2,6 +2,25 @@
 
 A full-stack budgeting and finance tracking application built with **React**, **Python/FastAPI**, and **NeonDB (PostgreSQL)**.
 
+## Try it online
+
+**https://moneysmart-web.onrender.com**: sign up with any email, or sign in
+with the demo account `alex.demo@example.com` / `Password123!`.
+
+| Part | Address |
+|------|---------|
+| App | https://moneysmart-web.onrender.com |
+| API | https://moneysmart-api.onrender.com (health check: [`/health/db`](https://moneysmart-api.onrender.com/health/db)) |
+
+* Hosted on Render's free plan, so the API sleeps after 15 minutes without
+  visits. The first visit after that takes about a minute; before a demo, open
+  `/health/db` a minute early.
+* Every merge to `main` goes live by itself within a few minutes. How it is set
+  up, and what to do when something breaks:
+  [`docs/deployment-tryout.md`](docs/deployment-tryout.md).
+
+---
+
 ## Project Structure
 
 ```text

@@ -87,10 +87,16 @@ agree, and that saving never counts as spending.
 
 ## Before this can run online
 
-- **Database change 004** (`docs/database/changes/004_transaction_links.sql`)
-  must be applied to Neon with `python scripts/apply_db_changes.py --apply`,
-  after change 003. It only adds columns and one rule; nothing is deleted. It
-  has only been run on local databases so far.
+- **Apply database change 004 to Neon before merging.** Since MS-047, every
+  merge to `main` goes live on Render within minutes, and this branch's code
+  reads columns that only change 004
+  (`docs/database/changes/004_transaction_links.sql`) creates. Merged first,
+  the live app would fail on bills, deleting a transaction and import until
+  004 is applied. Run `python scripts/apply_db_changes.py --apply` (Neon has
+  001 to 003 as of 2026-11-19), then merge.
+- Change 004 is safe for the code already live: it only adds columns, indexes
+  and one rule, and a read-only count on 2026-11-19 found **0 of 88** live
+  transactions that its one `UPDATE` would touch. Nothing is deleted.
 - `npm ci` in `frontend/`: one new library, **Recharts**, for the charts.
 
 ## Checked on this branch

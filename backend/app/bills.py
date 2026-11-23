@@ -14,6 +14,7 @@ from app.amounts import check_amount, check_not_ancient, reject_exponent
 from app.categories import (
     ALL_CATEGORIES,
     CATEGORIES_FOR_TYPE,
+    SAVINGS_CATEGORY,
     category_fits_type,
     check_category,
 )
@@ -155,9 +156,17 @@ def next_due_date(due: date, frequency: str) -> date:
 #   UPCOMING  further away than that
 # days_until_due is negative for an overdue bill. Worked out on every read,
 # never stored, so it can never go stale.
+#
+# last_payment_* describe the newest transaction recorded by "Mark paid" for
+# this bill (all three are null for a bill never paid). The screen shows
+# "Last paid Nov 3" from them, and undoes that payment by deleting the
+# transaction with last_payment_id (see DELETE in app/transactions.py).
 BILL_WITH_STATUS = """
     SELECT
         b.*,
+        last_payment.id          AS last_payment_id,
+        last_payment.occurred_on AS last_paid_on,
+        last_payment.amount      AS last_paid_amount,
         b.next_due_on - CAST(:today AS date) AS days_until_due,
         CASE
             WHEN NOT b.active THEN 'PAUSED'
@@ -167,6 +176,13 @@ BILL_WITH_STATUS = """
             ELSE 'UPCOMING'
         END AS status
     FROM bills b
+    LEFT JOIN LATERAL (
+        SELECT t.id, t.occurred_on, t.amount
+        FROM transactions t
+        WHERE t.bill_id = b.id
+        ORDER BY t.bill_due_on DESC NULLS LAST, t.created_at DESC
+        LIMIT 1
+    ) AS last_payment ON TRUE
 """
 
 
@@ -212,6 +228,17 @@ def _check_rules(db: Session, user_id: UUID, values: dict):
         raise HTTPException(
             status_code=400,
             detail="Only EXPENSE bills can be linked to a savings goal"
+        )
+
+    # The same rule as a transaction (MS-116): money put toward a goal is
+    # saving, so the bill that records it uses the Savings category.
+    if values["category"] != SAVINGS_CATEGORY:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "A bill that pays into a saving goal must use the Savings "
+                f"category, not {values['category']}"
+            ),
         )
 
     # The foreign key only proves the goal exists, not that it is this
@@ -514,12 +541,28 @@ def _bill_to_move(db: Session, bill_id: UUID, user_id: UUID):
     return bill
 
 
-def _move_due_date(db: Session, bill) -> None:
+# How many periods one payment may move a bill forward. A weekly bill left
+# alone for 20 years is about 1,040 weeks; anything beyond this is a typo in
+# the date, and the loop below must always end.
+MAX_PERIODS_MOVED = 1200
+
+
+def _move_due_date(db: Session, bill, paid_on: date | None = None) -> None:
     # Python dates stop at 9999-12-31. A bill due in December 9999 (a typo,
     # but one the form accepts) has no next date, and used to crash with a
     # 500. Undo anything done so far and say what to fix instead.
     try:
         next_due_on = next_due_date(bill["next_due_on"], bill["frequency"])
+
+        # Catching up (MS-117). A bill three months overdue, paid today, used
+        # to move one month and stay overdue, so it took three presses and
+        # three transactions to clear it. One payment now settles the bill up
+        # to the day it was paid: the date keeps moving while it is still
+        # before paid_on. Skip passes no paid_on and moves exactly one period.
+        moved = 1
+        while paid_on is not None and next_due_on < paid_on and moved < MAX_PERIODS_MOVED:
+            next_due_on = next_due_date(next_due_on, bill["frequency"])
+            moved += 1
     except (OverflowError, ValueError):
         db.rollback()
         raise HTTPException(
@@ -542,7 +585,8 @@ def _move_due_date(db: Session, bill) -> None:
 
 # PAY
 # In one database transaction: records the payment as an ordinary
-# transaction and moves the bill to its next due date. Either both happen or
+# transaction and moves the bill to its next due date after the day it was
+# paid (one payment settles a bill that is several periods behind). Either both happen or
 # neither does. Returns {bill, transaction}.
 # The body is optional: paid_on defaults to today, amount to the bill's.
 @router.post("/{bill_id}/pay")
@@ -575,7 +619,9 @@ def pay_bill(
                         category,
                         occurred_on,
                         note,
-                        savings_goal_id
+                        savings_goal_id,
+                        bill_id,
+                        bill_due_on
                     )
                 VALUES
                     (
@@ -585,7 +631,9 @@ def pay_bill(
                         :category,
                         :occurred_on,
                         :note,
-                        :savings_goal_id
+                        :savings_goal_id,
+                        :bill_id,
+                        :bill_due_on
                     )
                 RETURNING *
             """),
@@ -597,10 +645,14 @@ def pay_bill(
                 "occurred_on": paid_on,
                 "note": f"Bill: {bill['name']}",
                 "savings_goal_id": bill["savings_goal_id"],
+                # Remembered so the bill can show its last payment, and so
+                # deleting this transaction puts the bill back on this date.
+                "bill_id": bill["id"],
+                "bill_due_on": bill["next_due_on"],
             },
         ).mappings().one()
 
-        _move_due_date(db, bill)
+        _move_due_date(db, bill, paid_on)
 
         result = {
             "bill": _fetch_bill(db, bill_id, user["id"]),

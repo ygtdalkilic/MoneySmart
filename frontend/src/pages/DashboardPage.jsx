@@ -1,654 +1,602 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useOutletContext } from 'react-router'
 import { api } from '../api.js'
-import { alertClass, alertLabel } from '../budgetAlerts.js'
 import { nameOf, useAuth } from '../auth/authContext.js'
+import { billStatusClass, dueText } from '../billStatus.js'
+import { alertClass, alertLabel } from '../budgetAlerts.js'
+import { categoryColor } from '../categories.js'
 import { Empty, ErrorNote, Loading } from '../components/AsyncState.jsx'
-import DashboardCharts from '../components/DashboardCharts.jsx'
+import { CategoryBreakdown, TrendChart } from '../components/LazyCharts.jsx'
+import GetStarted from '../components/GetStarted.jsx'
+import { IconPlus } from '../components/Icons.jsx'
 import {
-  IconArrowDownLeft,
-  IconArrowUpRight,
-  IconPlus,
-} from '../components/Icons.jsx'
-import SpendingEstimateCard from '../components/SpendingEstimateCard.jsx'
-import SpendingSummaryCard from '../components/SpendingSummaryCard.jsx'
-import { formatDate, isCurrentPeriod, money, todayIso } from '../format.js'
-import { calculateDashboardMetrics } from '../dashboardMetrics.js'
-
-function getToneForCategory(type, category) {
-  if (type === 'INCOME') return 'lime'
-  const cat = (category || '').toLowerCase()
-  if (cat.includes('food') || cat.includes('dining') || cat.includes('grocer')) return 'coral'
-  if (cat.includes('transport') || cat.includes('travel') || cat.includes('fuel')) return 'sky'
-  if (cat.includes('rent') || cat.includes('util') || cat.includes('bill')) return 'ink'
-  return 'sand'
-}
-
-function getMonogram(name) {
-  if (!name) return 'TX'
-  const words = name.trim().split(/\s+/)
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase()
-  }
-  return words[0].slice(0, 2).toUpperCase()
-}
-
-function getBudgetColor(index) {
-  const colors = [
-    'var(--coral)',
-    'var(--sky)',
-    'var(--lime-bar)',
-    'var(--warn)',
-    'var(--ok)',
-  ]
-
-  return colors[index % colors.length]
-}
-
-
-function buildBudgetRing(budgets, totalLimit) {
-  if (totalLimit <= 0 || budgets.length === 0) {
-    return 'conic-gradient(var(--track) 0deg 360deg)'
-  }
-
-  let currentDegree = 0
-  const segments = []
-
-  budgets.forEach((budget, index) => {
-    const spent = Math.min(
-      Number(budget.spent_amount ?? 0),
-      Number(budget.amount ?? 0),
-    )
-
-    const portion = spent / totalLimit
-    const degrees = portion * 360
-    const nextDegree = currentDegree + degrees
-
-    segments.push(
-      `${getBudgetColor(index)} ${currentDegree}deg ${nextDegree}deg`,
-    )
-
-    currentDegree = nextDegree
-  })
-
-  if (currentDegree < 360) {
-    segments.push(`var(--track) ${currentDegree}deg 360deg`)
-  }
-
-  return `conic-gradient(${segments.join(', ')})`
-}
-
-
-function buildGeneralTips({
-  income,
-  spending,
+  billsToShow,
+  byMostUsed,
+  dueThisMonth,
+  insights,
+  ringBackground,
+  ringSlices,
   savingsRate,
-  currentBudgets,
-  activeGoals,
-}) {
+} from '../dashboardMetrics.js'
+import { useLoad } from '../data.js'
+import {
+  currentMonthKey,
+  dateRanges,
+  formatDate,
+  money,
+  monthRange,
+  percentOf,
+  shiftMonth,
+  shortMonth,
+  todayIso,
+} from '../format.js'
 
-  const tips = []
+// The periods the money card can show. Budgets, bills and goals below it are
+// always about now, so the buttons sit inside the card they change.
+const PERIOD_KEYS = ['this-month', 'last-month', 'last-3-months', 'this-year']
 
-  const hasExceededBudget = currentBudgets.some(
-    (budget) => budget.alert_status === 'EXCEEDED',
+const TREND_MONTHS = 6
+
+// One row per month for the trend chart, oldest first. A month with no
+// transactions is not in the report, so it is filled in with zeros: a gap in
+// the bars would look like missing data rather than a quiet month.
+function trendRows(trend, thisMonth) {
+  const byMonth = Object.fromEntries(
+    trend.map((row) => [String(row.period_start).slice(0, 7), row]),
   )
-
-  const hasWarningBudget = currentBudgets.some(
-    (budget) => budget.alert_status === 'WARNING',
-  )
-
-  if (hasExceededBudget) {
-    tips.push(
-      'One or more budgets are over their limit. Review those categories before adding more spending.',
-    )
-  } else if (hasWarningBudget) {
-    tips.push(
-      'One or more budgets are close to their limit. Check those categories before the end of the month.',
-    )
+  const rows = []
+  for (let back = TREND_MONTHS - 1; back >= 0; back -= 1) {
+    const key = shiftMonth(thisMonth, -back)
+    const row = byMonth[key]
+    rows.push({
+      label: shortMonth(key),
+      income: Number(row?.income ?? 0),
+      spending: Number(row?.spending ?? 0),
+      saved: Number(row?.saved ?? 0),
+    })
   }
+  return rows
+}
 
-  if (income > 0 && spending > income) {
-    tips.push(
-      'Spending is currently higher than income for this period. Review your largest expense categories.',
-    )
-  } else if (income > 0 && savingsRate < 10) {
-    tips.push(
-      'Your current savings rate is below 10%. Small regular contributions can help build consistency.',
-    )
-  }
-
-  if (activeGoals.length > 0) {
-    tips.push(
-      'Regular contributions can help keep active saving goals moving toward their target dates.',
-    )
-  }
-
-  if (tips.length === 0) {
-    tips.push(
-      'Review your transactions regularly to keep categories, budgets and goals accurate.',
-    )
-  }
-
-  return tips.slice(0, 3)
+function transactionsLink(filters) {
+  return `/transactions?${new URLSearchParams(filters)}`
 }
 
 export default function DashboardPage() {
   const { user } = useAuth()
+  const { openAdd } = useOutletContext()
+  const navigate = useNavigate()
 
-  const [transactions, setTransactions] = useState([])
-  const [budgets, setBudgets] = useState([])
-  const [goals, setGoals] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [spendingSummary, setSpendingSummary] = useState(null)
-  const [summaryLoading, setSummaryLoading] = useState(true)
-  const [summaryError, setSummaryError] = useState(null)
-  const [estimate, setEstimate] = useState(null)
-  const [estimateLoading, setEstimateLoading] = useState(true)
-  const [estimateError, setEstimateError] = useState(null)
-
-  // Period filter: 'This month' | 'Last month' | 'Year to date' | 'All time'
-  const [period, setPeriod] = useState('This month')
-
-  const loadDashboard = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-
-      const [txns, userBudgets, userGoals] = await Promise.all([
-        // Every transaction, not just the first page: the totals and charts
-        // add them all up.
-        api.listAllTransactions(),
-        api.listBudgets(),
-        api.listGoals(),
-      ])
-
-      setTransactions(txns)
-      setBudgets(userBudgets)
-      setGoals(userGoals)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load once on open
-    loadDashboard()
-  }, [loadDashboard])
-
-  useEffect(() => {
-    async function loadSpendingSummary() {
-      try {
-        setSummaryLoading(true)
-        setSummaryError(null)
-
-        const result = await api.getSpendingSummary()
-        setSpendingSummary(result.summary)
-      } catch (err) {
-        setSummaryError(err.message)
-      } finally {
-        setSummaryLoading(false)
-      }
-    }
-
-    loadSpendingSummary()
-  }, [])
-
-  useEffect(() => {
-    async function loadEstimate() {
-      try {
-        setEstimateLoading(true)
-        setEstimateError(null)
-
-        setEstimate(await api.getSpendingEstimate())
-      } catch (err) {
-        setEstimateError(err.message)
-      } finally {
-        setEstimateLoading(false)
-      }
-    }
-
-    loadEstimate()
-  }, [])
-
-  // Calculate filtered transactions according to selected period
   const today = todayIso()
-  const currentYearMonth = today.slice(0, 7)
-  const currentYear = today.slice(0, 4)
+  const thisMonth = currentMonthKey()
+  const periods = dateRanges().filter((range) => PERIOD_KEYS.includes(range.key))
+  const [periodKey, setPeriodKey] = useState('this-month')
+  const period = periods.find((range) => range.key === periodKey)
 
-  const d = new Date()
-  d.setMonth(d.getMonth() - 1)
-  const pad = (n) => String(n).padStart(2, '0')
-  const lastYearMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
+  useEffect(() => {
+    document.title = 'Dashboard · MoneySmart'
+  }, [])
 
-  const filteredTransactions = transactions.filter((t) => {
-    if (period === 'This month') return t.occurred_on.startsWith(currentYearMonth)
-    if (period === 'Last month') return t.occurred_on.startsWith(lastYearMonth)
-    if (period === 'Year to date') return t.occurred_on.startsWith(currentYear)
-    return true
-  })
+  // The money card and the category chart: totals for the chosen period,
+  // added up by the database.
+  const report = useLoad(
+    () =>
+      api.getReport({ start_date: period.start, end_date: period.end, group_by: 'month' }),
+    [period.start, period.end],
+  )
 
-  // Budgets whose period includes today
-const currentBudgets = budgets.filter((b) =>
-  isCurrentPeriod(b.period_start, b.period_end),
-)
+  // Everything about "now". Loaded together so the page appears in one go.
+  // The summary sentence and the estimate are extras: if either fails, the
+  // rest of the dashboard still shows.
+  const now = useLoad(async () => {
+    const [trend, budgetSummary, budgets, bills, goals, recent, summary, estimate] =
+      await Promise.all([
+        api.getReport({
+          start_date: monthRange(shiftMonth(thisMonth, -(TREND_MONTHS - 1))).start,
+          end_date: monthRange(thisMonth).end,
+          group_by: 'month',
+        }),
+        api.getBudgetSummary(thisMonth),
+        api.listBudgets({ month: thisMonth }),
+        api.listBills(today),
+        api.listGoals(),
+        api.listTransactions({ limit: 5 }),
+        api.getSpendingSummary(today).catch(() => null),
+        api.getSpendingEstimate(today).catch(() => null),
+      ])
+    return { trend, budgetSummary, budgets, bills, goals, recent, summary, estimate }
+  }, [today, thisMonth])
 
-const {
-  income,
-  spending,
-  netCashFlow,
-  savingsRate,
-  totalBudgetLimit,
-  budgetSpentPercent,
-  availableToSpend,
-} = calculateDashboardMetrics(
-  filteredTransactions,
-  currentBudgets,
-)
-
-const budgetRingBackground = buildBudgetRing(
-  currentBudgets,
-  totalBudgetLimit,
-)
-
-  // Active saving goals
-  const activeGoals = goals.filter((g) => g.status !== 'CANCELLED')
-  const goalColors = ['lime', 'coral', 'sky']
-
-  const generalTips = buildGeneralTips({
-    income,
-    spending,
-    savingsRate,
-    currentBudgets,
-    activeGoals,
-  })
-
-  // Recent transactions (newest 5)
-  const recentTransactions = transactions.slice(0, 5)
-
-  // Format greeting
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   const todayFormatted = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
-    year: 'numeric',
     month: 'long',
     day: 'numeric',
   })
 
-  // Format net cash flow into dollars and cents
-  const netParts = money(netCashFlow).split('.')
-  const netDollars = netParts[0]
-  const netCents = netParts[1] ? `.${netParts[1]}` : ''
+  const header = (
+    <header className="page-header dash-header">
+      <div>
+        <p className="mono-tag">{todayFormatted}</p>
+        <h1>
+          {greeting}, {nameOf(user)}
+          <span className="dot-accent">.</span>
+        </h1>
+      </div>
+    </header>
+  )
 
-  if (loading) {
+  if (!now.data || !report.data) {
+    const error = now.error ?? report.error
     return (
-      <section className="panel">
-        <Loading what="your dashboard" />
-      </section>
+      <>
+        {header}
+        <section className="panel">
+          {error ? (
+            <ErrorNote
+              message={error}
+              onRetry={() => {
+                now.reload()
+                report.reload()
+              }}
+            />
+          ) : (
+            <Loading what="your dashboard" />
+          )}
+        </section>
+      </>
+    )
+  }
+
+  const { trend, budgetSummary, budgets, bills, goals, recent, summary, estimate } = now.data
+  const totals = report.data.totals
+  const income = Number(totals.income)
+  const spending = Number(totals.spending)
+  const saved = Number(totals.saved)
+  const leftOver = Number(totals.net)
+
+  const spendingByCategory = report.data.categories
+    .filter((row) => Number(row.spending) > 0)
+    .map((row) => ({ category: row.category, amount: Number(row.spending) }))
+
+  const sortedBudgets = byMostUsed(budgets)
+  const slices = ringSlices(sortedBudgets)
+  const budgetLimit = Number(budgetSummary.limit)
+  const budgetLeft = Number(budgetSummary.remaining)
+  const unbudgeted = Number(budgetSummary.unbudgeted_spent)
+  const hasBudgets = budgetSummary.budget_count > 0
+
+  const attentionBills = billsToShow(bills)
+  const stillToPay = dueThisMonth(bills, monthRange(thisMonth).end)
+  const activeGoals = goals
+    .filter((goal) => goal.status === 'ACTIVE')
+    .sort((a, b) => a.target_date.localeCompare(b.target_date))
+
+  const facts = insights({
+    totals,
+    categories: report.data.categories,
+    budgets: periodKey === 'this-month' ? budgets : [],
+    estimate,
+  })
+
+  const isNewAccount = recent.length === 0
+
+  const getStarted = (
+    <GetStarted
+      hasTransactions={recent.length > 0}
+      hasBudget={budgets.length > 0}
+      hasBillOrGoal={bills.length > 0 || goals.length > 0}
+      onAdd={openAdd}
+    />
+  )
+
+  // A brand-new account has nothing to show yet. Instead of a card of $0.00
+  // and four empty boxes repeating the same three actions, it gets the
+  // "Get started" steps alone. The rest appears as soon as anything is added.
+  const nothingYet =
+    isNewAccount && budgets.length === 0 && bills.length === 0 && goals.length === 0
+
+  if (nothingYet) {
+    return (
+      <>
+        {header}
+        <GetStarted
+          hasTransactions={false}
+          hasBudget={false}
+          hasBillOrGoal={false}
+          onAdd={openAdd}
+          alwaysShow
+        />
+      </>
     )
   }
 
   return (
     <>
-      {/* Header */}
-      <header className="page-header" style={{ marginBottom: '8px' }}>
-        <p className="mono-tag">{todayFormatted}</p>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-          <h1>
-            {greeting}, {nameOf(user)}<span className="dot-accent">.</span>
-          </h1>
-        </div>
-      </header>
+      {header}
 
-      {error && <ErrorNote message={error} onRetry={loadDashboard} />}
+      {(now.error || report.error) && (
+        <ErrorNote message={now.error ?? report.error} onRetry={now.reload} />
+      )}
 
-      {/* Action / Period Filter Bar */}
-      <div className="action-bar">
-        <div className="period-pill-group">
-          {['This month', 'Last month', 'Year to date', 'All time'].map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`period-pill ${period === item ? 'active' : ''}`}
-              onClick={() => setPeriod(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+      {getStarted}
 
-        <Link
-          to="/transactions"
-          className="button ghost"
-          style={{
-            textDecoration: 'none',
-            fontSize: '13px',
-            padding: '7px 12px',
-            borderRadius: '10px',
-            background: 'var(--surface)',
-          }}
-        >
-          <IconPlus size={15} /> Add transaction
-        </Link>
-      </div>
-
-      {/* Hero Dual Bento Cards */}
+      {/* Top row: the money, and the budgets */}
       <section className="hero-bento-grid">
-        {/* Card 1: Ink Net Cash Flow */}
         <div className="bento-ink-card">
-          <div className="bento-ink-top">
-            <div>
-              <p className="mono-tag" style={{ color: 'var(--ink-muted)' }}>
-                Net Cash Flow ({period.toLowerCase()})
-              </p>
-              <p className="bento-amount-large">
-                {netDollars}
-                <span className="bento-amount-decimals">{netCents}</span>
-              </p>
-            </div>
+          <div className="period-pill-group" role="group" aria-label="Period">
+            {periods.map((range) => (
+              <button
+                key={range.key}
+                type="button"
+                className={`period-pill ${periodKey === range.key ? 'active' : ''}`}
+                aria-pressed={periodKey === range.key}
+                onClick={() => setPeriodKey(range.key)}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+
+          <div>
+            <p className="mono-tag" style={{ color: 'var(--ink-muted)' }}>
+              Left over
+            </p>
+            <p className={`bento-amount-large${leftOver < 0 ? ' negative' : ''}`}>
+              {leftOver < 0 ? '−' : ''}
+              {money(Math.abs(leftOver))}
+            </p>
+            <p className="bento-caption">Income, minus spending, minus what you saved.</p>
           </div>
 
           <div className="bento-ink-metrics">
-            <div>
-              <div className="bento-metric-label">
-                <IconArrowUpRight size={15} style={{ color: 'var(--lime)' }} />
-                <span>Income</span>
-              </div>
-              <p className="bento-metric-value">{money(income)}</p>
-            </div>
-
-            <div>
-              <div className="bento-metric-label">
-                <IconArrowDownLeft size={15} style={{ color: 'var(--coral-soft)' }} />
-                <span>Spending</span>
-              </div>
-              <p className="bento-metric-value">{money(spending)}</p>
-            </div>
-
-            <div>
-              <div className="bento-metric-label">
-                <span>Savings rate</span>
-              </div>
-              <p className="bento-metric-value" style={{ color: 'var(--lime)' }}>
-                {savingsRate}%
-              </p>
-            </div>
+            <Metric label="Income" value={money(income)} />
+            <Metric label="Spending" value={money(spending)} />
+            <Metric label="Saved" value={money(saved)} tone="lime" />
+            <Metric label="Savings rate" value={`${savingsRate(income, saved)}%`} tone="lime" />
           </div>
+
+          {periodKey === 'this-month' && summary?.summary && (
+            <p className="bento-caption">{summary.summary}</p>
+          )}
         </div>
 
-        {/* Card 2: Lime Available to Spend */}
-        {/* Card 2: Monthly Budget */}
         <div className="bento-lime-card">
-          <div className="bento-lime-top">
-            <div>
-              <p className="mono-tag" style={{ color: '#59620c' }}>
-                Left to spend this month
-              </p>
-
-              <p className="bento-lime-amount">
-                {money(availableToSpend)}
-              </p>
-            </div>
-
-            <div
-              className="budget-ring"
-              style={{ background: budgetRingBackground }}
-              aria-label={`${budgetSpentPercent}% of monthly budget spent`}
-              role="img"
-            >
-              <div className="budget-ring-inner">
-                <strong>{budgetSpentPercent}%</strong>
-                <span>spent</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bento-lime-bottom">
-            <div className="budget-ring-legend">
-              {currentBudgets.slice(0, 5).map((budget, index) => (
-                <div key={budget.id} className="budget-ring-legend-item">
-                  <span
-                    className="budget-ring-dot"
-                    style={{ background: getBudgetColor(index) }}
-                  />
-                  <span>{budget.category}</span>
+          {hasBudgets ? (
+            <>
+              <div className="bento-lime-top">
+                <div>
+                  <p className="mono-tag" style={{ color: '#59620c' }}>
+                    {budgetLeft < 0 ? 'Over your budgets' : 'Left in your budgets'}
+                  </p>
+                  <p className="bento-lime-amount">{money(Math.abs(budgetLeft))}</p>
+                  <p className="bento-lime-note">
+                    {money(budgetSummary.spent)} of {money(budgetLimit)} used this month
+                  </p>
                 </div>
+                <div
+                  className="budget-ring"
+                  style={{ background: ringBackground(slices) }}
+                  role="img"
+                  aria-label={`${percentOf(budgetSummary.spent, budgetLimit)}% of this month's budgets used`}
+                >
+                  <div className="budget-ring-inner">
+                    <strong>{percentOf(budgetSummary.spent, budgetLimit)}%</strong>
+                    <span>used</span>
+                  </div>
+                </div>
+              </div>
+              <div className="bento-lime-bottom">
+                <div className="budget-ring-legend">
+                  {sortedBudgets.slice(0, 5).map((budget) => (
+                    <div key={budget.id} className="budget-ring-legend-item">
+                      <span
+                        className="budget-ring-dot"
+                        style={{ background: categoryColor(budget.category) }}
+                      />
+                      <span>{budget.category}</span>
+                    </div>
+                  ))}
+                </div>
+                {/* Spending in categories that have no budget. Without this
+                    line the card silently ignored rent with no budget. */}
+                <div className="budget-limit-line">
+                  <span>Spent outside budgets</span>
+                  <span>{money(unbudgeted)}</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="bento-lime-empty">
+              <p className="mono-tag" style={{ color: '#59620c' }}>
+                Budgets
+              </p>
+              <p className="bento-lime-note">
+                No budgets for this month yet. A budget puts a limit on a
+                category and shows how much of it is left.
+              </p>
+              <Link to="/budgets?add=1" className="button">
+                <IconPlus size={15} /> Set a budget
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {facts.length > 0 && (
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Worth knowing</h2>
+          </div>
+          <ul className="tips-list">
+            {facts.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="dash-grid">
+        {/* Bills */}
+        <div className="panel">
+          <WidgetHead title="Bills" to="/bills" link="All bills" />
+          {attentionBills.length === 0 ? (
+            <Empty
+              message="No bills yet."
+              hint="Add rent or a subscription to be reminded before it is due."
+              action={
+                <Link to="/bills?add=1" className="button ghost small">
+                  <IconPlus size={13} /> Add a bill
+                </Link>
+              }
+            />
+          ) : (
+            <>
+              <div className="activity-feed">
+                {attentionBills.map((bill) => (
+                  <Link key={bill.id} to="/bills" className="activity-row row-link">
+                    <div className="activity-content">
+                      <p className="activity-title">{bill.name}</p>
+                      <p className="activity-meta">
+                        {dueText(bill.days_until_due)} · {formatDate(bill.next_due_on)}
+                      </p>
+                    </div>
+                    <span className={`badge ${billStatusClass(bill.status)}`}>
+                      {money(bill.amount)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+              <p className="widget-foot">
+                Still to pay this month <strong>{money(stillToPay)}</strong>
+              </p>
+            </>
+          )}
+        </div>
+
+        {/* Budgets, fullest first */}
+        <div className="panel">
+          <WidgetHead title="Budgets this month" to="/budgets" link="All budgets" />
+          {sortedBudgets.length === 0 ? (
+            <Empty
+              message="No budgets for this month."
+              hint="Set a limit on a category to see how much is left."
+              action={
+                <Link to="/budgets?add=1" className="button ghost small">
+                  <IconPlus size={13} /> Set a budget
+                </Link>
+              }
+            />
+          ) : (
+            <div className="widget-list">
+              {sortedBudgets.slice(0, 4).map((b) => (
+                <ProgressRow
+                  key={b.id}
+                  name={b.category}
+                  badge={
+                    <span className={`badge ${alertClass(b.alert_status)}`}>
+                      {alertLabel(b.alert_status)}
+                    </span>
+                  }
+                  percent={Number(b.spent_percent)}
+                  color={
+                    b.alert_status === 'EXCEEDED'
+                      ? 'var(--danger)'
+                      : b.alert_status === 'WARNING'
+                        ? 'var(--warn)'
+                        : categoryColor(b.category)
+                  }
+                  left={`${money(b.spent_amount)} of ${money(b.amount)}`}
+                  right={
+                    Number(b.remaining_amount) < 0
+                      ? `${money(Math.abs(Number(b.remaining_amount)))} over`
+                      : `${money(b.remaining_amount)} left`
+                  }
+                />
               ))}
             </div>
-
-            <div className="budget-limit-line">
-              <span>Monthly budget</span>
-              <span>
-                {totalBudgetLimit > 0
-                  ? money(totalBudgetLimit)
-                  : 'No limit set'}
-              </span>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* General Tips (MS-109) */}
-      <section className="panel">
-        <div className="panel-head">
-          <div className="panel-title-group">
-            <p className="mono-tag">General tips</p>
-            <h2>Money habits</h2>
-          </div>
-        </div>
-
-        <ul className="tips-list">
-          {generalTips.map((tip) => (
-            <li key={tip}>{tip}</li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Middle Row: Analysis, Forecast & Goals */}
-      <section className="analysis-bento-grid">
-        {/* Left Column: Spending Insights, Estimate, and Charts */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <SpendingSummaryCard
-            summary={spendingSummary}
-            loading={summaryLoading}
-            error={summaryError}
-          />
-
-          <SpendingEstimateCard
-            estimate={estimate}
-            loading={estimateLoading}
-            error={estimateError}
-          />
-
-          <DashboardCharts transactions={filteredTransactions} />
-        </div>
-
-        {/* Right Column: Saving Goals & Budgets Overview */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Saving Goals Widget */}
+      {!isNewAccount && (
+        <section className="dash-grid">
           <div className="panel">
             <div className="panel-head">
-              <div className="panel-title-group">
-                <p className="mono-tag">Progress</p>
-                <h2>Saving goals</h2>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Link to="/goals" className="button ghost small">
-                  <IconPlus size={13} /> New goal
-                </Link>
-                <Link to="/goals" className="widget-header-link">
-                  View all
-                </Link>
-              </div>
+              <h2>Last {TREND_MONTHS} months</h2>
             </div>
-
-            {activeGoals.length === 0 ? (
-              <Empty
-                message="No saving goals yet."
-                hint="Set one to track what you are saving toward."
-                action={
-                  <Link to="/goals" className="button ghost small">
-                    <IconPlus size={13} /> Set a goal
-                  </Link>
-                }
-              />
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {activeGoals.slice(0, 3).map((goal, idx) => {
-                  const percent = Math.min(100, Math.round(Number(goal.progress_percent ?? 0)))
-                  const toneColor = goalColors[idx % goalColors.length]
-                  return (
-                    <div key={goal.id} className="kanso-goal-item">
-                      <div className="kanso-goal-header">
-                        <span>{goal.name}</span>
-                        <span className="mono-tag" style={{ color: 'var(--text-h)' }}>
-                          {percent}%
-                        </span>
-                      </div>
-                      <div className="kanso-goal-track">
-                        <div
-                          className={`kanso-goal-fill ${toneColor}`}
-                          style={{ width: `${percent}%` }}
-                        />
-                      </div>
-                      <div className="kanso-goal-footer">
-                        <span>{money(goal.saved_amount)} saved</span>
-                        <span>of {money(goal.target_amount)}</span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+            <TrendChart rows={trendRows(trend.trend, thisMonth)} />
           </div>
 
-          {/* Active Budgets Widget */}
           <div className="panel">
             <div className="panel-head">
-              <div className="panel-title-group">
-                <p className="mono-tag">Guards</p>
-                <h2>Budgets this month</h2>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Link to="/budgets" className="button ghost small">
-                  <IconPlus size={13} /> New budget
-                </Link>
-                <Link to="/budgets" className="widget-header-link">
-                  View all
-                </Link>
-              </div>
+              <h2>Where it went</h2>
+              <span className="mono-tag">{period.label}</span>
             </div>
-
-            {currentBudgets.length === 0 ? (
+            {spendingByCategory.length === 0 ? (
               <Empty
-                message="No budgets for this month."
-                hint="Set a limit on a category to see how much is left."
-                action={
-                  <Link to="/budgets" className="button ghost small">
-                    <IconPlus size={13} /> Create budget limit
-                  </Link>
-                }
+                message="No spending in this period."
+                hint="Expenses you record appear here by category."
               />
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                {currentBudgets.slice(0, 3).map((b) => {
-                  const percent = Math.min(100, Math.round(Number(b.spent_percent ?? 0)))
-                  return (
-                    <div key={b.id} className="kanso-goal-item">
-                      <div className="kanso-goal-header">
-                        <span>{b.category}</span>
-                        <span className={`badge ${alertClass(b.alert_status)}`}>
-                          {alertLabel(b.alert_status)}
-                        </span>
-                      </div>
-                      <div className="kanso-goal-track">
-                        <div
-                          className="kanso-goal-fill"
-                          style={{
-                            width: `${percent}%`,
-                            background: b.alert_status === 'OK' ? 'var(--ink)' : b.alert_status === 'WARNING' ? 'var(--warn)' : 'var(--danger)',
-                          }}
-                        />
-                      </div>
-                      <div className="kanso-goal-footer">
-                        <span>{money(b.spent_amount)} / {money(b.amount)}</span>
-                        <span>{money(b.remaining_amount)} left</span>
-                      </div>
-                    </div>
+              <CategoryBreakdown
+                rows={spendingByCategory}
+                onSelect={(category) =>
+                  navigate(
+                    transactionsLink({
+                      category,
+                      start_date: period.start,
+                      end_date: period.end,
+                    }),
                   )
-                })}
-              </div>
+                }
+              />
             )}
           </div>
+        </section>
+      )}
+
+      <section className="dash-grid">
+        {/* Goals */}
+        <div className="panel">
+          <WidgetHead title="Saving goals" to="/goals" link="All goals" />
+          {activeGoals.length === 0 ? (
+            <Empty
+              message="No active saving goals."
+              hint="Set one to track what you are saving toward."
+              action={
+                <Link to="/goals?add=1" className="button ghost small">
+                  <IconPlus size={13} /> Set a goal
+                </Link>
+              }
+            />
+          ) : (
+            <div className="widget-list">
+              {activeGoals.slice(0, 4).map((goal) => (
+                <ProgressRow
+                  key={goal.id}
+                  name={goal.name}
+                  badge={
+                    <span className="mono-tag" style={{ color: 'var(--text-h)' }}>
+                      {Math.round(Number(goal.progress_percent))}%
+                    </span>
+                  }
+                  percent={Number(goal.progress_percent)}
+                  color="var(--lime-bar)"
+                  left={`${money(goal.saved_amount)} of ${money(goal.target_amount)}`}
+                  right={`by ${formatDate(goal.target_date)}`}
+                />
+              ))}
+            </div>
+          )}
         </div>
-      </section>
 
-      {/* Latest Activity Feed */}
-      <section className="panel">
-        <div className="panel-head">
-          <div className="panel-title-group">
-            <p className="mono-tag">Latest Activity</p>
-            <h2>Recent transactions</h2>
-          </div>
-          <Link
-            to="/transactions"
-            style={{
-              fontSize: '12px',
-              fontWeight: 600,
-              color: 'var(--text-h)',
-              textDecoration: 'underline',
-              textUnderlineOffset: '3px',
-            }}
-          >
-            See all transactions
-          </Link>
-        </div>
-
-        {recentTransactions.length === 0 ? (
-          <Empty
-            message="No transactions yet."
-            hint="Add one, or import a CSV or Excel file, to see activity here."
-            action={
-              <Link to="/transactions" className="button ghost small">
-                <IconPlus size={13} /> Add transaction
-              </Link>
-            }
-          />
-        ) : (
-          <div className="activity-feed">
-            {recentTransactions.map((t) => {
-              const tone = getToneForCategory(t.type, t.category)
-              const monogram = getMonogram(t.category)
-              const isIncome = t.type === 'INCOME'
-
-              return (
+        {/* Recent transactions */}
+        <div className="panel">
+          <WidgetHead title="Recent transactions" to="/transactions" link="All transactions" />
+          {recent.length === 0 ? (
+            <Empty
+              message="No transactions yet."
+              hint="Add one, or import a CSV or Excel file."
+              action={
+                <button type="button" className="ghost small" onClick={openAdd}>
+                  <IconPlus size={13} /> Add transaction
+                </button>
+              }
+            />
+          ) : (
+            <div className="activity-feed">
+              {recent.map((t) => (
                 <div key={t.id} className="activity-row">
-                  <div className={`activity-icon ${tone}`}>{monogram}</div>
-
+                  <span className="category-dot" style={{ background: categoryColor(t.category) }} />
                   <div className="activity-content">
-                    <p className="activity-title">{t.category}</p>
+                    <p className="activity-title">{t.note || t.category}</p>
                     <p className="activity-meta">
                       {formatDate(t.occurred_on)}
-                      {t.note ? ` · ${t.note}` : ''}
+                      {t.note ? ` · ${t.category}` : ''}
                     </p>
                   </div>
-
-                  <p className={`activity-amount ${isIncome ? 'positive' : 'negative'}`}>
-                    {isIncome ? '+' : '−'}
+                  <p className={`activity-amount ${t.type === 'INCOME' ? 'positive' : 'negative'}`}>
+                    {t.type === 'INCOME' ? '+' : '−'}
                     {money(t.amount)}
                   </p>
                 </div>
-              )
-            })}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Footer Tagline */}
-      <p className="kanso-footer">MoneySmart / personal finance, made clear</p>
+      {estimate?.available && estimate.categories.length > 0 && (
+        <section className="panel">
+          <div className="panel-head">
+            <div className="panel-title-group">
+              <h2>Next month, roughly</h2>
+              <p className="muted small">
+                The average of your last {estimate.months.length} full month
+                {estimate.months.length === 1 ? '' : 's'}, by category. An
+                estimate from your own history, not a forecast.
+              </p>
+            </div>
+          </div>
+          <div className="estimate-grid">
+            {estimate.categories.slice(0, 8).map((c) => (
+              <div key={c.category} className="estimate-item" title={c.reason}>
+                <span className="category-dot" style={{ background: categoryColor(c.category) }} />
+                <span>{c.category}</span>
+                <strong>{money(c.estimate)}</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </>
+  )
+}
+
+function Metric({ label, value, tone }) {
+  return (
+    <div>
+      <div className="bento-metric-label">
+        <span>{label}</span>
+      </div>
+      <p className="bento-metric-value" style={tone === 'lime' ? { color: 'var(--lime)' } : undefined}>
+        {value}
+      </p>
+    </div>
+  )
+}
+
+function WidgetHead({ title, to, link }) {
+  return (
+    <div className="panel-head">
+      <h2>{title}</h2>
+      <Link to={to} className="widget-header-link">
+        {link}
+      </Link>
+    </div>
+  )
+}
+
+// A name, a bar and two captions: used for budgets and for goals.
+function ProgressRow({ name, badge, percent, color, left, right }) {
+  return (
+    <div className="kanso-goal-item">
+      <div className="kanso-goal-header">
+        <span>{name}</span>
+        {badge}
+      </div>
+      <div className="kanso-goal-track">
+        <div
+          className="kanso-goal-fill"
+          style={{ width: `${Math.min(100, Math.max(0, percent))}%`, background: color }}
+        />
+      </div>
+      <div className="kanso-goal-footer">
+        <span>{left}</span>
+        <span>{right}</span>
+      </div>
+    </div>
   )
 }

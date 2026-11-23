@@ -31,7 +31,7 @@ import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from openpyxl import load_workbook
@@ -40,7 +40,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.categories import ALL_CATEGORIES, clean_category, imported_category
+from app.categories import ALL_CATEGORIES, OTHER_CATEGORY, clean_category, imported_category
 from app.database import get_db
 from app.security import CurrentUser
 from app.transactions import TransactionCreate, _check_rules
@@ -58,6 +58,36 @@ MAX_ROWS = 5000
 # imported again.
 REQUIRED_COLUMNS = ["date", "type", "category", "amount"]
 OPTIONAL_COLUMNS = ["payment_method", "saving_goal", "note"]
+
+# A file downloaded from a bank does not look like our export (MS-130). It
+# usually has just a date, a description and one signed amount:
+#
+#     Date,Description,Amount
+#     11/03/2026,TIM HORTONS #123,-4.50
+#
+# Rather than making the user rebuild their statement by hand, such a file is
+# read as it is:
+#   - only date and amount are truly required;
+#   - with no type column, a negative amount is an expense and a positive one
+#     is income;
+#   - with no category column, every row is saved as Other;
+#   - a few other names for the same column are understood (below).
+# Whatever was assumed is said in the reply's "notes", so nothing is silent.
+ALWAYS_REQUIRED = ["date", "amount"]
+
+# Other names for our columns, as banks write them. Only used when the file
+# does not already have the column under our own name.
+COLUMN_ALIASES = {
+    "transaction date": "date",
+    "posted date": "date",
+    "description": "note",
+    "details": "note",
+    "memo": "note",
+}
+
+# Besides YYYY-MM-DD. A date like 03/04/2026 is read month first, the way
+# Canadian and American banks export it; the reply says so.
+OTHER_DATE_FORMATS = ["%m/%d/%Y", "%Y/%m/%d", "%d-%b-%Y", "%b %d, %Y"]
 
 # The export puts a ' in front of text that a spreadsheet would run as a
 # formula (see _csv_text in app/transactions.py). Undo that on the way back in.
@@ -203,24 +233,61 @@ def _reason_from(error: ValidationError) -> str:
     return f"{field}: {reason}"
 
 
+def _parse_date(value: str) -> date | None:
+    """YYYY-MM-DD, or one of OTHER_DATE_FORMATS. None when it is neither."""
+    if DATE_PATTERN.match(value):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return None
+
+    for date_format in OTHER_DATE_FORMATS:
+        try:
+            return datetime.strptime(value, date_format).date()
+        except ValueError:
+            continue
+
+    return None
+
+
+def _signed_amount(value: str) -> tuple[str, str]:
+    """For a file with no type column: "-4.50" -> ("EXPENSE", "4.50") and
+    "1,200.00" -> ("INCOME", "1200.00"). A currency sign, thousands commas
+    and spaces are dropped. Anything that is still not a number is left for
+    the normal amount check to refuse."""
+    cleaned = value.replace("$", "").replace(",", "").replace(" ", "")
+
+    if cleaned.startswith("-"):
+        return "EXPENSE", cleaned[1:]
+
+    return "INCOME", cleaned.lstrip("+")
+
+
 def _check_row(
     cells: dict[str, str],
     goal_ids: dict[str, UUID],
     user_id: UUID,
     db: Session,
+    required: list[str] = REQUIRED_COLUMNS,
 ) -> tuple[dict | None, str | None]:
-    """Returns (values to save, None) for a good row or (None, reason)."""
-    for column in REQUIRED_COLUMNS:
+    """Returns (values to save, None) for a good row or (None, reason).
+
+    `required` lists the columns the file has that must be filled in. A file
+    without a type or a category column (a bank's own export) has those
+    worked out here instead."""
+    for column in required:
         if not cells[column]:
             return None, f"{column}: is empty"
 
-    if not DATE_PATTERN.match(cells["date"]):
+    occurred_on = _parse_date(cells["date"])
+    if occurred_on is None:
         return None, "date: not a valid date, use YYYY-MM-DD"
 
-    try:
-        occurred_on = date.fromisoformat(cells["date"])
-    except ValueError:
-        return None, "date: not a valid date, use YYYY-MM-DD"
+    if "type" not in required:
+        cells["type"], cells["amount"] = _signed_amount(cells["amount"])
+
+    if "category" not in required:
+        cells["category"] = OTHER_CATEGORY
 
     try:
         transaction = TransactionCreate(
@@ -286,12 +353,36 @@ def import_transactions(
         raise _refuse("The file is empty.")
 
     header = [name.lower() for name in rows[0]]
-    missing = [column for column in REQUIRED_COLUMNS if column not in header]
+
+    # "Description" is read as our "note", and so on, unless the file already
+    # has that column under our own name.
+    for position, name in enumerate(header):
+        alias = COLUMN_ALIASES.get(name)
+        if alias is not None and alias not in header:
+            header[position] = alias
+
+    missing = [column for column in ALWAYS_REQUIRED if column not in header]
     if missing:
         raise _refuse(
             f"Missing column(s): {', '.join(missing)}. Expected: "
             f"{', '.join(REQUIRED_COLUMNS)} (and optionally "
-            f"{', '.join(OPTIONAL_COLUMNS)})."
+            f"{', '.join(OPTIONAL_COLUMNS)}). A bank file with just date, "
+            "description and amount also works."
+        )
+
+    # The columns this file has that every row must fill in, and what was
+    # assumed for the ones it does not have.
+    required = [column for column in REQUIRED_COLUMNS if column in header]
+    notes: list[str] = []
+    if "type" not in header:
+        notes.append(
+            "The file has no type column, so negative amounts were read as "
+            "expenses and positive amounts as income."
+        )
+    if "category" not in header:
+        notes.append(
+            "The file has no category column, so every row was saved as Other. "
+            "Edit a transaction to give it a category."
         )
 
     data_rows = rows[1:]
@@ -311,6 +402,8 @@ def import_transactions(
     # Row number -> the category as the file had it, for rows saved as Other.
     renamed: dict[int, str] = {}
 
+    saw_other_date_format = False
+
     for row_number, raw in enumerate(data_rows, start=2):
         # A spreadsheet often has blank rows at the bottom; skip them quietly.
         if not any(raw):
@@ -321,10 +414,13 @@ def import_transactions(
             for column in REQUIRED_COLUMNS + OPTIONAL_COLUMNS
             if column in header
         }
-        for column in OPTIONAL_COLUMNS:
+        for column in REQUIRED_COLUMNS + OPTIONAL_COLUMNS:
             cells.setdefault(column, "")
 
-        values, reason = _check_row(cells, goal_ids, user_id, db)
+        if cells["date"] and not DATE_PATTERN.match(cells["date"]):
+            saw_other_date_format = True
+
+        values, reason = _check_row(cells, goal_ids, user_id, db, required)
 
         if reason is None:
             good.append((row_number, values))
@@ -356,6 +452,10 @@ def import_transactions(
             for day, kind, category, amount, note in existing
         }
 
+    # Every row saved by this upload shares one id, so the whole upload can be
+    # taken back with DELETE /transactions/import/{batch} (MS-129).
+    batch = uuid4()
+
     to_save: list[dict] = []
     changed: list[dict] = []
     seen_in_file: dict[tuple, int] = {}
@@ -368,14 +468,21 @@ def import_transactions(
                 "row": row_number,
                 "reason": "duplicate of an existing transaction",
             })
-        elif key in seen_in_file:
-            errors.append({
-                "row": row_number,
-                "reason": f"duplicate of row {seen_in_file[key]} in this file",
-            })
         else:
-            seen_in_file[key] = row_number
-            to_save.append({**values, "user_id": user_id})
+            # Two rows in one file that look the same are both saved (MS-118):
+            # two $3.35 bus fares on one day are two real purchases. Only a
+            # match with a transaction already in the database is refused,
+            # which is what stops the same file being imported twice. The
+            # second row is listed under "changed" so it is not silent.
+            if key in seen_in_file:
+                changed.append({
+                    "row": row_number,
+                    "change": f"same as row {seen_in_file[key]} in this file, saved anyway",
+                })
+            else:
+                seen_in_file[key] = row_number
+
+            to_save.append({**values, "user_id": user_id, "import_batch": batch})
 
             if row_number in renamed:
                 typed = renamed[row_number]
@@ -403,7 +510,8 @@ def import_transactions(
                             occurred_on,
                             note,
                             payment_method,
-                            savings_goal_id
+                            savings_goal_id,
+                            import_batch
                         )
                     VALUES
                         (
@@ -414,7 +522,8 @@ def import_transactions(
                             :occurred_on,
                             :note,
                             :payment_method,
-                            :savings_goal_id
+                            :savings_goal_id,
+                            :import_batch
                         )
                 """),
                 to_save,
@@ -425,10 +534,52 @@ def import_transactions(
             raise _refuse("The rows could not be saved, so nothing was imported.")
 
     errors.sort(key=lambda error: error["row"])
+    changed.sort(key=lambda change: change["row"])
+
+    if saw_other_date_format and to_save:
+        notes.append(
+            "Dates written like 03/04/2026 were read as month/day/year."
+        )
 
     return {
         "saved": len(to_save),
         "rejected": len(errors),
         "errors": errors,
         "changed": changed,
+        "notes": notes,
+        # Null when nothing was saved: there is nothing to undo.
+        "batch": batch if to_save else None,
     }
+
+
+# UNDO AN IMPORT (MS-129)
+# Removes every transaction one upload saved, in one step, so a wrong file
+# does not have to be deleted row by row. Only rows that still carry the
+# batch id and belong to this user are removed: another user's batch id, or
+# one already undone, answers 404.
+@router.delete("/import/{batch}")
+def undo_import(
+    batch: UUID,
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+):
+    removed = db.execute(
+        text("""
+            DELETE FROM transactions
+            WHERE user_id = :user_id
+              AND import_batch = :batch
+            RETURNING id
+        """),
+        {
+            "user_id": user["id"],
+            "batch": batch,
+        },
+    ).all()
+
+    if not removed:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Import not found")
+
+    db.commit()
+
+    return {"removed": len(removed)}

@@ -154,7 +154,7 @@ export default function BillForm({ initial, submitLabel, onSubmit, onCancel }) {
           checked={values.autopay}
           onChange={(e) => setValues((v) => ({ ...v, autopay: e.target.checked }))}
         />
-        Paid automatically (autopay)
+        Paid automatically by my bank (I still confirm it here)
       </label>
 
       {error && <p className="error span-all">{error}</p>}

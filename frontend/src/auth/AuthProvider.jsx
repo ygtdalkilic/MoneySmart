@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { setAuthToken, setUnauthorizedHandler } from '../api.js'
+import { setAuthToken, setSessionRenewedHandler, setUnauthorizedHandler } from '../api.js'
 import { AuthContext } from './authContext.js'
 
 const STORAGE_KEY = 'moneysmart.session'
@@ -96,6 +96,13 @@ export default function AuthProvider({ children }) {
     clearSession()
     setSessionExpired(true)
   }, [clearSession])
+
+  // api.js swaps a token that is about to run out for a fresh one (MS-124)
+  // and hands the new session here, where it is stored like a sign-in.
+  useEffect(() => {
+    setSessionRenewedHandler(signIn)
+    return () => setSessionRenewedHandler(null)
+  }, [signIn])
 
   // A rejected token ends the session; RequireAuth then sends them to /login.
   useEffect(() => {

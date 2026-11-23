@@ -89,12 +89,7 @@ class RegisterRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def password_fits_bcrypt(cls, value: str):
-        if len(value.encode()) > MAX_PASSWORD_BYTES:
-            raise ValueError("Password is too long (72 bytes maximum)")
-        problem = password_problem(value)
-        if problem:
-            raise ValueError(problem)
-        return value
+        return _checked_new_password(value)
 
     @field_validator("display_name")
     @classmethod
@@ -112,6 +107,30 @@ class LoginRequest(BaseModel):
     @classmethod
     def normalize_email(cls, value: str):
         return _normalize_email(value)
+
+
+def _checked_new_password(value: str) -> str:
+    """The rules a new password must pass, shared by sign-up and by changing
+    a password, so the two can never disagree."""
+    if len(value.encode()) > MAX_PASSWORD_BYTES:
+        raise ValueError("Password is too long (72 bytes maximum)")
+    problem = password_problem(value)
+    if problem:
+        raise ValueError(problem)
+    return value
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+    _new_password = field_validator("new_password")(_checked_new_password)
+
+
+class DeleteAccountRequest(BaseModel):
+    # Asked for again, so a phone left unlocked is not enough to delete
+    # everything.
+    password: str
 
 
 class UpdateMeRequest(BaseModel):
@@ -303,3 +322,115 @@ def update_me(
     db.commit()
 
     return updated
+
+
+# REFRESH (MS-124)
+# Swaps a still-valid token for a fresh one. A login lasts 60 minutes; without
+# this, someone half way through typing their week's spending was sent to the
+# sign-in page and lost the form. The screen calls this quietly when the token
+# is close to running out.
+#
+# Deliberately simple: no separate refresh token and nothing stored. A token
+# that has already expired is refused here like anywhere else (CurrentUser),
+# so an abandoned session still ends an hour after its last use.
+@router.post("/refresh")
+def refresh(user: CurrentUser):
+    return _session(user)
+
+
+# Checks the signed-in user's own password, for the two actions that ask for
+# it again. Wrong guesses are counted like sign-in attempts (MS-091), under a
+# key of their own so they cannot lock the user out of signing in.
+def _confirm_password(db: Session, user: Mapping, password: str) -> None:
+    attempt_key = f"confirm:{user['id']}"
+
+    wait = rate_limit.seconds_until_allowed(attempt_key)
+    if wait:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many attempts. Try again in a minute.",
+            headers={"Retry-After": str(wait)},
+        )
+
+    password_hash = db.execute(
+        text("SELECT password_hash FROM users WHERE id = :user_id"),
+        {"user_id": user["id"]},
+    ).scalar_one()
+
+    if not verify_password(password, password_hash):
+        rate_limit.record_failure(attempt_key)
+        # 400, not 401: the frontend treats a 401 on a signed-in request as
+        # "the session ended" and signs the user out, which a mistyped
+        # password must not do.
+        raise HTTPException(
+            status_code=400,
+            detail="That is not your current password",
+        )
+
+    rate_limit.clear(attempt_key)
+
+
+# CHANGE PASSWORD (MS-092)
+# Needs the current password, so a stolen token alone cannot take over the
+# account. The new one passes the same checks as at sign-up.
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    body: ChangePasswordRequest,
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+):
+    _confirm_password(db, user, body.current_password)
+
+    if body.new_password == body.current_password:
+        raise HTTPException(
+            status_code=400,
+            detail="The new password is the same as the current one",
+        )
+
+    db.execute(
+        text("""
+            UPDATE users
+            SET password_hash = :password_hash
+            WHERE id = :user_id
+        """),
+        {
+            "password_hash": hash_password(body.new_password),
+            "user_id": user["id"],
+        },
+    )
+
+    db.commit()
+
+
+# DELETE ACCOUNT (MS-093)
+# Removes the user and everything they own. Transactions, budgets, goals and
+# bills all reference users(id) with ON DELETE CASCADE, so the database
+# removes them in the same step; there is no list of tables here to forget.
+# It cannot be undone, so the password is asked for again.
+@router.post("/delete-account", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    body: DeleteAccountRequest,
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+):
+    _confirm_password(db, user, body.password)
+
+    # Change 002 copied some old budgets into a side table that has no link
+    # to users, so the cascade does not reach it. It exists only on databases
+    # that ran 002 with such rows, hence the check.
+    has_side_table = db.execute(
+        text("SELECT to_regclass('budgets_replaced_by_month_rule') IS NOT NULL")
+    ).scalar_one()
+
+    if has_side_table:
+        db.execute(
+            text("DELETE FROM budgets_replaced_by_month_rule WHERE user_id = :user_id"),
+            {"user_id": user["id"]},
+        )
+
+    db.execute(
+        text("DELETE FROM users WHERE id = :user_id"),
+        {"user_id": user["id"]},
+    )
+
+    db.commit()

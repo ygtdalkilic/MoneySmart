@@ -19,6 +19,11 @@ EXPENSE_CATEGORIES = [
     "Rent",
     "Shopping",
     "Health",
+    "Subscriptions",
+    "Insurance",
+    "Education",
+    "Travel",
+    "Personal care",
 ]
 
 INCOME_CATEGORIES = ["Salary", "Freelance", "Gift", "Refund"]

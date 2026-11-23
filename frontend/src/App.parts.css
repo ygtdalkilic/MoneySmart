@@ -1,0 +1,1213 @@
+/* Styles for the parts added in the daily-driver rework: dialogs, the phone
+   bottom bar, the alerts bell, charts, and the reshaped pages. Loaded after
+   App.css, so a rule here wins over an older one with the same selector.
+   Every colour is a theme variable from index.css, so light and dark mode
+   need no rules of their own. */
+
+/* ---------- Small helpers ---------- */
+
+/* On screen for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon-button {
+  padding: 8px;
+  line-height: 0;
+  border-radius: 10px;
+}
+
+.category-dot,
+.chart-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.positive { color: var(--ok); }
+.negative-text { color: var(--danger); }
+
+/* ---------- Dialog (sheet on a phone) ---------- */
+
+.dialog {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+}
+
+.dialog-wide {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.dialog::backdrop {
+  background: rgba(10, 12, 11, 0.55);
+}
+
+.dialog-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dialog-head h2 {
+  font-size: 18px;
+}
+
+.dialog-detail {
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .dialog,
+  .dialog-wide {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+  }
+
+  .dialog-box {
+    border-radius: 18px 18px 0 0;
+    border-bottom: none;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- Segmented control (Expense / Income / Saving) ---------- */
+
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-alt);
+  border-radius: 12px;
+}
+
+.segmented .segment {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 9px;
+  padding: 9px 10px;
+  font-weight: 600;
+  justify-content: center;
+}
+
+.segmented .segment.active {
+  background: var(--surface);
+  color: var(--text-h);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- Sidebar additions ---------- */
+
+.sidebar-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sidebar-add {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.bell-button {
+  position: relative;
+}
+
+.bell-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #fff;
+  font: 600 10.5px/17px var(--mono);
+  text-align: center;
+}
+
+.sidebar-signout-btn {
+  padding: 8px;
+  line-height: 0;
+}
+
+.user-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 130px;
+}
+
+.mobile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+a.avatar-circle {
+  text-decoration: none;
+}
+
+/* ---------- Phone bottom bar ---------- */
+
+.bottom-bar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+    align-items: center;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .bottom-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-height: 48px;
+    justify-content: center;
+    padding: 4px 2px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .bottom-link.active {
+    color: var(--text-h);
+  }
+
+  .bottom-add {
+    width: 52px;
+    height: 52px;
+    margin: -18px auto 0;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+    background: var(--lime);
+    color: #1a2205;
+    border: 3px solid var(--surface);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  }
+
+  /* Room for the bar, so the last row of a page is never underneath it. */
+  .shell-main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
+}
+
+.more-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.more-list .nav-link {
+  min-height: 48px;
+  background: transparent;
+  border: none;
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 15px;
+}
+
+/* ---------- Alerts ---------- */
+
+.alert-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alert-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border-left: 4px solid var(--muted-light);
+}
+
+.alert-item.alert-high { border-left-color: var(--danger); }
+.alert-item.alert-medium { border-left-color: var(--warn); }
+
+.alert-title {
+  font-weight: 600;
+  color: var(--text-h);
+  margin: 2px 0;
+}
+
+.alert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ---------- Dashboard ---------- */
+
+/* The greeting sits on the left like every other page title. */
+.dash-header {
+  align-items: flex-start;
+}
+
+/* minmax(0, ...) lets each card shrink to its column. With plain 1fr a
+   column is never narrower than its widest content, so on a phone the row
+   of period buttons pushed the top cards past the right edge of the screen. */
+.hero-bento-grid {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1024px) {
+  .hero-bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bento-ink-card {
+  gap: 18px;
+  justify-content: flex-start;
+}
+
+.bento-ink-card .period-pill-group {
+  background: rgba(255, 255, 255, 0.07);
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.bento-ink-card .period-pill {
+  color: var(--ink-muted);
+}
+
+.bento-ink-card .period-pill.active {
+  background: var(--lime);
+  color: #1a2205;
+}
+
+.bento-amount-large.negative {
+  color: var(--coral-soft);
+}
+
+.bento-caption {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.bento-ink-metrics {
+  margin-top: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 580px) {
+  .bento-ink-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.bento-lime-note {
+  font-family: var(--sans);
+  font-size: 13px;
+  color: #3d4a0c;
+  margin-top: 4px;
+}
+
+.bento-lime-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bento-lime-empty a.button {
+  background: #1a2205;
+  color: var(--lime);
+}
+
+.widget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.widget-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.widget-foot strong {
+  font-family: var(--mono);
+  color: var(--text-h);
+}
+
+a.row-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+a.row-link:hover .activity-title {
+  text-decoration: underline;
+}
+
+.estimate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.estimate-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font-size: 13.5px;
+}
+
+.estimate-item strong {
+  margin-left: auto;
+  font-family: var(--mono);
+  color: var(--text-h);
+}
+
+/* ---------- Get started ---------- */
+
+.get-started-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.get-started-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  flex-wrap: wrap;
+}
+
+.step-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--muted-light);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.get-started-steps li.done .step-mark {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #1a2205;
+}
+
+.get-started-steps li.done .step-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.step-text {
+  flex: 1;
+  min-width: 200px;
+}
+
+.step-title {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.step-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Charts ---------- */
+
+.chart-tooltip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+.chart-tooltip-title {
+  font-weight: 600;
+  color: var(--text-h);
+  margin-bottom: 4px;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-tooltip-row strong {
+  margin-left: auto;
+  padding-left: 14px;
+  font-family: var(--mono);
+  color: var(--text-h);
+}
+
+.chart-legend {
+  list-style: none;
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  padding: 0;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+}
+
+.breakdown-ring {
+  position: relative;
+  width: 170px;
+  height: 170px;
+}
+
+.breakdown-total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.breakdown-total strong {
+  font-family: var(--mono);
+  font-size: 18px;
+  color: var(--text-h);
+}
+
+.breakdown-total span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.breakdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 42px auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+}
+
+button.breakdown-row:hover {
+  background: var(--surface-alt);
+}
+
+.breakdown-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-h);
+}
+
+.breakdown-share {
+  color: var(--muted);
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.breakdown-amount {
+  font-family: var(--mono);
+  color: var(--text-h);
+}
+
+@media (max-width: 520px) {
+  .breakdown {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .breakdown-list {
+    width: 100%;
+  }
+}
+
+/* ---------- Transactions ---------- */
+
+.filter-search {
+  flex: 1 1 220px;
+}
+
+.filter-search input {
+  width: 100%;
+}
+
+.filter-clear {
+  align-self: flex-end;
+  margin-left: auto;
+}
+
+.tx-day + .tx-day {
+  margin-top: 6px;
+}
+
+.tx-day-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 0 6px;
+  background: var(--surface);
+  font: 500 11.5px var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tx-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tx-list .tx-row:last-child {
+  border-bottom: none;
+}
+
+.tx-title {
+  font-weight: 600;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-amount {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.tx-amount.positive {
+  color: var(--ok);
+}
+
+.tx-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.import-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .tx-day-heading {
+    top: 57px; /* under the phone's top bar */
+  }
+
+  .tx-row {
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  .tx-actions .icon-button {
+    padding: 12px 9px; /* a finger-sized target */
+  }
+}
+
+/* ---------- Budgets, goals, bills ---------- */
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.month-nav h2 {
+  min-width: 170px;
+  text-align: center;
+}
+
+.copy-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin: 10px 0;
+  border-radius: 12px;
+  background: var(--lime-bg);
+  color: var(--text-h);
+  font-size: 13.5px;
+}
+
+.card-figure {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-h);
+  letter-spacing: -0.03em;
+  margin: 4px 0;
+}
+
+.card-figure span {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 6px;
+  letter-spacing: 0;
+}
+
+.mini-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font-size: 13px;
+}
+
+.mini-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.mini-list strong {
+  font-family: var(--mono);
+  color: var(--text-h);
+}
+
+/* A button that reads as a link, for small actions inside a sentence. */
+.link-button {
+  background: none;
+  border: none;
+  padding: 0 0 0 8px;
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.goal-card .bill-actions button svg {
+  flex-shrink: 0;
+}
+
+/* ---------- Reports ---------- */
+
+.report-range {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.report-dates {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Settings and the privacy page ---------- */
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0 14px;
+}
+
+.avatar-large {
+  width: 56px;
+  height: 56px;
+  font-size: 18px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.panel-head + .setting-row {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.setting-row > button,
+.setting-row > a {
+  flex-shrink: 0;
+}
+
+.setting-title {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.prose {
+  max-width: 680px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prose h2 {
+  font-size: 17px;
+  margin-top: 10px;
+}
+
+.prose ul {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ---------- Phone: finger-sized controls ---------- */
+
+@media (max-width: 640px) {
+  /* 44px is the usual minimum for something meant to be tapped. */
+  button,
+  a.button,
+  select,
+  input:not([type='checkbox']):not([type='radio']) {
+    min-height: 44px;
+  }
+
+  .period-pill,
+  .segmented .segment {
+    min-height: 40px;
+  }
+
+  /* 16px stops iPhones zooming the page in when a field is tapped. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .page-header h1 {
+    font-size: 26px;
+  }
+
+  .dash-header h1 {
+    font-size: 24px;
+    line-height: 1.2;
+  }
+
+  .setting-row {
+    flex-wrap: wrap;
+  }
+
+  .month-nav h2 {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .filter-clear {
+    margin-left: 0;
+  }
+
+  .alert-item {
+    flex-direction: column;
+  }
+
+  .alert-actions {
+    flex-direction: row;
+  }
+}
+
+.chart-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Five figures on one row on a wide screen, wrapping evenly on a narrow one. */
+.summary {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.filter-toolbar .filter-group input,
+.filter-toolbar .filter-group select {
+  min-width: 112px;
+}
+
+.budget-card .bill-actions {
+  margin-top: auto;
+}
+
+/* ---------- Transactions: filters and amounts ---------- */
+
+/* Money put into savings: no sign, in the savings colour (see TransactionRow). */
+.tx-amount.saved {
+  color: var(--lime-dark);
+}
+
+[data-theme='dark'] .tx-amount.saved {
+  color: var(--lime);
+}
+
+/* The search box takes the spare room, so the row of filters fits on one
+   line on a laptop. */
+.filter-toolbar .filter-search {
+  flex: 1 1 220px;
+}
+
+/* Only used on a phone, where it opens the rest of the filters. */
+.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .filter-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .filter-toolbar .filter-search {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  .filter-toggle {
+    display: inline-flex;
+    height: 44px;
+  }
+
+  .filter-toolbar:not(.open) .filter-extra {
+    display: none;
+  }
+
+  .filter-toolbar .filter-clear {
+    width: 100%;
+  }
+
+  /* Import and Export side by side, not as two full-width bars. */
+  .page-header .page-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .page-header .page-actions button {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+/* ---------- Cards: caption, badge, More menu ---------- */
+
+/* The line under a card's title ("Limit $150.00 · warns at 80%"). Plain text,
+   so it reads as a sentence and wraps cleanly instead of running into the
+   status badge. */
+.card-caption {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.goal-head {
+  align-items: flex-start;
+}
+
+.goal-head .badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bill-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.card-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.card-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.card-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-menu-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+
+.card-menu-item {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-h);
+  font-weight: 500;
+  text-align: left;
+}
+
+.card-menu-item:hover {
+  background: var(--surface-hover);
+}
+
+.card-menu-item.danger-text {
+  color: var(--danger);
+}
+
+/* The "⋯" itself, drawn to match the other outline buttons on a card. */
+.card-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-h);
+}
+
+.card-menu-button:hover {
+  background: var(--surface-hover);
+}
+
+.card-menu[open] .card-menu-button {
+  background: var(--surface-alt);
+}
+
+/* ---------- Settings forms ---------- */
+
+/* Each label above its own full-width box, the same as every other form in
+   the app, and the button on the left under them. Without this the label and
+   the box shared one line and every box ended up a different width. */
+.settings-form label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.settings-form input {
+  width: 100%;
+}
+
+.settings-form .form-actions {
+  justify-content: flex-start;
+}
+
+/* ---------- Phone: tighter numbers and buttons ---------- */
+
+@media (max-width: 640px) {
+  /* The rows of number cards: smaller, so the list under them is reachable
+     without scrolling past a screen of boxes. */
+  .summary {
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 10px 12px;
+    gap: 2px;
+  }
+
+  .stat-card-value {
+    font-size: 18px;
+  }
+
+  .stat-card-subtext {
+    font-size: 11px;
+  }
+
+  /* Period buttons wrap onto a second line instead of disappearing off the
+     right edge. */
+  .period-pill-group {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  /* From and To side by side. */
+  .report-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .report-dates input {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* The filter box already has space under it; the number cards add none. */
+.filter-toolbar + .summary {
+  margin-top: 0;
+}
+
+/* Header buttons keep their label on one line ("Hide import"). */
+.page-header .page-actions button {
+  white-space: nowrap;
+}

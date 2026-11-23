@@ -8,10 +8,12 @@ reports every mistake on the right row:
   - bad date          -> refused, "date: not a valid date, use YYYY-MM-DD"
   - empty amount      -> refused, "amount: is empty"
   - negative amount   -> refused, "amount: must be greater than 0"
-  - exact duplicate   -> refused, "duplicate of row N in this file"
+  - exact duplicate   -> saved, and listed as "same as row N in this file,
+                         saved anyway" (two equal rows in one file are two
+                         real purchases; see MS-118)
   - unknown category  -> saved as Other, listed under "changed"
 
-So importing the file should save 1,184 rows, refuse 16 and change 4.
+So importing the file should save 1,188 rows, refuse 12 and mention 8.
 The same file is used for the search/paging (MS-100) and speed (MS-061) checks.
 
 The rows are made the same way every time (no randomness), so the row numbers
@@ -70,10 +72,10 @@ BAD_ROWS = {
     505: ("negative amount", "amount: must be greater than 0"),
     900: ("negative amount", "amount: must be greater than 0"),
     1201: ("negative amount", "amount: must be greater than 0"),
-    200: ("duplicate", "duplicate of row 199 in this file"),
-    600: ("duplicate", "duplicate of row 599 in this file"),
-    1000: ("duplicate", "duplicate of row 999 in this file"),
-    1100: ("duplicate", "duplicate of row 1099 in this file"),
+    200: ("duplicate", "same as row 199 in this file, saved anyway"),
+    600: ("duplicate", "same as row 599 in this file, saved anyway"),
+    1000: ("duplicate", "same as row 999 in this file, saved anyway"),
+    1100: ("duplicate", "same as row 1099 in this file, saved anyway"),
     # Not refused: saved as Other and listed under "changed".
     250: ("unknown category", 'category "Pet Food" is not on the category list, saved as Other'),
     650: ("unknown category", 'category "Pet Food" is not on the category list, saved as Other'),
@@ -81,8 +83,12 @@ BAD_ROWS = {
     1050: ("unknown category", 'category "Pet Food" is not on the category list, saved as Other'),
 }
 
-REFUSED_ROWS = {row: reason for row, (kind, reason) in BAD_ROWS.items() if kind != "unknown category"}
-CHANGED_ROWS = {row: reason for row, (kind, reason) in BAD_ROWS.items() if kind == "unknown category"}
+# Rows that are saved but mentioned in the reply's "changed" list, as opposed
+# to rows that are refused.
+SAVED_WITH_A_NOTE = {"unknown category", "duplicate"}
+
+REFUSED_ROWS = {row: reason for row, (kind, reason) in BAD_ROWS.items() if kind not in SAVED_WITH_A_NOTE}
+CHANGED_ROWS = {row: reason for row, (kind, reason) in BAD_ROWS.items() if kind in SAVED_WITH_A_NOTE}
 
 
 def _good_row(index: int) -> list[str]:

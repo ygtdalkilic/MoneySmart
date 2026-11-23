@@ -1,3 +1,4 @@
+import calendar
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.budgets import BUDGET_WITH_PROGRESS
 from app.database import get_db
+from app.money_rules import IS_INCOME, IS_SPENDING
 from app.months import month_key, month_label
 from app.security import CurrentUser
 
@@ -34,8 +36,8 @@ from app.security import CurrentUser
 # BILL_OVERDUE         an active bill due before today                  high
 # BILL_DUE_SOON        an active bill due today or within its           medium
 #                      remind_days_before
-# OVERSPENDING         this month's expenses are above this month's     high
-#                      income, from the 7th of the month on
+# OVERSPENDING         this month's spending (savings left out) is      high
+#                      above this month's income, from the 7th on
 # GOAL_DEADLINE_SOON   an active goal, target date within 30 days,      medium
 #                      not yet 100% saved
 # GOAL_BEHIND_PACE     an active goal more than 10 points behind the    low
@@ -62,6 +64,12 @@ GOAL_PACE_MARGIN = 10
 
 def _money(value) -> str:
     return f"${Decimal(value):,.2f}"
+
+
+def _date(day: date) -> str:
+    """How a date is written in an alert: "Nov 15, 2026". Built from fixed
+    month names, so it reads the same whatever language the server runs in."""
+    return f"{calendar.month_abbr[day.month]} {day.day}, {day.year}"
 
 
 def _days(count: int) -> str:
@@ -160,12 +168,16 @@ def _bill_alerts(db: Session, user_id, today: date):
                 "BILL_OVERDUE",
                 "high",
                 f"{b['name']} is overdue",
-                f"{b['name']} ({_money(b['amount'])}) was due on {due}, "
+                f"{b['name']} ({_money(b['amount'])}) was due on "
+                f"{_date(b['next_due_on'])}, "
                 f"{_days(-days)} ago.",
                 "/bills",
             ))
         else:
-            when = "today" if days == 0 else f"in {_days(days)}, on {due}"
+            when = (
+                "today" if days == 0
+                else f"in {_days(days)}, on {_date(b['next_due_on'])}"
+            )
             alerts.append(_alert(
                 f"bill-due:{b['id']}:{due}",
                 "BILL_DUE_SOON",
@@ -186,13 +198,14 @@ def _overspending_alerts(db: Session, user_id, today: date):
 
     month_start = today.replace(day=1)
 
-    # Every EXPENSE counts, goal contributions included: this compares money
-    # out with money in, the same totals the dashboard shows.
+    # Spending, not every expense: money put into savings is left out (see
+    # app/money_rules.py). Someone who earns $1,000, spends $300 and saves
+    # $900 is not overspending, and used to be told they were (MS-110).
     totals = db.execute(
-        text("""
+        text(f"""
             SELECT
-                COALESCE(SUM(amount) FILTER (WHERE type = 'EXPENSE'), 0) AS spent,
-                COALESCE(SUM(amount) FILTER (WHERE type = 'INCOME'), 0) AS earned
+                COALESCE(SUM(amount) FILTER (WHERE {IS_SPENDING}), 0) AS spent,
+                COALESCE(SUM(amount) FILTER (WHERE {IS_INCOME}), 0) AS earned
             FROM transactions
             WHERE user_id = :user_id
               AND occurred_on >= :month_start
@@ -268,7 +281,7 @@ def _goal_alerts(db: Session, user_id, today: date):
                 "medium",
                 f"{g['name']} target date is {when}",
                 f"You have saved {saved} ({g['progress_percent']}%) and the "
-                f"target date is {target.isoformat()}.",
+                f"target date is {_date(target)}.",
                 "/goals",
             ))
 
@@ -280,7 +293,7 @@ def _goal_alerts(db: Session, user_id, today: date):
                 "GOAL_BEHIND_PACE",
                 "low",
                 f"{g['name']} is behind schedule",
-                f"{round(time_passed)}% of the time to {target.isoformat()} has "
+                f"{round(time_passed)}% of the time to {_date(target)} has "
                 f"passed, but you have saved {saved} "
                 f"({g['progress_percent']}%).",
                 "/goals",

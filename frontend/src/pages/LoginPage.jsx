@@ -4,6 +4,8 @@ import { api } from '../api.js'
 import { useAuth } from '../auth/authContext.js'
 import { ErrorNote } from '../components/AsyncState.jsx'
 
+const SHOW_DEMO_ACCOUNTS = import.meta.env.DEV || import.meta.env.VITE_DEMO === '1'
+
 export default function LoginPage() {
   const { user, sessionExpired, signIn } = useAuth()
   const navigate = useNavigate()
@@ -92,7 +94,14 @@ export default function LoginPage() {
         <p className="small muted" style={{ textAlign: 'center' }}>
           No account? <Link to="/signup">Create one</Link>
         </p>
+        <p className="small muted" style={{ textAlign: 'center' }}>
+          <Link to="/privacy">What MoneySmart stores about you</Link>
+        </p>
 
+        {/* The demo accounts are for the team and the presentation, so they
+            only appear in a development build (npm run dev) or a build made
+            with VITE_DEMO=1. A normal build shows a plain sign-in form. */}
+        {SHOW_DEMO_ACCOUNTS && (
         <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '14px', marginTop: '4px' }}>
           <p className="mono-tag" style={{ textAlign: 'center', marginBottom: '8px' }}>
             Quick fill demo accounts
@@ -116,6 +125,7 @@ export default function LoginPage() {
             </button>
           </div>
         </div>
+        )}
       </form>
     </main>
   )

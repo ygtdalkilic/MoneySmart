@@ -11,18 +11,20 @@ import { currentMonthKey, selectableMonths } from '../format.js'
 // create "20 October - 18 November". Two of those for one category both
 // counted as current: the budgeted limit on screen was their total, and one
 // expense was measured against both.
-export default function BudgetForm({ initial, submitLabel, onSubmit, onCancel }) {
+export default function BudgetForm({ initial, startMonth, submitLabel, onSubmit, onCancel }) {
   const [values, setValues] = useState(() => ({
     category: initial?.category ?? '',
     amount: initial?.amount ?? '',
-    month: initial?.month ?? currentMonthKey(),
+    // A new budget starts on the month the page is showing.
+    month: initial?.month ?? startMonth ?? currentMonthKey(),
     alert_threshold_percent: initial?.alert_threshold_percent ?? 80,
     note: initial?.note ?? '',
   }))
 
   // A year either side of today, plus this budget's own month when it is
   // older than that, so editing never silently moves it.
-  const months = useMemo(() => selectableMonths(initial?.month), [initial?.month])
+  const ownMonth = initial?.month ?? startMonth
+  const months = useMemo(() => selectableMonths(ownMonth), [ownMonth])
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
 

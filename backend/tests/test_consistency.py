@@ -115,19 +115,24 @@ def test_report_categories_trend_and_totals_add_up_to_the_same(client, demo, gro
         """
         SELECT
             COALESCE(SUM(amount) FILTER (WHERE type = 'INCOME'), 0)  AS income,
-            COALESCE(SUM(amount) FILTER (WHERE type = 'EXPENSE'), 0) AS spending
+            COALESCE(SUM(amount) FILTER (
+                WHERE type = 'EXPENSE' AND category <> 'Savings'), 0) AS spending,
+            COALESCE(SUM(amount) FILTER (
+                WHERE type = 'EXPENSE' AND category = 'Savings'), 0)  AS saved
         FROM transactions
         WHERE user_id = :user_id
         """,
         user_id=demo["id"],
     )[0]
 
-    for field in ("income", "spending"):
+    for field in ("income", "spending", "saved"):
         totals = money(report["totals"][field])
         assert totals == by_hand[field], f"totals.{field}"
         assert sum(money(c[field]) for c in report["categories"]) == totals, f"categories.{field}"
         assert sum(money(t[field]) for t in report["trend"]) == totals, f"trend.{field}"
-    assert money(report["totals"]["net"]) == by_hand["income"] - by_hand["spending"]
+    assert money(report["totals"]["net"]) == (
+        by_hand["income"] - by_hand["spending"] - by_hand["saved"]
+    )
 
 
 def test_a_months_report_spending_per_category_matches_its_budgets(client, demo):

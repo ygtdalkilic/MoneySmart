@@ -7,20 +7,28 @@ import {
 } from '../billStatus.js'
 import { changedFields } from '../changes.js'
 import { formatDate, money, todayIso } from '../format.js'
-import BillForm from './BillForm.jsx'
+import { useConfirm } from '../useConfirm.jsx'
 import { ErrorNote } from './AsyncState.jsx'
+import CardMenu from './CardMenu.jsx'
+import BillForm from './BillForm.jsx'
 
-// One bill. `paidOn` is set right after this bill was marked paid, so the
-// card can say where the money went; the section keeps it, because paying
-// moves the card to another group and a card's own state would be lost.
-export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSkip }) {
+// One bill. The bill itself carries its last payment (last_paid_on,
+// last_paid_amount, last_payment_id from the backend), so the card can say
+// when it was last paid and offer to undo that payment, even after a reload.
+// `onUndo(transactionId)` deletes that payment, which puts the bill back on
+// the date it had.
+export default function BillCard({ bill, onUpdate, onDelete, onPay, onSkip, onUndo }) {
   // 'view', 'edit' or 'pay': the card shows one thing at a time.
   const [mode, setMode] = useState('view')
   const [payment, setPayment] = useState({ paid_on: '', amount: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [confirmDialog, confirm] = useConfirm()
 
   const paused = bill.status === 'PAUSED'
+  // A bill of type INCOME is money coming in, such as a salary: it is
+  // "received", never "paid".
+  const income = bill.type === 'INCOME'
 
   async function run(action) {
     setError(null)
@@ -50,20 +58,32 @@ export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSk
     })
   }
 
-  function skip() {
-    if (window.confirm(`Skip this ${bill.name} payment? No money is recorded.`)) {
-      run(() => onSkip(bill.id))
-    }
+  async function skip() {
+    const sure = await confirm({
+      title: `Skip this ${bill.name} payment?`,
+      detail: 'The date moves to the next one and no money is recorded.',
+      action: 'Skip',
+    })
+    if (sure) run(() => onSkip(bill.id))
   }
 
-  function remove() {
-    if (
-      window.confirm(
-        `Delete the ${bill.name} bill? Payments already recorded are kept.`,
-      )
-    ) {
-      run(() => onDelete(bill.id))
-    }
+  async function remove() {
+    const sure = await confirm({
+      title: `Delete the ${bill.name} bill?`,
+      detail: 'Payments already recorded stay in your transactions.',
+      action: 'Delete',
+      danger: true,
+    })
+    if (sure) run(() => onDelete(bill.id))
+  }
+
+  async function undoLastPayment() {
+    const sure = await confirm({
+      title: `Undo the last ${bill.name} payment?`,
+      detail: `The ${money(bill.last_paid_amount)} transaction from ${formatDate(bill.last_paid_on)} is deleted and the bill goes back to the date it had.`,
+      action: 'Undo payment',
+    })
+    if (sure) run(() => onUndo(bill.last_payment_id))
   }
 
   async function saveEdit(values) {
@@ -92,10 +112,11 @@ export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSk
 
   return (
     <article className={`goal-card bill-card bill-${bill.status.toLowerCase()}`}>
+      {confirmDialog}
       <header className="goal-head">
         <div>
           <h3 style={{ fontSize: '16px' }}>{bill.name}</h3>
-          <span className="mono-tag" style={{ fontSize: '11px' }}>
+          <span className="card-caption">
             {bill.category} · {frequencyLabel(bill.frequency)}
           </span>
         </div>
@@ -105,19 +126,37 @@ export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSk
       </header>
 
       <p className="bill-amount">
-        {bill.type === 'INCOME' ? '+' : ''}
+        {income ? '+' : ''}
         {money(bill.amount)}
       </p>
 
       <p className="bill-due">
-        {paused ? 'Next due ' : `${dueText(bill.days_until_due)} · `}
+        {paused ? 'Next ' : `${dueText(bill.days_until_due, bill.type)} · `}
         {formatDate(bill.next_due_on)}
-        {bill.autopay && <span className="badge badge-active bill-autopay">Autopay</span>}
+        {bill.autopay && (
+          <span
+            className="badge badge-active bill-autopay"
+            title="Your bank pays this by itself. Confirm it here once it has gone through."
+          >
+            Autopay
+          </span>
+        )}
       </p>
 
-      {paidOn && (
-        <p className="bill-paid-note" role="status">
-          Saved as a transaction on {formatDate(paidOn)}.
+      {bill.last_payment_id && (
+        <p className="bill-paid-note">
+          Last {income ? 'received' : 'paid'} {formatDate(bill.last_paid_on)} ·{' '}
+          {money(bill.last_paid_amount)}
+          {mode === 'view' && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={undoLastPayment}
+              disabled={busy}
+            >
+              Undo
+            </button>
+          )}
         </p>
       )}
 
@@ -126,7 +165,7 @@ export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSk
       {mode === 'pay' && (
         <form className="bill-pay-form" onSubmit={confirmPayment}>
           <label>
-            Paid on
+            {income ? 'Received on' : 'Paid on'}
             <input
               type="date"
               value={payment.paid_on}
@@ -139,6 +178,7 @@ export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSk
             Amount
             <input
               type="number"
+              inputMode="decimal"
               value={payment.amount}
               min="0.01"
               step="0.01"
@@ -151,7 +191,7 @@ export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSk
               Cancel
             </button>
             <button type="submit" disabled={busy}>
-              {busy ? 'Saving…' : 'Confirm payment'}
+              {busy ? 'Saving…' : income ? 'Confirm' : 'Confirm payment'}
             </button>
           </div>
         </form>
@@ -164,27 +204,34 @@ export default function BillCard({ bill, paidOn, onUpdate, onDelete, onPay, onSk
           {!paused && (
             <>
               <button type="button" onClick={startPaying} disabled={busy}>
-                Mark paid
+                {income ? 'Mark received' : 'Mark paid'}
               </button>
               <button type="button" className="ghost" onClick={skip} disabled={busy}>
                 Skip
               </button>
             </>
           )}
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => run(() => onUpdate(bill.id, { active: paused }))}
+          {paused && (
+            <button
+              type="button"
+              onClick={() => run(() => onUpdate(bill.id, { active: true }))}
+              disabled={busy}
+            >
+              Resume
+            </button>
+          )}
+          <CardMenu
+            label={`More actions for ${bill.name}`}
             disabled={busy}
-          >
-            {paused ? 'Resume' : 'Pause'}
-          </button>
-          <button type="button" className="ghost" onClick={() => setMode('edit')} disabled={busy}>
-            Edit
-          </button>
-          <button type="button" className="danger" onClick={remove} disabled={busy}>
-            Delete
-          </button>
+            items={[
+              !paused && {
+                label: 'Pause',
+                onSelect: () => run(() => onUpdate(bill.id, { active: false })),
+              },
+              { label: 'Edit', onSelect: () => setMode('edit') },
+              { label: 'Delete', onSelect: remove, danger: true },
+            ].filter(Boolean)}
+          />
         </footer>
       )}
     </article>

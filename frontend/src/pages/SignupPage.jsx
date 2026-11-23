@@ -139,6 +139,10 @@ export default function SignupPage() {
         <p className="small muted" style={{ textAlign: 'center' }}>
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
+        <p className="small muted" style={{ textAlign: 'center' }}>
+          By creating an account you agree to how MoneySmart{' '}
+          <Link to="/privacy">stores your data</Link>.
+        </p>
       </form>
     </main>
   )

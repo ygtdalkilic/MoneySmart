@@ -1,13 +1,13 @@
-# The `rework/daily-driver` branch: what changed and how to show it
+# The rework (pull request #157): what changed and how to show it
 
-The goal of this branch: MoneySmart should feel like a budgeting app someone
+The goal of the rework: MoneySmart should feel like a budgeting app someone
 would open every day, not a set of forms on top of a database. It keeps the
 same stack, the same look (colours, fonts, cards, dark mode) and almost all of
 the backend. What changed is mostly what the user sees and whether the numbers
 can be trusted.
 
-This list follows `docs/improvement-issues.md` (MS-110 to MS-136); the MS
-number is given where one applies.
+The MS numbers (MS-110 to MS-136) are the review items it delivered; the review
+itself is in git history (`docs/improvement-issues.md`, commit `0ba69b5`).
 
 ---
 
@@ -79,32 +79,17 @@ Sign in as `alex.demo@example.com` (reset the demo data first, see
    exactly those transactions.
 7. Shrink the browser (or open it on a phone) to show the bottom bar.
 
-If asked "how do you know the numbers are right?": the backend has 629 tests,
-including tests that the dashboard, reports and transaction totals always
+If asked "how do you know the numbers are right?": the backend tests include tests that the dashboard, reports and transaction totals always
 agree, and that saving never counts as spending.
 
 ---
 
-## Before this can run online
+## Still open after the rework
 
-- **Apply database change 004 to Neon before merging.** Since MS-047, every
-  merge to `main` goes live on Render within minutes, and this branch's code
-  reads columns that only change 004
-  (`docs/database/changes/004_transaction_links.sql`) creates. Merged first,
-  the live app would fail on bills, deleting a transaction and import until
-  004 is applied. Run `python scripts/apply_db_changes.py --apply` (Neon has
-  001 to 003 as of 2026-11-19), then merge.
-- Change 004 is safe for the code already live: it only adds columns, indexes
-  and one rule, and a read-only count on 2026-11-19 found **0 of 88** live
-  transactions that its one `UPDATE` would touch. Nothing is deleted.
-- `npm ci` in `frontend/`: one new library, **Recharts**, for the charts.
+- **MS-127**: a limit on sign-ups, shared rule checks in the backend.
+- **MS-128**: move the remaining inline styles into CSS.
+- **MS-131**: custom categories (five common names were added to the fixed list instead).
+- **MS-135**: forgot password.
 
-## Checked on this branch
-
-- Backend: 629 tests pass. Frontend: 39 tests, lint and build pass.
-- Every page screenshotted at laptop and phone size, light and dark: no
-  console errors, nothing scrolls sideways.
-- Clicked through in a real browser: sign in, add / edit / delete a
-  transaction, add / edit / delete a budget, add money to a goal, add a bill,
-  pay it and undo, delete through the "⋯" menu, wrong password in Settings,
-  the alerts bell, and reports to filtered transactions.
+The frontend added one library, **Recharts** (the charts), so run `npm ci` in
+`frontend/` after pulling.

@@ -111,9 +111,9 @@ answers → a second account sees none of it.
 
 It exits non-zero when any step fails, so it also works as a smoke test after a
 deploy. It signs up a throwaway account (`clickthrough-<random>@example.com`)
-and leaves it behind; there is no delete-account endpoint yet, which is why it
-belongs against the Dev branch or a local backend rather than production,
-unless you are deliberately checking the live site before a demo.
+and leaves it behind. Run it against the Dev branch or a local backend rather than production,
+unless you are deliberately checking the live site before a demo; the throwaway
+account can be removed with **Settings → Delete account**.
 
 ### By hand, in the browser
 
@@ -140,21 +140,6 @@ see. Tick each one before a demo.
 | 15 | Sign in as Priya and look at every screen | None of Alex's data is visible anywhere |
 | 16 | Reload while on `/budgets` | The page comes back, not a "Not Found" |
 
-### If a step fails
+If a step fails, open an issue with the step number, the address it ran against and what appeared instead.
 
-Open an issue with the step number, the address it ran against and what
-appeared instead. That is what MS-051 ("fix anything that stops the demo") then
-works through.
-
----
-
-## Before a demo, in order
-
-1. `python scripts/reset_demo.py` against the Dev branch, and read the table it
-   prints.
-2. Open the backend's `/health/db` a minute early — the free Render tier sleeps
-   after 15 minutes and takes about a minute to wake.
-3. `python scripts/click_through.py <backend address>` — expect every step to
-   pass.
-4. Sign in as Alex and glance at the dashboard, so the first screen of the demo
-   is already warm.
+The order to do all of this on the day is in the [demo day checklist](demo-day-checklist.md).

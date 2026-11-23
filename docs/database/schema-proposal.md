@@ -1,6 +1,6 @@
 # Database Schema Proposal — Phase 1 (core tables)
 
-**Status:** proposal, for team review
+**Status:** the original design (2026-09-21). Later changes are in [`changes/`](changes/README.md): whole-month budgets (002), bills (003), transaction links (004). `schema.sql` is the current structure.
 **Date:** 2026-09-21
 **Target:** PostgreSQL 13+ (Neon)
 **Files:** [`schema.sql`](schema.sql) (structure), [`seed-data.sql`](seed-data.sql) (sample data)
@@ -278,22 +278,15 @@ Both files begin by clearing what they create, so they can be re-run repeatedly 
 
 ---
 
-## 8. Open questions for the team
+## 8. Open questions, and how they were settled
 
-Answers to these may change the schema. Flagged now rather than assumed.
-
-1. **Should categories be a fixed list?** They are free text at the moment, which means "Dining" and "dining" would be treated as different categories and would not match a budget. A fixed list prevents that but requires deciding the list and whether users can add their own.
-
-2. **Is the budget-to-transaction approach in 3.4 correct?** This is the decision most other code depends on. If the team wants explicit linking instead, it is better to change now than after endpoints are written.
-
-3. **Should sign-up collect a username?** The source material marks `username` as required and unique, but the described sign-up flow asks only for email and password. This schema treats email as the login identity and `display_name` as optional. If a username is wanted, it needs to be collected at sign-up.
-
-4. **Should savings contributions be transactions at all?** They are currently expenses with category `Savings` linked to a goal. That keeps everything in one table, but it means "total expenses" includes money moved to savings, which arguably is not spending. The alternative is a separate contributions table.
-
-5. **How are budget periods created?** Do monthly budgets roll over automatically, or does the user create each month's budget manually?
-
-6. **Should deleting a user really delete their data?** `ON DELETE CASCADE` does so immediately. Some systems keep anonymised records instead. Worth confirming against the privacy requirements.
-
-7. **Migrations: tool or plain SQL?** These files are plain SQL, which is simple and readable. A tool such as Alembic tracks and orders changes over time. Worth deciding before the schema starts changing.
-
-8. **Who applies schema changes to the shared database, and does each developer get their own Neon branch?** Per-developer branches avoid one person's experiment breaking everyone else's work.
+| Question | Answer |
+|---|---|
+| Fixed category list? | Yes: a fixed list in `backend/app/categories.py` (MS-052). |
+| Budget-to-transaction matching by category (3.4)? | Kept. |
+| Username at sign-up? | No: email is the login, `display_name` is optional. |
+| Savings contributions as transactions? | Still stored as expenses in the `Savings` category linked to a goal, but every screen now shows Income, Spending and Saved separately (MS-110). |
+| Do monthly budgets roll over? | No: a budget is one calendar month (change 002); a button copies last month's budgets (MS-105). |
+| Deleting a user deletes their data? | Yes, `ON DELETE CASCADE`, through Settings → Delete account (MS-093). |
+| Migrations: tool or plain SQL? | Plain numbered SQL files plus `scripts/apply_db_changes.py` (MS-090). |
+| Who changes the shared database? | One person applies the numbered files; nobody runs `schema.sql` on Neon. |

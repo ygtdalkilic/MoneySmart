@@ -140,21 +140,20 @@ Worth recording, so nobody spends time re-checking:
 
 ---
 
-## 6. Found, not fixed — for the team to pick up
+## 6. Found, not fixed
 
-Deliberately left, because each belongs to someone else's task or needs a
-decision rather than a patch.
+Found in this review and left open on purpose. (Paging, the float summary maths
+and the login throttle were on this list and are now done: MS-100, MS-091 and
+the Decimal change.)
 
-| Priority | What | Why it matters | Suggested owner |
-|---|---|---|---|
-| High | **No pagination on any list endpoint.** `GET /transactions` returns everything. | With the 5,000-row import, one account can make every page load slow. | **MS-100** (search + paging) already covers this |
-| High | **Signing out cannot revoke a token.** It is discarded by the browser; a copied token stays valid until it expires (60 min). | A token taken from a shared machine keeps working. | Needs a decision: short expiry + refresh, or a deny-list |
-| Medium | **Anyone can create unlimited accounts.** Registration has no throttle. | A script could fill the database. | Same throttle as login would do it |
-| Medium | **No email verification.** Any address can be claimed. | Someone can sign up as another person's address. | Out of scope for the course, worth saying out loud |
-| Medium | **Money is summed as `float` in the spending summary.** | Cents can drift on large histories; the rest of the app uses `Decimal`. | Small, self-contained fix |
-| Low | **`date.today()` is the server's date.** A user several time zones away sees "this month" change at the wrong hour. | Month boundaries in a budgeting app. | The screens already send their own date to `/budgets/warnings`; the rest could follow |
-| Low | **`budgets_replaced_by_month_rule` is never cleaned up.** | It is an audit trail from change 002, harmless but permanent. | Drop it in a later change file once the result has been checked |
-| Low | **No record of who changed what.** | Nothing to look at after a surprise. | Only matters if this ever holds real money |
+| Priority | What | Why it matters |
+|---|---|---|
+| High | **Signing out cannot revoke a token.** The browser discards it; a copied token stays valid until it expires (60 min). | A token taken from a shared machine keeps working. Needs a decision: short expiry + refresh, or a deny-list |
+| Medium | **Anyone can create unlimited accounts.** Registration has no throttle (MS-127). | A script could fill the database |
+| Medium | **No email verification.** | Someone can sign up as another person's address. Out of scope for the course, worth saying out loud |
+| Low | **`date.today()` is the server's date.** | A user several time zones away sees "this month" change at the wrong hour |
+| Low | **`budgets_replaced_by_month_rule` is never cleaned up.** | An audit trail from change 002; harmless, drop it in a later change file |
+| Low | **No record of who changed what.** | Only matters if this ever holds real money |
 
 ---
 
@@ -168,6 +167,3 @@ decision rather than a patch.
 3. Reproduced each finding before changing anything, so the fix could be
    shown to work rather than assumed.
 4. Wrote a regression test per finding, then re-ran the probe.
-
-**Suite: 330 tests.** 277 existing (all still passing, with the budget ones
-updated to months), plus 22 for the month rule and 31 for the limits above.

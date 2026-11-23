@@ -95,8 +95,7 @@ Write the choice here: ______________________
   pytest
   ```
 
-  Expect `NNN passed` and no `failed` or `error`. On 2026-11-16 that was
-  `438 passed`.
+  Expect `NNN passed` and no `failed` or `error`.
 
 - [ ] Frontend builds and its tests pass:
 
@@ -202,9 +201,8 @@ Write the choice here: ______________________
 ## During the demo
 
 - Follow **[the demo runbook](demo-runbook.md)** for the accounts, the order
-  of screens and what each one should show. The short walkthrough at the end
-  of the [README](../README.md#demo-walkthrough) is the same story in ten
-  steps.
+  of screens and what each one should show. For a three-minute route through the
+  newest screens, see [the rework notes](rework-daily-driver.md#a-3-minute-demo-route-through-the-new-parts).
 - The clicker says what they are about to click, then clicks.
 - If a screen takes more than about 10 seconds, say so, move on to the next
   step, and come back if there is time.
@@ -235,39 +233,3 @@ Write the choice here: ______________________
   asked that we could not answer well. Open an issue for each real bug.
 - [ ] Optional: run `reset_demo.py` again so Dev is clean for the next person.
 - [ ] Note the result in the weekly log.
-
----
-
-## Tried once (2026-11-16)
-
-A dry run of the steps that can be tried without the shared Neon databases.
-Everything ran on a local Postgres copy
-(`postgresql://postgres:postgres@localhost:5432/moneysmart_test_c`), with the
-backend on port 8011 instead of 8000, from `main` at commit `26070a2`.
-
-| Step | Result |
-|------|--------|
-| `git pull` | Local `main` was already the same as `origin/main` (`26070a2`). |
-| `pytest` (local database) | **438 passed**, about 2.5 minutes. |
-| `apply_db_changes.py`, then `--apply` | Listed 001, 002 and 003 as applied; "Nothing to apply" both times. |
-| `reset_demo.py` without `DEMO_DATABASE_URL` | Refused, with the message telling you to set it. Good. |
-| `reset_demo.py` on the local copy | Printed the expected table (Transport EXCEEDED, Dining WARNING, Groceries and Entertainment OK) and "Wrote 36 transactions, 5 budgets, 5 saving goals, 4 bills." |
-| Backend start and `/` | "MoneySmart API is running!" |
-| `/health/db` | `"status": "ok"` |
-| Sign in as Alex and as Priya with `Password123!` | Both returned a token. |
-| `click_through.py` | **22 of 22 steps passed**, including the bills step. |
-| `npm run build` | Built with no errors. |
-| `npx vitest run` | 2 passed. |
-| Online addresses | `moneysmart-api.onrender.com` and `moneysmart-web.onrender.com` both answer **404**: the app is not deployed yet, so today only Plan A is possible. |
-
-**Not tried, and why**
-
-* Anything on Neon (`production` or Dev): applying change files there and
-  resetting the demo there are left for the person running the real day-before
-  steps, and the team chat should hear about it first.
-* The online click-through, because the app is not online yet.
-* The browser steps (sign-in screens, zoom, theme, the by-hand runbook
-  table) and the backup video: these need a person at the laptop.
-* `npm run dev` with the API on another port: the frontend's dev server always
-  forwards to port 8000, so a rehearsal on another port would not have shown
-  anything useful. On the demo laptop, use the default ports.

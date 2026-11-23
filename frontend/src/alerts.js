@@ -8,9 +8,21 @@
 // when the bill is paid its alert disappears, and next month's reminder has a
 // different key, so it shows up again by itself.
 
+// Remembered per account, not per browser. With one shared key, two people
+// using the same browser wiped each other's dismissals: the pruning below
+// drops any key that is not in the *current* user's alerts, so signing in as
+// someone else emptied the list and the first person's dismissed alerts all
+// came back. The account id keeps the two apart.
 const DISMISSED_KEY = 'moneysmart.dismissedAlerts'
 const NOTIFIED_KEY = 'moneysmart.notifiedAlerts'
+
+// Which notifications the browser may show is a setting for this device, and
+// is deliberately not per account: the permission belongs to the browser.
 const NOTIFY_PREF_KEY = 'moneysmart.notifications'
+
+function keyFor(base, userId) {
+  return userId ? `${base}:${userId}` : base
+}
 
 // Storage can throw (private browsing, blocked site data). Alerts then simply
 // cannot be dismissed for longer than the page is open.
@@ -55,8 +67,20 @@ export function alertsToNotify(alerts, notified, dismissed) {
   )
 }
 
-export const readDismissed = () => readKeys(DISMISSED_KEY)
-export const writeDismissed = (keys) => writeKeys(DISMISSED_KEY, keys)
+export const readDismissed = (userId) => readKeys(keyFor(DISMISSED_KEY, userId))
+export const writeDismissed = (userId, keys) =>
+  writeKeys(keyFor(DISMISSED_KEY, userId), keys)
+
+// Clears what the shared keys left behind, so an old list cannot be read by
+// whoever uses the browser next. Safe to call on every sign-in.
+export function forgetSharedAlertKeys() {
+  try {
+    localStorage.removeItem(DISMISSED_KEY)
+    localStorage.removeItem(NOTIFIED_KEY)
+  } catch {
+    // see readKeys
+  }
+}
 
 // --- Browser notifications (MS-107) ------------------------------------------
 // Off until the user switches them on in Settings. They only appear while
@@ -102,11 +126,12 @@ export async function setNotifications(on) {
 
 // Shows a notification for each new serious alert, once. Called every time
 // the alerts are loaded.
-export function notifyNewAlerts(alerts) {
-  const notified = keysStillCurrent(readKeys(NOTIFIED_KEY), alerts)
+export function notifyNewAlerts(alerts, userId) {
+  const notifiedKey = keyFor(NOTIFIED_KEY, userId)
+  const notified = keysStillCurrent(readKeys(notifiedKey), alerts)
 
   if (notificationsOn()) {
-    for (const alert of alertsToNotify(alerts, notified, readDismissed())) {
+    for (const alert of alertsToNotify(alerts, notified, readDismissed(userId))) {
       try {
         new Notification(alert.title, { body: alert.detail, tag: alert.key })
       } catch {
@@ -117,5 +142,5 @@ export function notifyNewAlerts(alerts) {
     }
   }
 
-  writeKeys(NOTIFIED_KEY, notified)
+  writeKeys(notifiedKey, notified)
 }

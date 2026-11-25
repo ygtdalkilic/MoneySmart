@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { forgetSharedAlertKeys } from '../alerts.js'
 import { setAuthToken, setSessionRenewedHandler, setUnauthorizedHandler } from '../api.js'
 import { AuthContext } from './authContext.js'
 
@@ -60,6 +61,9 @@ export default function AuthProvider({ children }) {
 
   // Called with the { access_token, user } body that login and register return.
   const signIn = useCallback(({ access_token, user }) => {
+    // Alert dismissals used to be kept under one key for the whole browser.
+    // Drop that leftover so it cannot be read by whoever signs in next.
+    forgetSharedAlertKeys()
     const next = { token: access_token, user }
     setAuthToken(next.token)
     writeSession(next)

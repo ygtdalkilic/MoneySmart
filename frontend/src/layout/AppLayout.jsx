@@ -77,7 +77,9 @@ export default function AppLayout() {
 
   // --- Alerts (MS-102) -------------------------------------------------------
   const [alerts, setAlerts] = useState([])
-  const [dismissed, setDismissed] = useState(readDismissed)
+  // Keyed by the signed-in account, so two people sharing a browser do not
+  // overwrite each other's dismissals.
+  const [dismissed, setDismissed] = useState(() => readDismissed(user.id))
 
   useEffect(() => {
     let cancelled = false
@@ -91,10 +93,10 @@ export default function AppLayout() {
         // forever and a returning alert is shown again.
         setDismissed((keys) => {
           const kept = keysStillCurrent(keys, current)
-          writeDismissed(kept)
+          writeDismissed(user.id, kept)
           return kept
         })
-        notifyNewAlerts(current)
+        notifyNewAlerts(current, user.id)
       } catch {
         // The bell is extra. If alerts cannot be loaded the pages themselves
         // still say what went wrong; the bell just shows nothing new.
@@ -107,14 +109,14 @@ export default function AppLayout() {
       cancelled = true
       clearInterval(timer)
     }
-  }, [version])
+  }, [version, user.id])
 
   const openAlerts = visibleAlerts(alerts, dismissed)
 
   function dismissAlert(key) {
     setDismissed((keys) => {
       const next = [...keys, key]
-      writeDismissed(next)
+      writeDismissed(user.id, next)
       return next
     })
   }

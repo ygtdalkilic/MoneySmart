@@ -7,6 +7,7 @@ import {
   ringBackground,
   ringSlices,
   savingsRate,
+  suggestions,
 } from './dashboardMetrics.js'
 
 describe('savingsRate', () => {
@@ -115,5 +116,62 @@ describe('insights', () => {
 
   it('says nothing for an account with no data', () => {
     expect(insights({ totals: { income: 0, spending: 0, saved: 0 } })).toEqual([])
+  })
+})
+
+describe('suggestions', () => {
+  // 20 November: 20 days gone, 10 left in a 30-day month.
+  const today = '2026-11-20'
+  const budgets = [
+    // $160 in 20 days is on pace for $240: passes its $200 limit.
+    { category: 'Dining', amount: '200.00', spent_amount: '160.00', alert_status: 'WARNING' },
+    // $100 in 20 days is on pace for $150: stays under $400.
+    { category: 'Groceries', amount: '400.00', spent_amount: '100.00', alert_status: 'OK' },
+    // Already over: the facts list says so, no idea repeats it.
+    { category: 'Transport', amount: '100.00', spent_amount: '130.00', alert_status: 'EXCEEDED' },
+  ]
+  // $1,200 left over 6 months (Nov 2026 to May 2027) is $200 a month.
+  const goals = [
+    { name: 'Vacation', status: 'ACTIVE', target_amount: '2000.00', saved_amount: '800.00', target_date: '2027-05-01' },
+    { name: 'Done one', status: 'COMPLETED', target_amount: '50.00', saved_amount: '50.00', target_date: '2026-12-01' },
+  ]
+  const estimate = {
+    categories: [{ category: 'Dining', jump: { from: '98.00', to: '237.00' } }],
+  }
+
+  it('gives the budget on pace to pass first, then what a jump would free for the goal', () => {
+    const lines = suggestions({ today, budgets, goals, estimate })
+
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toBe(
+      'At this pace Dining passes its $200.00 budget before the month ends. Keeping to $4.00 a day for the last 10 days would stay within it.',
+    )
+    expect(lines[1]).toBe(
+      'Bringing Dining back to $98.00 a month would free $139.00 a month, 70% of what Vacation needs each month.',
+    )
+  })
+
+  it('works out the monthly amount that reaches the goal on time', () => {
+    const lines = suggestions({ today, budgets: [], goals, estimate: null })
+
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('Saving $200.00 a month would reach Vacation ($2,000.00) by')
+  })
+
+  it('says when going back would cover the goal completely', () => {
+    const small = [{ ...goals[0], saved_amount: '1900.00' }]
+    const lines = suggestions({ today, goals: small, estimate })
+
+    expect(lines[0]).toContain('$139.00 a month, more than Vacation needs each month.')
+  })
+
+  it('does not judge the pace in the first days of the month', () => {
+    const lines = suggestions({ today: '2026-11-03', budgets, goals: [], estimate: null })
+
+    expect(lines).toEqual([])
+  })
+
+  it('says nothing for an account with no data', () => {
+    expect(suggestions({ today })).toEqual([])
   })
 })

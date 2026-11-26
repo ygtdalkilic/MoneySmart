@@ -4,7 +4,7 @@
 // so each one can be tested without rendering anything.
 
 import { categoryColor } from './categories.js'
-import { money, percentOf } from './format.js'
+import { formatDate, money, percentOf } from './format.js'
 
 // Of every dollar that came in, how many cents were put into savings.
 // Saving more makes this go up. (It used to be worked out as
@@ -117,4 +117,72 @@ export function insights({ totals, categories = [], budgets = [], estimate }) {
   }
 
   return lines.slice(0, 3)
+}
+
+// Up to two ideas worked out from the user's own numbers, shown under the
+// facts above. Each one is an "if you did X, then Y" with both numbers, so
+// the user can see where it comes from and still makes the choice.
+// `today` is YYYY-MM-DD; it is a parameter so the tests can fix the date.
+export function suggestions({ today, budgets = [], goals = [], estimate }) {
+  const lines = []
+  const [year, month, day] = today.split('-').map(Number)
+  const daysInMonth = new Date(year, month, 0).getDate()
+  const daysLeft = daysInMonth - day
+
+  // 1. A budget still under its limit that, at this month's pace, will not
+  //    stay under it. Skipped in the first days of the month, when one big
+  //    shop would make any pace look alarming.
+  if (day >= 5 && daysLeft > 0) {
+    const onPaceToPass = budgets
+      .filter((b) => b.alert_status !== 'EXCEEDED' && Number(b.amount) > 0)
+      .map((b) => ({ ...b, projected: (Number(b.spent_amount) / day) * daysInMonth }))
+      .filter((b) => b.projected > Number(b.amount))
+      .sort((a, b) => b.projected / b.amount - a.projected / a.amount)
+    const b = onPaceToPass[0]
+    if (b) {
+      const perDay = (Number(b.amount) - Number(b.spent_amount)) / daysLeft
+      lines.push(
+        `At this pace ${b.category} passes its ${money(b.amount)} budget before the month ends. Keeping to ${money(perDay)} a day for the last ${daysLeft} days would stay within it.`,
+      )
+    }
+  }
+
+  // The active goal with the nearest date, and what it needs each month to
+  // be reached on time.
+  const goal = goals
+    .filter((g) => g.status === 'ACTIVE' && Number(g.target_amount) > Number(g.saved_amount))
+    .sort((a, b) => a.target_date.localeCompare(b.target_date))[0]
+  let perMonth = 0
+  if (goal) {
+    const [ty, tm] = goal.target_date.split('-').map(Number)
+    const monthsLeft = Math.max(1, (ty - year) * 12 + (tm - month))
+    perMonth = (Number(goal.target_amount) - Number(goal.saved_amount)) / monthsLeft
+  }
+
+  // 2. A category that jumped between the last two full months: what going
+  //    back to the earlier amount would free, and how far that goes toward
+  //    the goal.
+  const jump = estimate?.categories?.find((c) => c.jump)
+  if (jump) {
+    const freed = Number(jump.jump.to) - Number(jump.jump.from)
+    let line = `Bringing ${jump.category} back to ${money(jump.jump.from)} a month would free ${money(freed)} a month`
+    if (goal) {
+      line +=
+        freed >= perMonth
+          ? `, more than ${goal.name} needs each month.`
+          : `, ${percentOf(freed, perMonth)}% of what ${goal.name} needs each month.`
+    } else {
+      line += '.'
+    }
+    lines.push(line)
+  }
+
+  // 3. The goal on its own: the monthly amount that reaches it on time.
+  if (goal) {
+    lines.push(
+      `Saving ${money(perMonth)} a month would reach ${goal.name} (${money(goal.target_amount)}) by ${formatDate(goal.target_date)}.`,
+    )
+  }
+
+  return lines.slice(0, 2)
 }

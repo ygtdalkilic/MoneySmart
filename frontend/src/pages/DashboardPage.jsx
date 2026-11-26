@@ -17,6 +17,7 @@ import {
   ringBackground,
   ringSlices,
   savingsRate,
+  suggestions,
 } from '../dashboardMetrics.js'
 import { useLoad } from '../data.js'
 import {
@@ -179,6 +180,9 @@ export default function DashboardPage() {
     budgets: periodKey === 'this-month' ? budgets : [],
     estimate,
   })
+  // Ideas are always about this month and the goals ahead, whatever period
+  // the money card shows.
+  const ideas = suggestions({ today, budgets, goals, estimate })
 
   const isNewAccount = recent.length === 0
 
@@ -330,16 +334,28 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {facts.length > 0 && (
+      {(facts.length > 0 || ideas.length > 0) && (
         <section className="panel">
           <div className="panel-head">
             <h2>Worth knowing</h2>
           </div>
-          <ul className="tips-list">
-            {facts.map((fact) => (
-              <li key={fact}>{fact}</li>
-            ))}
-          </ul>
+          {facts.length > 0 && (
+            <ul className="tips-list">
+              {facts.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
+          )}
+          {ideas.length > 0 && (
+            <>
+              <h3 className="mono-tag tips-subhead">Ideas from your numbers</h3>
+              <ul className="tips-list">
+                {ideas.map((idea) => (
+                  <li key={idea}>{idea}</li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
 

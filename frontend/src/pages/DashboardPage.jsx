@@ -217,7 +217,13 @@ export default function DashboardPage() {
       {header}
 
       {(now.error || report.error) && (
-        <ErrorNote message={now.error ?? report.error} onRetry={now.reload} />
+        <ErrorNote
+          message={now.error ?? report.error}
+          onRetry={() => {
+            now.reload()
+            report.reload()
+          }}
+        />
       )}
 
       {getStarted}

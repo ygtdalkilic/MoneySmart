@@ -3,8 +3,8 @@
 // acceptance mentions a screen.
 import { chromium } from 'playwright'
 
-const API = 'http://127.0.0.1:8000'
-const APP = 'http://localhost:5173'
+const API = process.env.API_URL || 'http://127.0.0.1:8000'
+const APP = process.env.APP_URL || 'http://localhost:5173'
 const results = []
 let task = ''
 

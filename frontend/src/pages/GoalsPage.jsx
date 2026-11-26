@@ -52,7 +52,7 @@ export default function GoalsPage() {
 
   // The totals are about goals still being saved for. A finished or
   // cancelled goal is history, not something left to do.
-  const active = goals.filter((g) => g.status === 'ACTIVE' || g.status === 'PAUSED')
+  const active = goals.filter((g) => g.status === 'ACTIVE')
   const target = active.reduce((sum, g) => sum + Number(g.target_amount), 0)
   const saved = active.reduce(
     (sum, g) => sum + Math.min(Number(g.saved_amount), Number(g.target_amount)),
